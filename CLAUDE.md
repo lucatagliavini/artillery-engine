@@ -1,10 +1,14 @@
 # CLAUDE.md
 
 Game engine 2D Java per un gioco di artiglieria a turni su terreno distruttibile (genere
-"Worms-like"): fisica veloce e precisa, personaggi da sprite sheet, armi e mappe custom.
-Il nome della cartella (`DukeEngine`) è storico: il vecchio motore Build-like è archiviato nel
-tag git `pre-pivot-dukeengine`. **Specifiche del nuovo motore in fase di definizione**
-(brainstorming) — vedi `docs/superpowers/specs/` quando presenti.
+"Worms-like"): fisica veloce e precisa contro un terreno a maschera di pixel, personaggi da
+sprite sheet, armi e mappe custom. Il nome della cartella (`DukeEngine`) è storico: il vecchio
+motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
+
+- **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
+  (milestone M0–M6 verso `v1.0-alpha`)
+- **Piani di implementazione:** `docs/superpowers/plans/`
+- **Stato:** M0 (fondamenta) completata → prossima M1 (terreno)
 
 ## Ambiente
 
@@ -13,47 +17,67 @@ tag git `pre-pivot-dukeengine`. **Specifiche del nuovo motore in fase di definiz
 | JDK | **Java 25** |
 | UI/Runtime | **OpenJFX (JavaFX) 25.0.2** — `C:\Program Files\Java\OpenJFX\javafx-sdk-25.0.2\lib` |
 | IDE | IntelliJ IDEA (modulo `DukeEngine.iml`) |
-| Output | `out/production/DukeEngine/` |
-| Sorgenti | `src/` |
-| Risorse | `resources/` (texture, mappe) |
+| Sorgenti | `src/` · Risorse `resources/` · Config `resources/config/` · Log `logs/` |
 | VCS | git locale, branch `main` (identità repo: config locale) |
 
-## Codice esistente (riutilizzabile, da rivalutare con le nuove spec)
+## Comandi (Git Bash)
+
+```bash
+JFX="C:/Program Files/Java/OpenJFX/javafx-sdk-25.0.2/lib"
+# build completa
+rm -rf out/build && javac -d out/build -cp "$JFX/*" $(find src -name "*.java")
+# tutti i test (headless, nessuna finestra)
+java -ea -cp "out/build;$JFX/*" tests.RunAllTests
+# avvio del gioco (opzionale: -Dengine.configDir=<cartella con game.properties>)
+java -ea --enable-native-access=javafx.graphics --module-path "$JFX" --add-modules javafx.controls -cp out/build Main
+```
+
+Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()` nel package
+`tests` (+ `ecs.EcsTest`), raccolte da `tests.RunAllTests`; niente JUnit.
+
+## Struttura Packages
 
 ```
 src/
-├── Main.java                 # Entrypoint — Application.launch(GameContainer)
-├── core/                     # GameLoop (fixed timestep 120 UPS), GameContainer, GameWindow, GameCanvas, Settings
-├── states/                   # GameState, GameStateManager, PlayState (demo ECS)
-├── inputs/                   # InputManager, KeyInput, MouseInput, GameAction, ActionState
-├── graphics/renderer2d/      # Renderer2D immediate-mode su GraphicsContext + Camera2D
-├── graphics/                 # Texture, Pixel, ScreenPoint
-├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View
-│   ├── components/           # TransformComponent, ShapeRenderComponent, PhysicsBodyComponent
-│   └── systems/              # PhysicsSystem, RenderSystem
-├── math/                     # Vector2D/2i, MathUtils, shape/, collision/ (broad+narrowphase), physics/ (RigidBody, PhysicsWorld, ImpulseSolver)
-└── resources/TextureLoader.java
+├── Main.java                 # Settings.load(config, logs/) poi Application.launch(GameContainer)
+├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), GameContainer (F11), GameWindow, GameCanvas, Settings
+│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings (record)
+│   ├── log/                  # Log (console + logs/engine.log), LogLevel, LogCategory
+│   └── debug/                # DebugOverlay (F3)
+├── states/                   # GameState, GameStateManager, MatchState (scena di prova M0)
+├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
+├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT), Camera2D (world<->screen), Viewport
+├── graphics/                 # Texture
+├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
+├── math/                     # Vector2D/2i, MathUtils, shape/, collision/, physics/ (mantenuti integralmente)
+├── resources/TextureLoader.java
+└── tests/                    # test manuali headless + RunAllTests
 ```
 
-Compilazione a tappeto di `src/` pulita. Qualunque file che importa `math.*` richiede JavaFX
-sul classpath di compilazione (`math.Vector2D` → `MathUtils` → `core.*` → JavaFX).
+## Risoluzione e coordinate
 
-## Docs
+- Risoluzione **virtuale** fissa (default 1280×720): camera, HUD e mappa ragionano qui.
+- Finestra ridimensionabile, **scaling FIT** con bande nere (`Viewport`), F11 fullscreen.
+- Mouse: finestra → virtuale (`Viewport.windowToVirtual`) → mondo (`Camera2D.screenToWorld`);
+  usare `MouseInput.getMousePosition()` (virtuale) o `getWorldPosition(camera)`.
+- Asse Y verso il **basso**.
 
-```
-docs/
-├── sessions/   # stato sessione (SESSION_TEMPLATE.md)
-├── user/       # documentazione utente
-├── specs/      # CODING_STANDARDS.md
-└── superpowers/specs, plans  # design e piani di implementazione
-```
+## Configurazione e log
+
+- `resources/config/game.properties`: chiave mancante → default + WARN, valore non valido →
+  default + ERROR. Tutti i valori effettivi sono loggati all'avvio. Accesso solo via `Settings.get()`.
+- Log: `logs/engine.log` (precedente in `engine.prev.log`), formato
+  `2026-12-14T10:15:02.113 [INFO ] [MATCH  ] t=12.350s messaggio` (`t=` tempo di gioco).
+  Livello per categoria con `log.level.<CATEGORIA>=DEBUG`. Filtrare con
+  `grep "\[PHYSICS\]" logs/engine.log` / `grep "ERROR\|WARN" logs/engine.log`.
 
 ## Regole di Sviluppo
 
-- Linguaggio: **italiano** per commenti e documentazione
+- Linguaggio: **italiano** per commenti, log e documentazione
 - Standard di codice: `docs/specs/CODING_STANDARDS.md`
 - JVM: **Java 25** — usare features moderne (records, sealed, pattern matching)
 - Nessuna libreria esterna oltre JavaFX — tutto custom
-- Settings.java come unico punto di configurazione globale
+- `Settings` unico punto d'accesso alla configurazione; valori di gioco nei file `.properties`
+- Non rimuovere `math/physics/**` e `math/collision/**` (richiesta esplicita dell'utente)
 - Asset di terze parti (es. sprite): verificarne la licenza; nomi, armi e grafica del gioco
   devono essere originali

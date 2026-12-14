@@ -10,7 +10,11 @@ import java.util.Locale;
  * Superficie dell'acqua come catena di molle (design sez. 5.11).
  * Una colonna ogni columnSpacing px; h = spostamento (positivo verso il basso), v = velocita'.
  *   a = c^2 (h[i-1] + h[i+1] - 2 h[i]) / dx^2 - k h[i] - d v[i]
- * integrata con Eulero semi-implicito, estremi a derivata nulla, valori limitati.
+ * integrata con Eulero semi-implicito e smorzamento implicito
+ *   v = (v + (c^2 lap / dx^2 - k h) dt) / (1 + d dt),  h += v dt
+ * (stabile per qualunque d >= 0), estremi a derivata nulla, valori limitati.
+ * Stabilita' della parte elastica: dt^2 (4 c^2 / dx^2 + k) <= 0.9 * 4; se la config la viola
+ * vengono ridotti k e poi c, con WARN.
  * Alle molle si sommano in lettura 3 sinusoidi lente (onde di sottofondo) modulate dal vento.
  */
 public final class WaterSurface {
@@ -21,6 +25,7 @@ public final class WaterSurface {
     private final double fWidth;
     private final double fSpacing;
     private final double fWaveSpeed;
+    private final double fStiffness;
     private final double[] mH;
     private final double[] mV;
     private final double[] mLap;
@@ -38,26 +43,36 @@ public final class WaterSurface {
         this.mH = new double[nColumns];
         this.mV = new double[nColumns];
         this.mLap = new double[nColumns];
-        // Stabilita': c * dt / dx < 1.
-        double fLimit = this.fSpacing / fFixedDt;
-        if (mSettings.waveSpeed() >= fLimit) {
-            this.fWaveSpeed = 0.9 * fLimit;
+        // Stabilita': dt^2 (4 c^2 / dx^2 + k) <= BUDGET.
+        final double BUDGET = 0.9 * 4.0;
+        double fDt2 = fFixedDt * fFixedDt;
+        double fK = mSettings.stiffness();
+        if (fK * fDt2 > 0.5 * BUDGET) {
+            fK = 0.5 * BUDGET / fDt2;
+            Log.warn(LogCategory.WATER, String.format(Locale.ROOT,
+                    "water.stiffness=%.2f instabile con passo %.5f s: uso %.2f", mSettings.stiffness(), fFixedDt, fK));
+        }
+        double fMaxC = Math.sqrt((BUDGET / fDt2 - fK) * this.fSpacing * this.fSpacing / 4.0);
+        double fC = mSettings.waveSpeed();
+        if (fC > fMaxC) {
             Log.warn(LogCategory.WATER, String.format(Locale.ROOT,
                     "water.waveSpeed=%.1f instabile con passo %.5f s e spacing %.1f: uso %.1f",
-                    mSettings.waveSpeed(), fFixedDt, this.fSpacing, this.fWaveSpeed));
-        } else {
-            this.fWaveSpeed = mSettings.waveSpeed();
+                    fC, fFixedDt, this.fSpacing, fMaxC));
+            fC = fMaxC;
         }
+        this.fStiffness = fK;
+        this.fWaveSpeed = fC;
         Log.info(LogCategory.WATER, String.format(Locale.ROOT,
                 "Acqua: %d colonne, livello y=%.1f, k=%.2f d=%.2f c=%.1f",
-                nColumns, fRestY, mSettings.stiffness(), mSettings.damping(), this.fWaveSpeed));
+                nColumns, fRestY, this.fStiffness, mSettings.damping(), this.fWaveSpeed));
     }
 
     /** Avanza la simulazione delle molle e il tempo delle onde di sottofondo. */
     public void step(double fDt) {
         int n = this.mH.length;
         double fC2 = this.fWaveSpeed * this.fWaveSpeed / (this.fSpacing * this.fSpacing);
-        double k = this.mSettings.stiffness(), d = this.mSettings.damping();
+        double k = this.fStiffness, d = this.mSettings.damping();
+        double fDampingDivisor = 1.0 + d * fDt;
         double fMaxH = this.mSettings.maxDisplacement();
         for (int i = 0; i < n; i++) {
             double fLeft = this.mH[i > 0 ? i - 1 : i];
@@ -65,8 +80,8 @@ public final class WaterSurface {
             this.mLap[i] = fLeft + fRight - 2.0 * this.mH[i];
         }
         for (int i = 0; i < n; i++) {
-            double a = fC2 * this.mLap[i] - k * this.mH[i] - d * this.mV[i];
-            this.mV[i] = clamp(this.mV[i] + a * fDt, MAX_VELOCITY);
+            double a = fC2 * this.mLap[i] - k * this.mH[i];
+            this.mV[i] = clamp((this.mV[i] + a * fDt) / fDampingDivisor, MAX_VELOCITY);
             this.mH[i] = clamp(this.mH[i] + this.mV[i] * fDt, fMaxH);
         }
         this.fTime += fDt;
@@ -129,7 +144,7 @@ public final class WaterSurface {
         double fC2 = this.fWaveSpeed * this.fWaveSpeed / (this.fSpacing * this.fSpacing);
         double fE = 0.0;
         for (int i = 0; i < this.mH.length; i++) {
-            fE += 0.5 * this.mV[i] * this.mV[i] + 0.5 * this.mSettings.stiffness() * this.mH[i] * this.mH[i];
+            fE += 0.5 * this.mV[i] * this.mV[i] + 0.5 * this.fStiffness * this.mH[i] * this.mH[i];
             if (i + 1 < this.mH.length) {
                 double fDh = this.mH[i + 1] - this.mH[i];
                 fE += 0.5 * fC2 * fDh * fDh;

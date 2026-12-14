@@ -364,10 +364,11 @@ prototipo nel browser approvato con i parametri di default qui sotto.
   px di mondo per tutta la larghezza della mappa; ogni colonna ha spostamento `h` (positivo =
   verso il basso) e velocità `v`. A ogni step fisso:
   `a = c²·(h[i-1] + h[i+1] − 2h[i]) / dx² − k·h[i] − d·v[i]`, Eulero semi-implicito
-  (`v += a·dt; h += v·dt`), estremi con derivata nulla. `c` = velocità di propagazione,
+  con smorzamento implicito (`v = (v + (c²·lap/dx² − k·h)·dt) / (1 + d·dt); h += v·dt`, stabile
+  per ogni `d ≥ 0`), estremi con derivata nulla. `c` = velocità di propagazione,
   `k` = rigidità, `d` = smorzamento. Clamp di sicurezza: `|h| ≤ water.maxDisplacement`,
-  `|v| ≤ 2000` (mai NaN). Stabilità: `c·dt/dx < 1`; se la config la viola, `c` viene ridotto
-  a `0.9·dx/dt` con WARN.
+  `|v| ≤ 2000` (mai NaN). Stabilità: `dt²·(4c²/dx² + k) ≤ 0.9·4`; se la config la viola
+  vengono ridotti con WARN prima `k` (a metà del margine) e poi `c`.
 - **Onde di sottofondo**: 3 sinusoidi lente sommate allo spostamento al momento della lettura
   (non simulate): l'acqua non è mai ferma. Il **vento** ne inverte la direzione di
   scorrimento secondo il segno e ne aumenta l'ampiezza (`× (1 + |vento| · water.windAmplitudeFactor)`).

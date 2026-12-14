@@ -21,6 +21,7 @@ public class WaterSurfaceTest {
         testSymmetricPropagation();
         testHugeImpulseFinite();
         testUnstableWaveSpeedClamped();
+        testStableWithHighDampingAndLowUps();
         testWindChangesAmbient();
         testUnderwater();
         System.out.println("TUTTI I TEST WATERSURFACE PASSATI");
@@ -120,5 +121,24 @@ public class WaterSurfaceTest {
         WaterSurface w = surface();
         LogTest.assertTrue(w.isUnderwater(100, 900), "sott'acqua");
         LogTest.assertTrue(!w.isUnderwater(100, 100), "fuori dall'acqua");
+    }
+
+    /**
+     * Con parametri validi ma estremi (smorzamento alto, passo lungo) l'onda deve comunque
+     * spegnersi: l'energia finale deve essere molto minore di quella iniziale.
+     */
+    private static void testStableWithHighDampingAndLowUps() throws Exception {
+        assertDecays(settings("water.damping=50\nwater.waveSpeed=5000\n"), DT, "damping 50, waveSpeed 5000, 120 UPS");
+        assertDecays(settings(""), 1.0 / 30.0, "default a 30 UPS");
+        assertDecays(settings("water.stiffness=500\nwater.damping=50\n"), 1.0 / 30.0, "k 500, damping 50 a 30 UPS");
+    }
+
+    private static void assertDecays(WaterSettings s, double fDt, String mCase) {
+        WaterSurface w = new WaterSurface(1280, 500, s, fDt);
+        w.impulse(640, 300, 30);
+        w.step(fDt);
+        double fE0 = w.energy();
+        for (int i = 0; i < 3000; i++) w.step(fDt);
+        LogTest.assertTrue(w.energy() < 0.01 * fE0, mCase + ": energia " + w.energy() + " su iniziale " + fE0);
     }
 }

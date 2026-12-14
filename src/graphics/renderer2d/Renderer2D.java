@@ -313,6 +313,27 @@ public class Renderer2D {
         return img;
     }
 
+    /**
+     * Ricopia nell'immagine in cache solo il rettangolo indicato della texture (clippato).
+     * Se la texture non e' ancora in cache non fa nulla: verra' creata intera al prossimo draw.
+     */
+    public void updateTextureRegion(Texture tex, int x, int y, int w, int h) {
+        WritableImage img = this.mTextureCache.get(tex);
+        if (img == null) return;
+        int nX0 = Math.max(0, x), nY0 = Math.max(0, y);
+        int nX1 = Math.min(tex.getWidth(), x + w), nY1 = Math.min(tex.getHeight(), y + h);
+        if (nX1 <= nX0 || nY1 <= nY0) return;
+        img.getPixelWriter().setPixels(
+                nX0, nY0, nX1 - nX0, nY1 - nY0,
+                PixelFormat.getIntArgbPreInstance(), tex.getPixels(),
+                nY0 * tex.getWidth() + nX0, tex.getWidth());
+    }
+
+    /** Immagine in cache per una texture (null se non ancora disegnata). */
+    public WritableImage getCachedImage(Texture tex) {
+        return this.mTextureCache.get(tex);
+    }
+
     /** Rimuove una texture dalla cache, forzando la rigenerazione al prossimo draw. */
     public void invalidateTexture(Texture tex) {
         this.mTextureCache.remove(tex);

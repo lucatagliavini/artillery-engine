@@ -11,6 +11,7 @@ public class RunAllTests {
         PerlinNoiseTest.runAllTests();
         TerrainMaskTest.runAllTests();
         TerrainGeneratorTest.runAllTests();
+        TerrainRendererTest.runAllTests();
         GameActionTest.runAllTests();
         MouseInputTest.runAllTests();
         Renderer2DTest.runAllTests();

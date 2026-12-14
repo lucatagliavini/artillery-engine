@@ -1,0 +1,96 @@
+package terrain;
+
+import core.config.MapSettings;
+import core.log.Log;
+import core.log.LogCategory;
+import graphics.Texture;
+import graphics.renderer2d.Renderer2D;
+
+/**********************************************************************************************
+ * Disegno del terreno: una texture ARGB grande quanto la mappa, calcolata dalla maschera.
+ * Dopo un cratere vengono ricalcolati e ricaricati solo i pixel della regione sporca
+ * (allargata dello spessore dell'erba, che dipende dalle celle sopra).
+ * Colori opachi o trasparenti: gia' validi come ARGB premoltiplicato.
+ */
+public final class TerrainRenderer {
+
+    private final TerrainMask mMask;
+    private final MapSettings mSettings;
+    private final Texture mTexture;
+
+
+    public TerrainRenderer(TerrainMask mMask, MapSettings mSettings) {
+        this.mMask = mMask;
+        this.mSettings = mSettings;
+        this.mTexture = new Texture(mMask.width(), mMask.height());
+        this.refresh(new IntRect(0, 0, mMask.width(), mMask.height()));
+    }
+
+    public Texture texture() {
+        return this.mTexture;
+    }
+
+    /** Colore del pixel (x, y) secondo la cella e il suo intorno. */
+    public int colorAt(int x, int y) {
+        byte nCell = this.mMask.get(x, y);
+        if (nCell == TerrainMask.EMPTY) return 0x00000000;
+        if (nCell == TerrainMask.BEDROCK) return this.mSettings.colorBedrock();
+        for (int k = 1; k <= this.mSettings.grassThickness(); k++) {
+            if (y - k >= 0 && this.mMask.get(x, y - k) == TerrainMask.EMPTY) return this.mSettings.colorGrass();
+        }
+        double fDepth = (double) y / this.mMask.height();
+        int iBase = lerpColor(this.mSettings.colorDirt(), this.mSettings.colorDirtDeep(), fDepth);
+        return shade(iBase, (grain(x, y) % 17) - 8);
+    }
+
+    /** Applica le modifiche della maschera alla texture e all'immagine in cache. */
+    public void sync(Renderer2D mRenderer) {
+        IntRect mDirty = this.mMask.consumeDirtyRect();
+        if (mDirty == null) return;
+        int g = this.mSettings.grassThickness();
+        IntRect mRegion = new IntRect(mDirty.x(), mDirty.y() - g, mDirty.w(), mDirty.h() + 2 * g)
+                .clip(this.mMask.width(), this.mMask.height());
+        if (mRegion == null) return;
+        this.refresh(mRegion);
+        mRenderer.updateTextureRegion(this.mTexture, mRegion.x(), mRegion.y(), mRegion.w(), mRegion.h());
+        Log.debug(LogCategory.TERRAIN, "Terreno ridisegnato nella regione " + mRegion);
+    }
+
+    /** Disegna il terreno in coordinate mondo (la camera deve essere gia' applicata). */
+    public void draw(Renderer2D mRenderer) {
+        this.sync(mRenderer);
+        mRenderer.drawTexture(this.mTexture, 0, 0);
+    }
+
+    // ---------------------------------------------------------------
+
+    private void refresh(IntRect mRegion) {
+        for (int y = mRegion.y(); y < mRegion.y() + mRegion.h(); y++) {
+            for (int x = mRegion.x(); x < mRegion.x() + mRegion.w(); x++) {
+                this.mTexture.setPixel(x, y, this.colorAt(x, y));
+            }
+        }
+    }
+
+    /** Hash intero deterministico di (x, y), non negativo: "grana" del terreno. */
+    private static int grain(int x, int y) {
+        int h = x * 374761393 + y * 668265263;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return (h ^ (h >>> 16)) & 0x7FFFFFFF;
+    }
+
+    private static int lerpColor(int a, int b, double t) {
+        t = Math.max(0.0, Math.min(1.0, t));
+        int r = (int) Math.round(((a >> 16) & 0xFF) + (((b >> 16) & 0xFF) - ((a >> 16) & 0xFF)) * t);
+        int g = (int) Math.round(((a >> 8) & 0xFF) + (((b >> 8) & 0xFF) - ((a >> 8) & 0xFF)) * t);
+        int bl = (int) Math.round((a & 0xFF) + ((b & 0xFF) - (a & 0xFF)) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | bl;
+    }
+
+    private static int shade(int c, int d) {
+        int r = Math.max(0, Math.min(255, ((c >> 16) & 0xFF) + d));
+        int g = Math.max(0, Math.min(255, ((c >> 8) & 0xFF) + d));
+        int b = Math.max(0, Math.min(255, (c & 0xFF) + d));
+        return (c & 0xFF000000) | (r << 16) | (g << 8) | b;
+    }
+}

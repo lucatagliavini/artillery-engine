@@ -11,6 +11,7 @@ public class GameActionTest {
         testTapBetweenUpdatesIsNotLost();
         testHoldWithAutoRepeatTriggersOnce();
         testNormalPressAndRelease();
+        testResetAfterFocusLoss();
         System.out.println("TUTTI I TEST GAMEACTION PASSATI");
     }
 
@@ -52,5 +53,17 @@ public class GameActionTest {
         LogTest.assertTrue(mAction.isJustReleased() && mAction.isReleased(), "rilascio rilevato");
         mAction.onUpdate(DT);
         LogTest.assertTrue(!mAction.isJustReleased(), "rilascio consumato");
+    }
+
+    /** Tasto tenuto mentre la finestra perde il focus (rilascio mai ricevuto): reset() lo libera
+     * e la pressione successiva genera di nuovo justPressed. */
+    private static void testResetAfterFocusLoss() {
+        GameAction mAction = new GameAction("FOCUS");
+        mAction.onPressed();
+        mAction.onUpdate(DT);
+        mAction.reset();
+        LogTest.assertTrue(!mAction.isPressed(), "reset: non piu' premuto");
+        mAction.onPressed();
+        LogTest.assertTrue(mAction.isJustPressed(), "reset: la nuova pressione e' vista");
     }
 }

@@ -42,6 +42,14 @@ public class GameAction {
         this.hasReleaseEvent = true;
     }
 
+    /** Azzera lo stato (tasto considerato rilasciato, nessun evento pendente):
+     * usato quando la finestra perde il focus e il rilascio non arrivera'. */
+    public void reset() {
+        this.isDown = false;
+        this.hasPressEvent = false;
+        this.hasReleaseEvent = false;
+    }
+
     /** Fine tick: gli eventi agganciati sono stati consumati. */
     public void onUpdate(double timeStep) {
         this.hasPressEvent = false;

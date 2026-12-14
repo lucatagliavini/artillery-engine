@@ -27,6 +27,12 @@ public class InputManager {
         this.mMouseInput.onUpdate(timeStep);
     }
 
+    /** Rilascia tasti e pulsanti: da chiamare quando la finestra perde il focus. */
+    public void releaseAll() {
+        this.mKeyInput.releaseAll();
+        this.mMouseInput.releaseAll();
+    }
+
     /** Restituisco l'input manager della KEYBOARD. */
     public KeyInput getKeyInput() {
         return this.mKeyInput;

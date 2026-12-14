@@ -51,6 +51,12 @@ public class GameContainer extends Application {
         mStage.setResizable(Settings.get().windowResizable());
         mStage.setFullScreenExitHint("");
         mStage.setFullScreen(Settings.get().windowFullscreen());
+        mStage.focusedProperty().addListener((obs, bOld, bFocused) -> {
+            if (!bFocused) {
+                this.mInputManager.releaseAll();
+                Log.debug(LogCategory.INPUT, "Focus perso: rilasciati tutti i tasti e pulsanti");
+            }
+        });
         mStage.fullScreenProperty().addListener((obs, bOld, bNew) ->
                 Log.info(LogCategory.RENDER, "Fullscreen " + (bNew ? "attivato" : "disattivato")));
         mStage.show();

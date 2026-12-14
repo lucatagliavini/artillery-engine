@@ -7,6 +7,7 @@ public class RunAllTests {
         MathUtilsTest.runAllTests();
         LogTest.runAllTests();
         ConfigTest.runAllTests();
+        ViewportTest.runAllTests();
         ecs.EcsTest.runAllTests();
         System.out.println("=== TUTTI I TEST PASSATI ===");
     }

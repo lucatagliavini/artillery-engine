@@ -17,6 +17,7 @@ public class ParticleSystemTest {
         testDropFallsIntoWater();
         testDropDiesOnTerrainWithoutImpulse();
         testBubbleRisesAndPops();
+        testBubbleInsideTerrainDiesSilently();
         testCapacity();
         testSplashScalesWithMass();
         testSplashIgnoresBadInput();
@@ -128,5 +129,17 @@ public class ParticleSystemTest {
             }
         });
         LogTest.assertTrue(mSeen[0] > 0, "sono nate bolle ambientali");
+    }
+
+    /** Una bolla dentro la roccia (anche se "sopra" la superficie) muore senza anello ne' impulso. */
+    private static void testBubbleInsideTerrainDiesSilently() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 700, calm(), DT);
+        ParticleSystem p = new ParticleSystem(100, 1);
+        p.emit(Kind.BUBBLE, 640, 680, 0, 0, 3);
+        int[] mMaxRings = {0};
+        run(0.5, w, p, floor(), () -> mMaxRings[0] = Math.max(mMaxRings[0], p.count(Kind.RING)));
+        LogTest.assertEquals(0, p.count(), "bolla eliminata");
+        LogTest.assertEquals(0, mMaxRings[0], "nessun anello");
+        LogTest.assertTrue(w.energy() == 0.0, "nessun impulso");
     }
 }

@@ -3,7 +3,10 @@ package states;
 import core.Settings;
 import core.debug.DebugOverlay;
 import core.debug.DebugScript;
+import core.config.WaterSettings;
 import core.debug.PngWriter;
+import effects.ParticleRenderer;
+import effects.ParticleSystem;
 import core.log.Log;
 import core.log.LogCategory;
 import ecs.World;
@@ -22,6 +25,9 @@ import math.Vector2D;
 import terrain.TerrainGenerator;
 import terrain.TerrainMask;
 import terrain.TerrainRenderer;
+import water.Splashes;
+import water.WaterRenderer;
+import water.WaterSurface;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -31,9 +37,10 @@ import java.util.Locale;
 import java.util.OptionalLong;
 
 /**************************************************************************
- * Stato della partita. In M1a: mappa procedurale distruttibile e camera
- * navigabile (frecce, trascinamento col tasto centrale, rotella = zoom sul
- * cursore). In debug: click destro scava un cratere, F5 rigenera la mappa.
+ * Stato della partita. In M1: mappa procedurale distruttibile, acqua dinamica
+ * con particelle, camera navigabile (frecce, trascinamento col tasto centrale,
+ * rotella = zoom sul cursore). In debug: click destro scava un cratere, click
+ * sinistro = splash (Shift = pesante), F7/F8 vento, F5 nuova mappa, F12 screenshot.
  */
 public class MatchState extends GameState {
 
@@ -50,6 +57,12 @@ public class MatchState extends GameState {
     protected long nSeed;
     protected double fSolidPercent;
 
+    protected WaterSurface mWater;
+    protected WaterRenderer mWaterRenderer;
+    protected ParticleSystem mParticles;
+    protected final ParticleRenderer mParticleRenderer = new ParticleRenderer();
+    protected double fWind = 0.0;
+
     protected GameAction mToggleOverlay;
     protected GameAction mRegenerate;
     protected GameAction mPanLeft;
@@ -57,6 +70,9 @@ public class MatchState extends GameState {
     protected GameAction mPanUp;
     protected GameAction mPanDown;
     protected GameAction mScreenshot;
+    protected GameAction mWindLeft;
+    protected GameAction mWindRight;
+    protected GameAction mHeavyModifier;
 
     protected DebugScript mDebugScript;
     protected String mPendingShot;
@@ -95,6 +111,9 @@ public class MatchState extends GameState {
         this.mPanUp = this.mKeyInput.createKeyBinding("CAMERA_UP", KeyCode.UP);
         this.mPanDown = this.mKeyInput.createKeyBinding("CAMERA_DOWN", KeyCode.DOWN);
         this.mScreenshot = this.mKeyInput.createKeyBinding("DEBUG_SCREENSHOT", KeyCode.F12);
+        this.mWindLeft = this.mKeyInput.createKeyBinding("DEBUG_WIND_LEFT", KeyCode.F7);
+        this.mWindRight = this.mKeyInput.createKeyBinding("DEBUG_WIND_RIGHT", KeyCode.F8);
+        this.mHeavyModifier = this.mKeyInput.createKeyBinding("DEBUG_HEAVY_SPLASH", KeyCode.SHIFT);
 
         String mScriptPath = System.getProperty("engine.debugScript");
         if (mScriptPath != null && !mScriptPath.isBlank()) {
@@ -117,6 +136,11 @@ public class MatchState extends GameState {
         this.mMask = TerrainGenerator.generate(nWidth, nHeight, nNewSeed, Settings.map());
         this.mTerrainRenderer = new TerrainRenderer(this.mMask, Settings.map());
         this.updateSolidPercent();
+        WaterSettings mWaterSettings = Settings.water();
+        this.mWater = new WaterSurface(nWidth, nHeight - mWaterSettings.level(), mWaterSettings, 1.0 / Settings.get().ups());
+        this.mWater.setWind(this.fWind);
+        this.mWaterRenderer = new WaterRenderer(this.mWater, mWaterSettings, nHeight);
+        this.mParticles = new ParticleSystem(mWaterSettings.particlesMax(), nNewSeed);
         this.mCameraController.setWorldBounds(nWidth, nHeight);
         this.mCameraController.setTargetZoom(1.0);
         this.mCameraController.moveTo(nWidth / 2.0, nHeight / 2.0);
@@ -151,6 +175,11 @@ public class MatchState extends GameState {
             Vector2D vWorld = this.mMouseInput.getWorldPosition(this.mCamera);
             this.debugCarve(vWorld.getX(), vWorld.getY(), Settings.camera().debugCarveRadius());
         }
+        if (this.mMouseInput.isButtonJustPressed(MouseButton.PRIMARY)) {
+            this.debugSplash(this.mMouseInput.getWorldPosition(this.mCamera).getX(), this.mHeavyModifier.isPressed());
+        }
+        if (this.mWindLeft.isJustPressed()) this.setWind(this.fWind - 0.1);
+        if (this.mWindRight.isJustPressed()) this.setWind(this.fWind + 0.1);
         if (this.mScreenshot.isJustPressed()) {
             this.mPendingShot = "shot-" + System.currentTimeMillis();
         }
@@ -169,6 +198,8 @@ public class MatchState extends GameState {
             }
         }
         this.mCameraController.update(fDeltaTime);
+        this.mWater.step(fDeltaTime);
+        this.mParticles.step(fDeltaTime, this.mWater, this.mMask, Settings.water().dropGravity());
         this.mWorld.update(fDeltaTime);
         this.fUpdateMs = ema(this.fUpdateMs, (System.nanoTime() - nStart) / 1e6);
     }
@@ -183,9 +214,19 @@ public class MatchState extends GameState {
         long nStart = System.nanoTime();
         this.mRenderer.begin(Settings.map().colorSky());
         try {
+            Viewport mViewport = this.mRenderer.getViewport();
+            Vector2D vTopLeft = this.mCamera.screenToWorld(0, 0, mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
+            Vector2D vBottomRight = this.mCamera.screenToWorld(mViewport.getVirtualWidth(), mViewport.getVirtualHeight(),
+                    mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
+            double fX0 = vTopLeft.getX(), fX1 = vBottomRight.getX(), fBottom = vBottomRight.getY();
+
             this.mRenderer.pushCamera(this.mCamera);
+                this.mWaterRenderer.drawBack(this.mRenderer, fX0, fX1, fBottom);
                 this.mTerrainRenderer.draw(this.mRenderer);
                 this.mWorld.render(fAlpha);
+                this.mParticleRenderer.drawBubbles(this.mRenderer, this.mParticles);
+                this.mWaterRenderer.drawFront(this.mRenderer, fX0, fX1, fBottom);
+                this.mParticleRenderer.drawSurfaceEffects(this.mRenderer, this.mParticles);
             this.mRenderer.popCamera();
 
             if (this.mDebugOverlay.isVisible()) {
@@ -212,6 +253,28 @@ public class MatchState extends GameState {
                 "Cratere di debug in (%.1f, %.1f) raggio %.1f: %d celle rimosse", fX, fY, fRadius, nRemoved));
     }
 
+    /** Splash di prova: "granata" (600 px/s, massa 1, raggio 6) o "personaggio" (700, 4, 11). */
+    private void debugSplash(double fX, boolean bHeavy) {
+        if (fX < 0 || fX > this.mMask.width()) return;
+        // Niente splash dove la superficie passa dentro la roccia (un corpo non entrerebbe in acqua li').
+        if (this.mMask.isSolid((int) Math.floor(fX), (int) Math.floor(this.mWater.surfaceY(fX)))) {
+            Log.debug(LogCategory.WATER, String.format(Locale.ROOT, "Splash di debug ignorato in x=%.1f: superficie nel terreno", fX));
+            return;
+        }
+        if (bHeavy) {
+            Splashes.splash(this.mWater, this.mParticles, fX, 700, 4, 11);
+        } else {
+            Splashes.splash(this.mWater, this.mParticles, fX, 600, 1, 6);
+        }
+        Log.debug(LogCategory.WATER, "Splash di debug (" + (bHeavy ? "personaggio" : "granata") + ")");
+    }
+
+    private void setWind(double fNewWind) {
+        this.fWind = Math.max(-1.0, Math.min(1.0, Math.round(fNewWind * 10.0) / 10.0));
+        this.mWater.setWind(this.fWind);
+        Log.info(LogCategory.WATER, String.format(Locale.ROOT, "Vento di debug: %.1f", this.fWind));
+    }
+
     /** Esegue un comando dello script di debug (-Dengine.debugScript=file). */
     protected void runDebugCommand(DebugScript.Command mCommand) {
         List<String> a = mCommand.args();
@@ -227,6 +290,8 @@ public class MatchState extends GameState {
                 case "regen" -> this.generateMap(a.isEmpty()
                         ? TerrainGenerator.resolveSeed(OptionalLong.empty()) : Long.parseLong(a.get(0)));
                 case "shot" -> this.mPendingShot = a.isEmpty() ? "shot-" + System.currentTimeMillis() : a.get(0);
+                case "splash" -> this.debugSplash(Double.parseDouble(a.get(0)), a.size() > 1 && a.get(1).equals("heavy"));
+                case "wind" -> this.setWind(Double.parseDouble(a.get(0)));
                 case "quit" -> Platform.exit();
                 default -> Log.warn(LogCategory.CORE, "Comando di debug sconosciuto: " + mCommand.name());
             }
@@ -275,7 +340,11 @@ public class MatchState extends GameState {
                 String.format(Locale.ROOT, "zoom           %.3f", this.mCamera.getZoom()),
                 fmt("camera        ", vCam),
                 fmt("mouse mondo   ", vMouseWorld),
-                "cella          " + mCell);
+                "cella          " + mCell,
+                String.format(Locale.ROOT, "vento          %.1f   energia acqua %.0f", this.fWind, this.mWater.energy()),
+                String.format(Locale.ROOT, "particelle     gocce %d  bolle %d  anelli %d  scartate %d",
+                        this.mParticles.count(ParticleSystem.Kind.DROP), this.mParticles.count(ParticleSystem.Kind.BUBBLE),
+                        this.mParticles.count(ParticleSystem.Kind.RING), this.mParticles.droppedCount()));
     }
 
     private static String fmt(String mLabel, Vector2D vPos) {

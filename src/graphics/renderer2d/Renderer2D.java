@@ -9,6 +9,9 @@ import javafx.scene.effect.BlendMode;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
@@ -162,6 +165,19 @@ public class Renderer2D {
     public void setFillColor(int argb) {
         this.mFillColor = colorFromARGB(argb);
         this.mGC.setFill(this.mFillColor);
+    }
+
+    /**
+     * Riempimento con gradiente verticale da y0 a y1 (coordinate correnti, non proporzionale).
+     * @param fStops posizioni 0..1 crescenti; @param mArgb colori corrispondenti.
+     * Il prossimo setFillColor torna al colore pieno.
+     */
+    public void setFillVerticalGradient(double y0, double y1, double[] fStops, int[] mArgb) {
+        Stop[] mGradientStops = new Stop[Math.min(fStops.length, mArgb.length)];
+        for (int i = 0; i < mGradientStops.length; i++) {
+            mGradientStops[i] = new Stop(fStops[i], colorFromARGB(mArgb[i]));
+        }
+        this.mGC.setFill(new LinearGradient(0, y0, 0, y1, false, CycleMethod.NO_CYCLE, mGradientStops));
     }
 
     public void setStrokeColor(int argb) {

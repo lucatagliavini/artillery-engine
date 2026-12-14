@@ -99,13 +99,15 @@ public final class ParticleSystem {
         this.mPhase[i] += 6.0 * fDt;
         this.mX[i] += Math.sin(this.mPhase[i]) * 18.0 * fDt;
         this.mY[i] += this.mVy[i] * fDt;
+        // Prima il terreno: una bolla dentro la roccia sparisce senza effetti.
+        if (mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]))) return false;
         double fSurface = mWater.surfaceY(this.mX[i]);
         if (this.mY[i] - this.mR[i] < fSurface) {
             mWater.impulse(this.mX[i], -10.0 * this.mR[i], 6.0);
             this.emitRingLater(this.mX[i], fSurface, this.mR[i]);
             return false;
         }
-        return !mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]));
+        return true;
     }
 
     /** L'anello prende il posto in coda: viene aggiornato da questo stesso step (vita +dt). */

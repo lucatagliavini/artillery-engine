@@ -27,6 +27,10 @@ public class GameContainer extends Application {
     // Stage JavaFX e azione di fullscreen (F11):
     protected Stage mStage;
     protected GameAction mToggleFullscreen;
+    protected double fLastFullscreenToggle = -1.0;
+
+    // Intervallo minimo tra due toggle (durante la transizione JavaFX possono arrivare eventi F11 duplicati):
+    protected static final double FULLSCREEN_TOGGLE_DEBOUNCE = 0.3;
 
 
     /** Creiamo istanza GameContainer. */
@@ -47,6 +51,8 @@ public class GameContainer extends Application {
         mStage.setResizable(Settings.get().windowResizable());
         mStage.setFullScreenExitHint("");
         mStage.setFullScreen(Settings.get().windowFullscreen());
+        mStage.fullScreenProperty().addListener((obs, bOld, bNew) ->
+                Log.info(LogCategory.RENDER, "Fullscreen " + (bNew ? "attivato" : "disattivato")));
         mStage.show();
         Log.info(LogCategory.RENDER, "Finestra aperta: virtuale " + Settings.get().virtualWidth() + "x"
                 + Settings.get().virtualHeight() + ", fullscreen=" + mStage.isFullScreen());
@@ -80,8 +86,16 @@ public class GameContainer extends Application {
     public void onUpdate(double fUpdateTime) {
         // Fullscreen (F11):
         if (this.mToggleFullscreen.isJustPressed() && this.mStage != null) {
-            this.mStage.setFullScreen(!this.mStage.isFullScreen());
-            Log.info(LogCategory.RENDER, "Fullscreen " + (this.mStage.isFullScreen() ? "attivato" : "disattivato"));
+            double fNow = this.mGameLoop.getGameTime();
+            if (this.fLastFullscreenToggle < 0 || fNow - this.fLastFullscreenToggle >= FULLSCREEN_TOGGLE_DEBOUNCE) {
+                this.fLastFullscreenToggle = fNow;
+                boolean bTarget = !this.mStage.isFullScreen();
+                Log.debug(LogCategory.INPUT, "F11: richiesta fullscreen=" + bTarget);
+                // Fuori dall'update: setFullScreen puo' far rientrare il game loop.
+                javafx.application.Platform.runLater(() -> this.mStage.setFullScreen(bTarget));
+            } else {
+                Log.debug(LogCategory.INPUT, "F11 ignorato (ripetuto entro " + FULLSCREEN_TOGGLE_DEBOUNCE + "s)");
+            }
         }
         // Aggiorno il current state:
         this.mGameStateManager.onUpdate(fUpdateTime);

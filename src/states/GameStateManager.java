@@ -1,5 +1,8 @@
 package states;
 
+import core.log.Log;
+import core.log.LogCategory;
+
 import core.GameCanvas;
 import core.GameContainer;
 import core.GameWindow;
@@ -41,20 +44,20 @@ public class GameStateManager {
     public void addGameState(GameState mGameState) {
         String mStateName = mGameState.getName();
         if ( this.mStateMap.containsKey(mStateName) ) {
-            System.err.println("WARNING: Duplicate state: " + mStateName + " overwriting!");
+            Log.warn(LogCategory.CORE, "Duplicate state: " + mStateName + " overwriting!");
         }
         // Inizializzazione del GameContainer nello state:
         mGameState.setGameContainer( this.mGameContainer );
         // Integrazione nell'attuale classe:
         this.mStateMap.put(mStateName, mGameState);
-        System.out.println("INFO: Added state " + mStateName);
+        Log.info(LogCategory.CORE, "Added state " + mStateName);
     }
 
     /** Settiamo lo stato iniziale. */
     public void onChangeState(String mStateName) {
         GameState mRequestedState = this.mStateMap.get(mStateName);
         if (mRequestedState == null) {
-            System.err.println("ERROR: State " + mStateName + " not found!");
+            Log.error(LogCategory.CORE, "State " + mStateName + " not found!");
             return;
         }
         // Se ho lo stato attuale nullo procedo immediatamente:
@@ -91,12 +94,12 @@ public class GameStateManager {
     private void onTransitioning() {
         // Usciamo dallo stato corrente:
         if ( this.mCurrentState != null ) {
-            System.out.println("INFO: Exiting state: " + this.mCurrentState.getName());
+            Log.info(LogCategory.CORE, "Exiting state: " + this.mCurrentState.getName());
             this.mCurrentState.onDispose();
         }
         // Entriamo nel nuovo stato:
         this.mCurrentState = this.mNextState;
-        System.out.println("INFO: Entering state: " + this.mCurrentState.getName());
+        Log.info(LogCategory.CORE, "Entering state: " + this.mCurrentState.getName());
         this.mCurrentState.onInitialize();
         // Reset della transizione:
         this.mNextState = null;

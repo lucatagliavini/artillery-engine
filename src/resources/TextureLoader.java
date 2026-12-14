@@ -1,5 +1,8 @@
 package resources;
 
+import core.log.Log;
+import core.log.LogCategory;
+
 import graphics.Texture;
 import javafx.scene.image.Image;
 import javafx.scene.image.PixelReader;
@@ -28,7 +31,7 @@ public class TextureLoader {
     public static Texture loadTexture(String filename) {
         // Verifica se è già in cache:
         if (mTextureCache.containsKey(filename)) {
-            System.out.println("INFO: Texture '" + filename + "' loaded from cache.");
+            Log.info(LogCategory.RENDER, "Texture '" + filename + "' loaded from cache.");
             return mTextureCache.get(filename);
         }
 
@@ -38,9 +41,9 @@ public class TextureLoader {
         // Salva in cache se caricata con successo:
         if (texture != null) {
             mTextureCache.put(filename, texture);
-            System.out.println("INFO: Texture '" + filename + "' loaded and cached.");
+            Log.info(LogCategory.RENDER, "Texture '" + filename + "' loaded and cached.");
         } else {
-            System.err.println("ERROR: Failed to load texture '" + filename + "'.");
+            Log.error(LogCategory.RENDER, "Failed to load texture '" + filename + "'.");
         }
 
         return texture;
@@ -61,7 +64,7 @@ public class TextureLoader {
                     .getResourceAsStream(BASE_RESOURCES_PATH + filename);
                 
                 if (inputStream == null) {
-                    System.err.println("ERROR: File not found: " + filename);
+                    Log.error(LogCategory.RENDER, "File not found: " + filename);
                     return null;
                 }
             }
@@ -71,7 +74,7 @@ public class TextureLoader {
 
             // Verifica che l'immagine sia caricata:
             if (image.isError()) {
-                System.err.println("ERROR: Failed to load image: " + filename);
+                Log.error(LogCategory.RENDER, "Failed to load image: " + filename);
                 return null;
             }
 
@@ -82,11 +85,11 @@ public class TextureLoader {
             return texture;
 
         } catch (FileNotFoundException e) {
-            System.err.println("ERROR: File not found: " + filename);
+            Log.error(LogCategory.RENDER, "File not found: " + filename);
             e.printStackTrace();
             return null;
         } catch (Exception e) {
-            System.err.println("ERROR: Failed to load texture: " + filename);
+            Log.error(LogCategory.RENDER, "Failed to load texture: " + filename);
             e.printStackTrace();
             return null;
         }
@@ -204,13 +207,13 @@ public class TextureLoader {
     /** Pulisce la cache delle texture. */
     public static void clearCache() {
         mTextureCache.clear();
-        System.out.println("INFO: Texture cache cleared.");
+        Log.info(LogCategory.RENDER, "Texture cache cleared.");
     }
 
     /** Rimuove una texture specifica dalla cache. */
     public static void removeFromCache(String filename) {
         if (mTextureCache.remove(filename) != null) {
-            System.out.println("INFO: Texture '" + filename + "' removed from cache.");
+            Log.info(LogCategory.RENDER, "Texture '" + filename + "' removed from cache.");
         }
     }
 
@@ -222,7 +225,7 @@ public class TextureLoader {
     /** Imposta il path base per le risorse. */
     public static void setBasePath(String path) {
         BASE_RESOURCES_PATH = path;
-        System.out.println("INFO: Resources base path set to: " + path);
+        Log.info(LogCategory.RENDER, "Resources base path set to: " + path);
     }
 
     /** Restituisce il path base delle risorse. */

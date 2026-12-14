@@ -34,3 +34,4 @@ bin/
 .claude/settings.local.json
 .idea/workspace.xml
 .idea/shelf/
+logs/

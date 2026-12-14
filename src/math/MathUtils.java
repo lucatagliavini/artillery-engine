@@ -1,17 +1,6 @@
 package math;
 
-import core.GameCanvas;
-import core.GameContainer;
-import core.GameWindow;
-import graphics.Texture;
-
 public class MathUtils {
-
-    // Variabili inizializzate:
-    protected static GameContainer mGameContainer;
-    protected static GameWindow mGameWindow;
-    protected static GameCanvas mGameCanvas;
-    protected static Texture mCanvasTexture;
 
     // Variabili fisse:
     public static final double ZERO     = 1e-10d;
@@ -19,10 +8,6 @@ public class MathUtils {
     public static final double PI       = Math.PI;
     public static final double TWO_PI   = Math.PI * 2.0;
     public static final double HALF_PI  = Math.PI * 0.5;
-    
-    // Costanti per algoritmi geometrici BSP:
-    public static final double BSP_EPSILON = 0.001;              // Tolleranza per classificazione punti/piano
-    public static final double BSP_CONVEXITY_THRESHOLD = 0.01;   // Soglia per test di convessità settori
 
     // Lookup tables per SIN/COS:
     private static final int ANGLE_TABLE_SIZE       = (1024 * 16); //8192
@@ -31,13 +16,8 @@ public class MathUtils {
     private static final double[] fCosTable         = new double[ANGLE_TABLE_SIZE];
 
 
-    /** Metodo pubblico di inizializzazione. */
-    public static void initMath(GameContainer mGameContainer) {
-        MathUtils.mGameContainer = mGameContainer;
-        MathUtils.mGameWindow = mGameContainer.getGameWindow();
-        MathUtils.mGameCanvas = mGameWindow.getGameCanvas();
-        MathUtils.mCanvasTexture = mGameCanvas.getTexture();
-        // Metodo per buildare le tabelle.
+    // Tabelle costruite al caricamento della classe: nessuna init esplicita richiesta.
+    static {
         MathUtils.buildTrigTables();
     }
 
@@ -137,32 +117,6 @@ public class MathUtils {
 
 
 
-    /** 
-     * Calcola se una parete è visibile dalla camera usando il cross product.
-     * Per settori CCW (counter-clockwise), una parete (v1, v2) è visibile
-     * dalla posizione camPos se il cross product > 0.
-     * 
-     * @param v1 Primo vertice della parete (world space)
-     * @param v2 Secondo vertice della parete (world space)
-     * @param camPos Posizione della camera (world space)
-     * @return true se la parete è visibile (frontface), false se è backface
-     */
-    public static boolean isWallFacingCamera(Vector2D v1, Vector2D v2, Vector2D camPos) {
-        // Vettore della parete:
-        double edgeX = v2.getX() - v1.getX();
-        double edgeY = v2.getY() - v1.getY();
-        
-        // Vettore verso la camera:
-        double toCamX = camPos.getX() - v1.getX();
-        double toCamY = camPos.getY() - v1.getY();
-        
-        // Cross product in 2D: edge × toCamera
-        // Se > 0, la camera è sul lato sinistro dell'edge (visibile per CCW)
-        double cross = edgeX * toCamY - edgeY * toCamX;
-        
-        return cross > 0.0;
-    }
-    
     /**
      * Calcola il prodotto vettoriale (cross product) tra due vettori 2D.
      * In 2D, il risultato è uno scalare che rappresenta la componente Z
@@ -191,33 +145,4 @@ public class MathUtils {
         return v1x * v2x + v1y * v2y;
     }
 
-
-    /** Metodo statico per convertire coordinate della scena in TEXTURE: */
-    public static Vector2D sceneToTextureCoords(double fSceneX, double fSceneY) {
-        // Bounds del Canvas:
-        double fCanvasX = mGameCanvas.getLayoutX();
-        double fCanvasY = mGameCanvas.getLayoutY();
-        double fCanvasWidth = mGameCanvas.getWidth();
-        double fCanvasHeight = mGameCanvas.getHeight();
-
-        double fTextureWidth = mCanvasTexture.getWidth();
-        double fTextureHeight = mCanvasTexture.getHeight();
-
-        // Coordinate relative al CANVAS:
-        double fRelX = fSceneX - fCanvasX;
-        double fRelY = fSceneY - fCanvasY;
-
-        // Normalizzazione:
-        double fNormX = fRelX / fCanvasWidth;
-        double fNormY = fRelY / fCanvasHeight;
-
-        // Scalare dimensioni texture:
-        double fTextureX = fNormX * fTextureWidth;
-        double fTextureY = fNormY * fTextureHeight;
-
-        // Scaliamo delle dimensioni della TEXTURE:
-        fTextureX = MathUtils.clamp(fTextureX, 0.0, fTextureWidth-1.0);
-        fTextureY = MathUtils.clamp(fTextureY, 0.0, fTextureHeight-1.0);
-        return new Vector2D(fTextureX, fTextureY);
-    }
 }

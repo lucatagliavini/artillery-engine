@@ -18,13 +18,19 @@ public class InputManager {
         this.mGameWindow = mGameWindow;
         this.mParent = this.mGameWindow.getGameScene();
         this.mKeyInput = new KeyInput(this.mParent);
-        this.mMouseInput = new MouseInput(this.mParent);
+        this.mMouseInput = new MouseInput(this.mParent, this.mGameWindow.getViewport());
     }
 
     /** Gestione degli update. */
     public void onUpdate(double timeStep) {
         this.mKeyInput.onUpdate(timeStep);
         this.mMouseInput.onUpdate(timeStep);
+    }
+
+    /** Rilascia tasti e pulsanti: da chiamare quando la finestra perde il focus. */
+    public void releaseAll() {
+        this.mKeyInput.releaseAll();
+        this.mMouseInput.releaseAll();
     }
 
     /** Restituisco l'input manager della KEYBOARD. */

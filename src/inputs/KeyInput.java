@@ -94,6 +94,11 @@ public class KeyInput {
         }
     }
 
+    /** Rilascia tutte le action (es. perdita del focus della finestra). */
+    public void releaseAll() {
+        this.mKeyBindings.values().forEach(mActions -> mActions.forEach(GameAction::reset));
+    }
+
     /** Metodo per cancellare tutte le actions. */
     public void unbindAll() {
         this.mKeyBindings.clear();

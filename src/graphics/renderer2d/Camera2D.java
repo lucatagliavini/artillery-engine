@@ -77,6 +77,28 @@ public class Camera2D {
         return this.fAngle;
     }
 
+    /** Mondo -> schermo (stessa trasformazione di applyTransform): s = c + zoom * R(angolo) * (w - pos). */
+    public Vector2D worldToScreen(double fWorldX, double fWorldY, double viewportW, double viewportH) {
+        double fDx = fWorldX - this.vPosition.getX();
+        double fDy = fWorldY - this.vPosition.getY();
+        double fCos = Math.cos(this.fAngle);
+        double fSin = Math.sin(this.fAngle);
+        return new Vector2D(
+                viewportW / 2.0 + this.fZoom * (fDx * fCos - fDy * fSin),
+                viewportH / 2.0 + this.fZoom * (fDx * fSin + fDy * fCos));
+    }
+
+    /** Schermo -> mondo (inversa di worldToScreen): w = pos + R(-angolo) * (s - c) / zoom. */
+    public Vector2D screenToWorld(double fScreenX, double fScreenY, double viewportW, double viewportH) {
+        double fDx = (fScreenX - viewportW / 2.0) / this.fZoom;
+        double fDy = (fScreenY - viewportH / 2.0) / this.fZoom;
+        double fCos = Math.cos(this.fAngle);
+        double fSin = Math.sin(this.fAngle);
+        return new Vector2D(
+                this.vPosition.getX() + fDx * fCos + fDy * fSin,
+                this.vPosition.getY() - fDx * fSin + fDy * fCos);
+    }
+
     /** Applica la trasformazione mondo→schermo al GraphicsContext. */
     public void applyTransform(GraphicsContext gc, double viewportW, double viewportH) {
         gc.translate(viewportW / 2.0, viewportH / 2.0);

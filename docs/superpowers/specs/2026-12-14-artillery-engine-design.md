@@ -1,6 +1,6 @@
 # Motore di artiglieria a turni su terreno distruttibile — Design v1.0-alpha
 
-**Data:** 2026-12-14 · **Stato:** approvato · **Progetto:** `DukeEngine` (nome cartella storico)
+**Data:** 2026-12-14 · **Stato:** approvato, M0 completata · **Progetto:** `DukeEngine` (nome cartella storico)
 
 ## 1. Intento
 

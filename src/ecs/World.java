@@ -49,6 +49,11 @@ public class World {
         return new Entity(iId, mGeneration[iId]);
     }
 
+    /** Numero di entity vive. */
+    public int getEntityCount() {
+        return mNextId - mFreeIds.size();
+    }
+
     public void destroyEntity(Entity mEntity) {
         requireAlive(mEntity);
         int iId = mEntity.id();

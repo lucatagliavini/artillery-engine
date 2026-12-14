@@ -4,7 +4,8 @@ import javafx.scene.Scene;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
-import math.MathUtils;
+import graphics.renderer2d.Camera2D;
+import graphics.renderer2d.Viewport;
 import math.Vector2D;
 
 import java.util.HashMap;
@@ -20,6 +21,9 @@ public class MouseInput {
     // Parent SCENE dove prendere l'input:
     protected Scene mParent;
 
+    // Viewport per convertire finestra -> virtuale:
+    protected final Viewport mViewport;
+
     // Pulsanti del MOUSE:
     protected final Map<MouseButton, GameAction> mMouseButtons;
 
@@ -28,7 +32,6 @@ public class MouseInput {
 
     // Vettore per gestire il mouse cursor:
     protected final Vector2D mMouseRawPosition;
-    protected final Vector2D mMousePosition;
     protected final Vector2D mMouseDragStart;
     protected final Vector2D mMouseDeltaMove;
     protected double mScrollDelta;
@@ -39,8 +42,9 @@ public class MouseInput {
 
 
     /** Supportiamo questo numero di pulsanti del mouse */
-    public MouseInput(Scene mScene) {
+    public MouseInput(Scene mScene, Viewport mViewport) {
         this.mParent = mScene;
+        this.mViewport = mViewport;
         // Supporto questo numero di pulsanti:
         this.mMouseButtons = new HashMap<>();
         this.mMouseButtons.put(MouseButton.PRIMARY, MOUSE_BUTTON_PRIMARY);
@@ -48,7 +52,6 @@ public class MouseInput {
         this.mMouseButtons.put(MouseButton.MIDDLE, MOUSE_BUTTON_MIDDLE);
         // Posizione del mouse:
         this.mMouseRawPosition = new Vector2D();
-        this.mMousePosition = new Vector2D();
         this.mMouseDragStart = new Vector2D();
         this.mMouseDeltaMove = new Vector2D();
         // Stato del cursore:
@@ -56,7 +59,8 @@ public class MouseInput {
         this.hasMoved = false;
         this.hasScrolled = false;
         this.mScrollDelta = 0.0;
-        this.registerListeners();
+        // Scene null = uso headless (test): gli eventi arrivano dai metodi onPointer*.
+        if (this.mParent != null) this.registerListeners();
     }
 
     /** Metodo di UPDATE */
@@ -85,55 +89,66 @@ public class MouseInput {
 
     /** Metodo per gestire lo scrolling. */
     private void onMouseScroll(ScrollEvent scrollEvent) {
-        this.mScrollDelta = scrollEvent.getDeltaY();
+        this.mScrollDelta += scrollEvent.getDeltaY();
         this.hasScrolled = true;
     }
 
-    /** Metodo per gestione del mouse pressed. */
+    /** Evento JavaFX: pressione di un pulsante. */
     private void onMousePressed(MouseEvent mouseEvent) {
-        MouseButton mButton = mouseEvent.getButton();
+        this.onPointerPressed(mouseEvent.getButton(), mouseEvent.getSceneX(), mouseEvent.getSceneY());
+    }
+
+    /** Evento JavaFX: rilascio di un pulsante. */
+    private void onMouseReleased(MouseEvent mouseEvent) {
+        this.onPointerReleased(mouseEvent.getButton(), mouseEvent.getSceneX(), mouseEvent.getSceneY());
+    }
+
+    /** Evento JavaFX: movimento/drag. */
+    private void onMouseMoved(MouseEvent mouseEvent) {
+        this.onPointerMoved(mouseEvent.getSceneX(), mouseEvent.getSceneY());
+    }
+
+    /** Pressione di un pulsante in coordinate finestra (anche la posizione viene aggiornata). */
+    public void onPointerPressed(MouseButton mButton, double fSceneX, double fSceneY) {
+        this.onPointerMoved(fSceneX, fSceneY);
         // Drag INIZIO:
         if (!this.isDragging && this.mDragButton == mButton) {
             this.isDragging = true;
-            // Inizio del DRAG: (Con posizione mouse convertita)
-            this.mMouseDragStart.set( this.mMousePosition );
+            this.mMouseDragStart.set( this.getMousePosition() );
         }
-        // Setto l'azioen come PRESSED:
         GameAction mGameAction = mMouseButtons.get(mButton);
         if (mGameAction == null) return;
         mGameAction.onPressed();
     }
 
-    /** Metodo per gestione del mouse pressed. */
-    private void onMouseReleased(MouseEvent mouseEvent) {
-        MouseButton mButton = mouseEvent.getButton();
+    /** Rilascio di un pulsante in coordinate finestra. */
+    public void onPointerReleased(MouseButton mButton, double fSceneX, double fSceneY) {
+        this.onPointerMoved(fSceneX, fSceneY);
         // Drag FINE:
         if (this.isDragging && this.mDragButton == mButton ) {
             this.isDragging = false;
         }
-        // Setto l'azione come RELEASED:
         GameAction mGameAction = mMouseButtons.get(mButton);
         if (mGameAction == null) return;
         mGameAction.onReleased();
     }
 
-    /** Gestiamo il movimento del mouse. */
-    private void onMouseMoved(MouseEvent mouseEvent) {
-        double fSceneX = mouseEvent.getSceneX();
-        double fSceneY = mouseEvent.getSceneY();
-        // Setto la posizione:
+    /** Movimento del puntatore in coordinate finestra. */
+    public void onPointerMoved(double fSceneX, double fSceneY) {
+        Vector2D vBefore = this.getMousePosition();
         this.mMouseRawPosition.set( fSceneX, fSceneY );
-        // Conversione delle coordinate TEXTURE:
-        Vector2D mTexturePos = MathUtils.sceneToTextureCoords(fSceneX, fSceneY);
-
-        // Calcoliamo il DELTA prima di aggiornare la posizione:
-        Vector2D mDeltaMovement = mTexturePos.sub( this.mMousePosition );
-        this.mMouseDeltaMove.set( mDeltaMovement );
-
-        // Aggiorniamo posizione corrente:
-        this.mMousePosition.set( mTexturePos );
-        // Inoltre si e' mosso:
+        Vector2D vAfter = this.getMousePosition();
+        // Delta in coordinate virtuali:
+        this.mMouseDeltaMove.set( vAfter.sub( vBefore ) );
         this.hasMoved = true;
+    }
+
+    /** Rilascia tutti i pulsanti (es. perdita del focus della finestra). */
+    public void releaseAll() {
+        for (GameAction mGameAction : this.mMouseButtons.values()) {
+            mGameAction.reset();
+        }
+        this.isDragging = false;
     }
 
     /** Verifico se il bottone e' premuto. */
@@ -194,9 +209,22 @@ public class MouseInput {
         return this.mDragButton;
     }
 
-    /** Prelevo la posizione del mouse. */
+    /** Posizione del mouse in coordinate VIRTUALI, calcolata con il viewport corrente
+     * (resta corretta anche dopo resize/F11 senza movimento del mouse). */
     public Vector2D getMousePosition() {
-        return this.mMousePosition.copy();
+        return this.mViewport.windowToVirtual(this.mMouseRawPosition.getX(), this.mMouseRawPosition.getY());
+    }
+
+    /** Posizione del mouse in coordinate della finestra (pixel reali). */
+    public Vector2D getWindowPosition() {
+        return this.mMouseRawPosition.copy();
+    }
+
+    /** Posizione del mouse in coordinate MONDO secondo la camera data. */
+    public Vector2D getWorldPosition(Camera2D mCamera) {
+        Vector2D vVirtual = this.getMousePosition();
+        return mCamera.screenToWorld(vVirtual.getX(), vVirtual.getY(),
+                this.mViewport.getVirtualWidth(), this.mViewport.getVirtualHeight());
     }
 
     /** Prelevo il movimento fatto dal mouse. */
@@ -212,7 +240,7 @@ public class MouseInput {
     /** Prelevo la quantità di dragging. */
     public double getDragDistance() {
         if (!this.isDragging) return 0.0;
-        Vector2D mDragVector = Vector2D.sub(this.mMousePosition, this.mMouseDragStart);
+        Vector2D mDragVector = Vector2D.sub(this.getMousePosition(), this.mMouseDragStart);
         return mDragVector.length();
     }
 }

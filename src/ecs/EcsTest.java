@@ -23,6 +23,7 @@ public class EcsTest {
         testViewIntersection();
         testComponentsHoldData();
         testPhysicsSystemSyncsTransform();
+        testEntityCount();
         System.out.println("TUTTI I TEST ECS PASSATI");
     }
 
@@ -296,5 +297,16 @@ public class EcsTest {
 
     public static void main(String[] args) {
         runAllTests();
+    }
+
+    private static void testEntityCount() {
+        World mWorld = new World();
+        if (mWorld.getEntityCount() != 0) throw new AssertionError("World vuoto: 0 entity.");
+        Entity mA = mWorld.createEntity();
+        mWorld.createEntity();
+        mWorld.destroyEntity(mA);
+        mWorld.createEntity();
+        if (mWorld.getEntityCount() != 2) throw new AssertionError("Attese 2 entity vive, trovate " + mWorld.getEntityCount());
+        System.out.println("OK: testEntityCount");
     }
 }

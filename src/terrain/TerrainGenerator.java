@@ -47,9 +47,12 @@ public final class TerrainGenerator {
             }
             int nTop = Math.max(0, (int) Math.ceil(fSurface));
             for (int y = nTop; y < nHeight; y++) {
-                // 4: cavita' sotto la profondita' minima.
-                boolean bCave = y > fSurface + s.caveMinDepth()
-                        && mNoise.fbm2(x * s.caveScale() + 1000.0, y * s.caveScale() + 1000.0, 2, 0.5) > s.caveThreshold();
+                // 4: cavita'. La soglia sale verso 1 avvicinandosi alla superficie (nessuna
+                // cavita' entro caveMinDepth, sfumatura fino a 2*caveMinDepth): niente bordi dritti.
+                double fDepth = y - fSurface;
+                double fThreshold = caveThreshold(s, fDepth);
+                boolean bCave = fThreshold < 1.0
+                        && mNoise.fbm2(x * s.caveScale() + 1000.0, y * s.caveScale() + 1000.0, 2, 0.5) > fThreshold;
                 if (!bCave) mMask.set(x, y, TerrainMask.DIRT);
             }
         }
@@ -77,6 +80,16 @@ public final class TerrainGenerator {
                 nWidth, nHeight, nSeed, fSolid, nRemovedChunks, nMs));
         mMask.consumeDirtyRect();
         return mMask;
+    }
+
+    /** Soglia effettiva delle cavita' alla profondita' data sotto la superficie. */
+    private static double caveThreshold(MapSettings s, double fDepth) {
+        double fMin = s.caveMinDepth();
+        if (fMin <= 0) return s.caveThreshold();
+        if (fDepth <= fMin) return 1.0;
+        double fT = Math.min(1.0, (fDepth - fMin) / fMin);
+        double fSmooth = fT * fT * (3.0 - 2.0 * fT);
+        return 1.0 + (s.caveThreshold() - 1.0) * fSmooth;
     }
 
     /** Flood fill 4-connesso iterativo sul DIRT: componenti sotto la soglia diventano EMPTY. */

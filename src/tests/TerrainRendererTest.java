@@ -21,6 +21,7 @@ public class TerrainRendererTest {
         MapSettings s = MapSettings.from(ConfigLoader.load(Path.of("non-esiste", "map.properties")));
         Log.configure(LogLevel.INFO, Map.of(), null);
         testColorsAndCarve(s);
+        testGrassOnSteepSides(s);
         System.out.println("TUTTI I TEST TERRAINRENDERER PASSATI");
     }
 
@@ -47,5 +48,16 @@ public class TerrainRendererTest {
         mTerrain.sync(mRenderer);
         LogTest.assertEquals(0, mTerrain.texture().getPixel(20, 30), "cratere trasparente");
         LogTest.assertEquals(s.colorGrass(), mTerrain.texture().getPixel(20, 35), "erba sul nuovo bordo");
+    }
+
+    /** Su una parete verticale l'erba copre il fianco (2 px), non solo la cima. */
+    private static void testGrassOnSteepSides(MapSettings s) {
+        TerrainMask mMask = new TerrainMask(40, 40);
+        for (int y = 5; y < 40; y++) for (int x = 20; x < 40; x++) mMask.set(x, y, TerrainMask.DIRT);
+        mMask.consumeDirtyRect();
+        TerrainRenderer mTerrain = new TerrainRenderer(mMask, s);
+        LogTest.assertEquals(s.colorGrass(), mTerrain.colorAt(20, 30), "fianco: colonna esterna");
+        LogTest.assertEquals(s.colorGrass(), mTerrain.colorAt(21, 30), "fianco: seconda colonna");
+        LogTest.assertTrue(mTerrain.colorAt(22, 30) != s.colorGrass(), "fianco: interno senza erba");
     }
 }

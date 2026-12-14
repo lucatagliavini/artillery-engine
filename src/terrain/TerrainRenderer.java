@@ -35,12 +35,23 @@ public final class TerrainRenderer {
         byte nCell = this.mMask.get(x, y);
         if (nCell == TerrainMask.EMPTY) return 0x00000000;
         if (nCell == TerrainMask.BEDROCK) return this.mSettings.colorBedrock();
-        for (int k = 1; k <= this.mSettings.grassThickness(); k++) {
+        int g = this.mSettings.grassThickness();
+        for (int k = 1; k <= g; k++) {
             if (y - k >= 0 && this.mMask.get(x, y - k) == TerrainMask.EMPTY) return this.mSettings.colorGrass();
+        }
+        // Fianchi ripidi: bordo d'erba laterale di meta' spessore (minimo 1 px se l'erba e' attiva).
+        int nSide = (g + 1) / 2;
+        for (int k = 1; k <= nSide; k++) {
+            if (this.isOpen(x - k, y) || this.isOpen(x + k, y)) return this.mSettings.colorGrass();
         }
         double fDepth = (double) y / this.mMask.height();
         int iBase = lerpColor(this.mSettings.colorDirt(), this.mSettings.colorDirtDeep(), fDepth);
         return shade(iBase, (grain(x, y) % 17) - 8);
+    }
+
+    /** Cella vuota dentro la mappa (i bordi esterni non generano erba). */
+    private boolean isOpen(int x, int y) {
+        return x >= 0 && x < this.mMask.width() && this.mMask.get(x, y) == TerrainMask.EMPTY;
     }
 
     /** Applica le modifiche della maschera alla texture e all'immagine in cache. */
@@ -48,7 +59,7 @@ public final class TerrainRenderer {
         IntRect mDirty = this.mMask.consumeDirtyRect();
         if (mDirty == null) return;
         int g = this.mSettings.grassThickness();
-        IntRect mRegion = new IntRect(mDirty.x(), mDirty.y() - g, mDirty.w(), mDirty.h() + 2 * g)
+        IntRect mRegion = new IntRect(mDirty.x() - g, mDirty.y() - g, mDirty.w() + 2 * g, mDirty.h() + 2 * g)
                 .clip(this.mMask.width(), this.mMask.height());
         if (mRegion == null) return;
         this.refresh(mRegion);

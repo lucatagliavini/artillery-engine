@@ -28,6 +28,7 @@ public class TerrainGeneratorTest {
         testNoSmallChunks(mMask, mSettings);
         testPerformance(mSettings);
         testResolveSeed();
+        testCavesFadeNearSurface();
         System.out.println("TUTTI I TEST TERRAINGENERATOR PASSATI");
     }
 
@@ -111,5 +112,36 @@ public class TerrainGeneratorTest {
         LogTest.assertEquals(5L, TerrainGenerator.resolveSeed(OptionalLong.of(5)), "seed configurato");
         LogTest.assertTrue(TerrainGenerator.resolveSeed(OptionalLong.empty())
                 != TerrainGenerator.resolveSeed(OptionalLong.empty()), "seed casuali diversi");
+    }
+
+    /**
+     * Le cavita' si attenuano vicino alla superficie invece di essere tagliate a una
+     * profondita' fissa (che lascia bordi dritti): con soglia -1 (tutto cavita') la fascia
+     * tra caveMinDepth e 2*caveMinDepth sotto la superficie e' solo in parte svuotata.
+     */
+    private static void testCavesFadeNearSurface() {
+        try {
+            java.nio.file.Path mDir = java.nio.file.Files.createTempDirectory("cave");
+            java.nio.file.Files.writeString(mDir.resolve("map.properties"),
+                    "terrain.caveThreshold=-1\nterrain.minChunkPixels=0\nterrain.edgeFalloff=0\n");
+            Log.configure(LogLevel.ERROR, Map.of(), null);
+            MapSettings s = MapSettings.from(ConfigLoader.load(mDir.resolve("map.properties")));
+            Log.configure(LogLevel.INFO, Map.of(), null);
+            TerrainMask m = TerrainGenerator.generate(1000, 1080, 3, s);
+            int nSolid = 0, nTotal = 0;
+            for (int x = 100; x < 900; x++) {
+                int nTop = 0;
+                while (nTop < 1080 && !m.isSolid(x, nTop) || nTop < s.borderThickness()) nTop++;
+                for (int d = s.caveMinDepth() + 5; d < 2 * s.caveMinDepth() - 5; d++) {
+                    if (nTop + d >= 1080) break;
+                    nTotal++;
+                    if (m.isSolid(x, nTop + d)) nSolid++;
+                }
+            }
+            LogTest.assertTrue(nTotal > 0 && nSolid > 0 && nSolid < nTotal,
+                    "fascia di transizione parziale: solide " + nSolid + " su " + nTotal);
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
     }
 }

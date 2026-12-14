@@ -83,26 +83,28 @@ public class MatchState extends GameState {
         Vector2D vMouseWorld = this.mMouseInput.getWorldPosition(this.mCamera);
 
         this.mRenderer.begin(BACKGROUND_COLOR);
+        try {
 
-        // --- Mondo ---
-        this.mRenderer.pushCamera(this.mCamera);
-            this.drawGrid(fVw, fVh);
-            this.mWorld.render(fAlpha);
-            this.mRenderer.setFillColor(0xFFE74C3C);
-            this.mRenderer.fillCircle(vMouseWorld.getX(), vMouseWorld.getY(), 6);
-        this.mRenderer.popCamera();
+            // --- Mondo ---
+            this.mRenderer.pushCamera(this.mCamera);
+                this.drawGrid(fVw, fVh);
+                this.mWorld.render(fAlpha);
+                this.mRenderer.setFillColor(0xFFE74C3C);
+                this.mRenderer.fillCircle(vMouseWorld.getX(), vMouseWorld.getY(), 6);
+            this.mRenderer.popCamera();
 
-        // --- Schermo (coordinate virtuali) ---
-        this.mRenderer.setStrokeColor(0xFFFFD54A);
-        this.mRenderer.setStrokeWidth(2.0);
-        this.mRenderer.strokeRect(1, 1, fVw - 2, fVh - 2);
-        this.mRenderer.setFillColor(0xFFFFFFFF);
-        this.mRenderer.setFont("Arial", 14);
-        this.mRenderer.drawText("M0 - scena di prova (F3 overlay, F11 fullscreen)", 16, 24);
+            // --- Schermo (coordinate virtuali) ---
+            this.mRenderer.setStrokeColor(0xFFFFD54A);
+            this.mRenderer.setStrokeWidth(2.0);
+            this.mRenderer.strokeRect(1, 1, fVw - 2, fVh - 2);
+            this.mRenderer.setFillColor(0xFFFFFFFF);
+            this.mRenderer.setFont("Arial", 14);
+            this.mRenderer.drawText("M0 - scena di prova (F3 overlay, F11 fullscreen)", 16, 24);
 
-        this.mDebugOverlay.draw(this.mRenderer, this.debugLines(mViewport, vMouseWorld));
-
-        this.mRenderer.end();
+            this.mDebugOverlay.draw(this.mRenderer, this.debugLines(mViewport, vMouseWorld));
+        } finally {
+            this.mRenderer.end();
+        }
     }
 
     private void drawGrid(double fVw, double fVh) {

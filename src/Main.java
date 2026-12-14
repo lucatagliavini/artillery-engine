@@ -12,6 +12,8 @@ public class Main {
     public static void main(String[] args) {
         Path mConfigDir = Path.of(System.getProperty("engine.configDir", Settings.DEFAULT_CONFIG_DIR.toString()));
         Settings.load(mConfigDir, Path.of("logs"));
+        Thread.setDefaultUncaughtExceptionHandler((mThread, mError) ->
+                Log.error(LogCategory.CORE, "Eccezione non gestita nel thread " + mThread.getName(), mError));
         Log.info(LogCategory.CORE, "Avvio del motore, configurazione da '" + mConfigDir.toAbsolutePath() + "'");
         try {
             Application.launch(GameContainer.class, args);

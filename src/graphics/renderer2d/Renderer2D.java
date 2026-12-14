@@ -1,5 +1,7 @@
 package graphics.renderer2d;
 
+import core.log.Log;
+import core.log.LogCategory;
 import graphics.Texture;
 import javafx.geometry.VPos;
 import javafx.scene.canvas.GraphicsContext;
@@ -56,8 +58,7 @@ public class Renderer2D {
      * sfondo argb sull'area virtuale. Da qui in poi si disegna in coordinate virtuali.
      */
     public void begin(int argbBackground) {
-        assert this.nSaveDepth == 0 : "begin() chiamato con save/restore sbilanciati dal frame precedente";
-        assert !this.bFrameOpen : "begin() chiamato due volte senza end()";
+        this.recoverFromAbortedFrame();
         double w = this.mGC.getCanvas().getWidth();
         double h = this.mGC.getCanvas().getHeight();
         this.mGC.setTransform(1, 0, 0, 1, 0, 0);
@@ -80,13 +81,40 @@ public class Renderer2D {
         this.bFrameOpen = true;
     }
 
-    /** Termina il frame: rimuove trasformazione virtuale e clip. */
+    /** Se il frame precedente e' stato interrotto (eccezione prima di end() o push/pop
+     * sbilanciati) ripristina lo stack del GraphicsContext e lo segnala nel log. */
+    private void recoverFromAbortedFrame() {
+        if (!this.bFrameOpen && this.nSaveDepth == 0) return;
+        Log.error(LogCategory.RENDER, "Frame precedente non chiuso (frameOpen=" + this.bFrameOpen
+                + ", saveDepth=" + this.nSaveDepth + "): ripristino lo stato del renderer");
+        int nRestores = this.nSaveDepth + (this.bFrameOpen ? 1 : 0);
+        for (int i = 0; i < nRestores; i++) {
+            this.mGC.restore();
+        }
+        this.nSaveDepth = 0;
+        this.bFrameOpen = false;
+    }
+
+    /** Termina il frame: rimuove trasformazione virtuale e clip. Se push/pop sono
+     * sbilanciati (es. eccezione a meta' frame) ripristina lo stack invece di lanciare,
+     * cosi' da non mascherare l'eccezione originale quando e' chiamato in un finally. */
     public void end() {
-        assert this.nSaveDepth == 0 : "end() chiamato con save/restore sbilanciati — push/pop non bilanciati";
+        if (this.nSaveDepth != 0) {
+            Log.error(LogCategory.RENDER, "end() con push/pop sbilanciati (saveDepth=" + this.nSaveDepth + "): ripristino");
+            for (int i = 0; i < this.nSaveDepth; i++) {
+                this.mGC.restore();
+            }
+            this.nSaveDepth = 0;
+        }
         if (this.bFrameOpen) {
             this.mGC.restore();
             this.bFrameOpen = false;
         }
+    }
+
+    /** True se nessun frame e' aperto e lo stack di trasformazioni e' bilanciato. */
+    public boolean isClean() {
+        return !this.bFrameOpen && this.nSaveDepth == 0;
     }
 
     // ---------------------------------------------------------------

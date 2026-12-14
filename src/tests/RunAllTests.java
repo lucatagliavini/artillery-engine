@@ -10,6 +10,7 @@ public class RunAllTests {
         ViewportTest.runAllTests();
         GameActionTest.runAllTests();
         MouseInputTest.runAllTests();
+        Renderer2DTest.runAllTests();
         ecs.EcsTest.runAllTests();
         System.out.println("=== TUTTI I TEST PASSATI ===");
     }

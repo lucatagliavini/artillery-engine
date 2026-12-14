@@ -43,6 +43,9 @@ public class GameContainer extends Application {
     /** Facciamo partire il gioco. */
     public void start(Stage mStage) {
         this.mStage = mStage;
+        // Le eccezioni del thread JavaFX (game loop incluso) finiscono nel log:
+        Thread.currentThread().setUncaughtExceptionHandler((mThread, mError) ->
+                Log.error(LogCategory.CORE, "Eccezione non gestita nel thread " + mThread.getName(), mError));
         this.onInitialize();
         Scene mScene = this.mGameWindow.getGameScene();
         // Avvio:

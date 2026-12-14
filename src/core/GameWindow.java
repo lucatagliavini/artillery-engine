@@ -25,7 +25,7 @@ public class GameWindow {
         mBorderPane.setCenter( this.mGameCanvas );
 
         // Creo la SCENA (WINDOW)
-        this.mGameScene = new Scene(mBorderPane, Settings.WINDOW_WIDTH, Settings.WINDOW_HEIGHT);
+        this.mGameScene = new Scene(mBorderPane, Settings.get().windowWidth(), Settings.get().windowHeight());
         this.mGameCanvas.setWidth( this.mGameScene.getWidth() );
         this.mGameCanvas.setHeight( this.mGameScene.getHeight() );
 
@@ -46,17 +46,18 @@ public class GameWindow {
         double sceneHeight = this.mGameScene.getHeight();
 
         double canvasWidth, canvasHeight;
+        double fAspect = (double) Settings.get().virtualWidth() / Settings.get().virtualHeight();
 
         // Calcolo dell'aspect ratio per mantenere le proporzioni:
-        if ((sceneWidth / sceneHeight) > Settings.WINDOW_ASPECT_RATIO) {
+        if ((sceneWidth / sceneHeight) > fAspect) {
             // Finestra più larga: limita l'altezza
             canvasHeight = sceneHeight;
-            canvasWidth = canvasHeight * Settings.WINDOW_ASPECT_RATIO;
+            canvasWidth = canvasHeight * fAspect;
         }
         else {
             // Finestra più alta: limita la larghezza
             canvasWidth = sceneWidth;
-            canvasHeight = canvasWidth / Settings.WINDOW_ASPECT_RATIO;
+            canvasHeight = canvasWidth / fAspect;
         }
 
         // Applica le nuove dimensioni al canvas:

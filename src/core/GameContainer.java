@@ -1,6 +1,8 @@
 package core;
 
 import inputs.InputManager;
+import core.log.Log;
+import core.log.LogCategory;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
@@ -34,7 +36,7 @@ public class GameContainer extends Application {
         Scene mScene = this.mGameWindow.getGameScene();
         // Avvio:
         mStage.setScene( mScene );
-        mStage.setTitle(Settings.WINDOW_TITLE);
+        mStage.setTitle(Settings.get().windowTitle());
         mStage.show();
 
         // Parte il GameLoop:
@@ -76,6 +78,13 @@ public class GameContainer extends Application {
     public void onRender(double fAlpha) {
         // Disegno sul current state — Renderer2D.begin()/end() gestisce clear e draw:
         this.mGameStateManager.onRender(fAlpha);
+    }
+
+    /** Chiusura dell'applicazione: chiudiamo il file di log. */
+    @Override
+    public void stop() {
+        Log.info(LogCategory.CORE, "Chiusura applicazione");
+        Log.shutdown();
     }
 
     /** Recuperiamo la window. */

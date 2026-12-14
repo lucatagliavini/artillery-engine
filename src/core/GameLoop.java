@@ -15,7 +15,7 @@ public class GameLoop extends AnimationTimer {
     // Variabili private per il LOOP:
     private double lastTime;
     private double mFrameTime         = 1.0 / 60.0;
-    private double mUpdateTime        = 1.0 / Settings.UPS;
+    private double mUpdateTime        = 1.0 / Settings.get().ups();
     private final double NANO_TO_SECONDS    = 1.0 / 1e9d;
 
     // Max elapsed tra frames:

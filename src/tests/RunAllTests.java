@@ -6,6 +6,7 @@ public class RunAllTests {
     public static void main(String[] args) throws Exception {
         MathUtilsTest.runAllTests();
         LogTest.runAllTests();
+        ConfigTest.runAllTests();
         ecs.EcsTest.runAllTests();
         System.out.println("=== TUTTI I TEST PASSATI ===");
     }

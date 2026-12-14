@@ -1,0 +1,262 @@
+package graphics.renderer2d;
+
+import graphics.Texture;
+import javafx.geometry.VPos;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.effect.BlendMode;
+import javafx.scene.image.PixelFormat;
+import javafx.scene.image.WritableImage;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import javafx.scene.text.Text;
+import javafx.scene.text.TextAlignment;
+
+import java.util.IdentityHashMap;
+
+/**************************************************************************
+ * Renderer 2D immediate-mode. Disegna su un GraphicsContext di JavaFX —
+ * nessun pixel buffer allocato internamente.
+ */
+public class Renderer2D {
+
+    protected final GraphicsContext mGC;
+
+    protected Color mFillColor = Color.WHITE;
+    protected Color mStrokeColor = Color.WHITE;
+    protected double mStrokeWidth = 1.0;
+    protected Font mFont = Font.getDefault();
+    protected int nSaveDepth = 0;
+
+    protected final IdentityHashMap<Texture, WritableImage> mTextureCache = new IdentityHashMap<>();
+
+
+    /** Riceve il GC da GameCanvas.getGraphicsContext(). Non alloca pixel buffer. */
+    public Renderer2D(GraphicsContext gc) {
+        this.mGC = gc;
+    }
+
+    // ---------------------------------------------------------------
+    // Lifecycle
+    // ---------------------------------------------------------------
+
+    /** Inizia il frame: clear con colore di sfondo. */
+    public void begin(int argbBackground) {
+        assert this.nSaveDepth == 0 : "begin() chiamato con save/restore sbilanciati dal frame precedente";
+        double w = this.mGC.getCanvas().getWidth();
+        double h = this.mGC.getCanvas().getHeight();
+        this.mGC.clearRect(0, 0, w, h);
+        this.mGC.setFill(colorFromARGB(argbBackground));
+        this.mGC.fillRect(0, 0, w, h);
+    }
+
+    /** Termina il frame. */
+    public void end() {
+        assert this.nSaveDepth == 0 : "end() chiamato con save/restore sbilanciati — push/pop non bilanciati";
+    }
+
+    // ---------------------------------------------------------------
+    // Transform stack
+    // ---------------------------------------------------------------
+
+    public void pushTransform() {
+        this.mGC.save();
+        this.nSaveDepth++;
+    }
+
+    public void popTransform() {
+        this.mGC.restore();
+        this.nSaveDepth--;
+    }
+
+    /** Salva lo stato e applica la trasformazione della camera. */
+    public void pushCamera(Camera2D camera) {
+        this.mGC.save();
+        camera.applyTransform(this.mGC, this.mGC.getCanvas().getWidth(), this.mGC.getCanvas().getHeight());
+        this.nSaveDepth++;
+    }
+
+    /** Alias semantico di popTransform(). */
+    public void popCamera() {
+        this.popTransform();
+    }
+
+    public void translate(double dx, double dy) {
+        this.mGC.translate(dx, dy);
+    }
+
+    public void scale(double sx, double sy) {
+        this.mGC.scale(sx, sy);
+    }
+
+    public void rotate(double angleRadians) {
+        this.mGC.rotate(Math.toDegrees(angleRadians));
+    }
+
+    // ---------------------------------------------------------------
+    // Stato colore e stile
+    // ---------------------------------------------------------------
+
+    public void setFillColor(int argb) {
+        this.mFillColor = colorFromARGB(argb);
+        this.mGC.setFill(this.mFillColor);
+    }
+
+    public void setStrokeColor(int argb) {
+        this.mStrokeColor = colorFromARGB(argb);
+        this.mGC.setStroke(this.mStrokeColor);
+    }
+
+    public void setStrokeWidth(double w) {
+        this.mStrokeWidth = w;
+        this.mGC.setLineWidth(w);
+    }
+
+    public void setAlpha(double alpha) {
+        this.mGC.setGlobalAlpha(alpha);
+    }
+
+    public void setBlendMode(BlendMode mode) {
+        this.mGC.setGlobalBlendMode(mode);
+    }
+
+    private static Color colorFromARGB(int argb) {
+        double a = ((argb >> 24) & 0xFF) / 255.0;
+        double r = ((argb >> 16) & 0xFF) / 255.0;
+        double g = ((argb >> 8) & 0xFF) / 255.0;
+        double b = (argb & 0xFF) / 255.0;
+        return new Color(r, g, b, a);
+    }
+
+    // ---------------------------------------------------------------
+    // Primitive geometriche
+    // ---------------------------------------------------------------
+
+    public void fillRect(double x, double y, double w, double h) {
+        this.mGC.fillRect(x, y, w, h);
+    }
+
+    public void strokeRect(double x, double y, double w, double h) {
+        this.mGC.strokeRect(x, y, w, h);
+    }
+
+    public void fillRoundRect(double x, double y, double w, double h, double arcW, double arcH) {
+        this.mGC.fillRoundRect(x, y, w, h, arcW, arcH);
+    }
+
+    public void strokeRoundRect(double x, double y, double w, double h, double arcW, double arcH) {
+        this.mGC.strokeRoundRect(x, y, w, h, arcW, arcH);
+    }
+
+    public void fillCircle(double cx, double cy, double r) {
+        this.mGC.fillOval(cx - r, cy - r, r * 2, r * 2);
+    }
+
+    public void strokeCircle(double cx, double cy, double r) {
+        this.mGC.strokeOval(cx - r, cy - r, r * 2, r * 2);
+    }
+
+    public void fillOval(double x, double y, double w, double h) {
+        this.mGC.fillOval(x, y, w, h);
+    }
+
+    public void strokeOval(double x, double y, double w, double h) {
+        this.mGC.strokeOval(x, y, w, h);
+    }
+
+    public void drawLine(double x1, double y1, double x2, double y2) {
+        this.mGC.strokeLine(x1, y1, x2, y2);
+    }
+
+    public void drawPolyline(double[] xs, double[] ys) {
+        this.mGC.strokePolyline(xs, ys, Math.min(xs.length, ys.length));
+    }
+
+    public void fillPolygon(double[] xs, double[] ys) {
+        this.mGC.fillPolygon(xs, ys, Math.min(xs.length, ys.length));
+    }
+
+    public void strokePolygon(double[] xs, double[] ys) {
+        this.mGC.strokePolygon(xs, ys, Math.min(xs.length, ys.length));
+    }
+
+    // ---------------------------------------------------------------
+    // Testo
+    // ---------------------------------------------------------------
+
+    public void setFont(String family, double size) {
+        this.setFont(new Font(family, size));
+    }
+
+    public void setFont(Font font) {
+        this.mFont = font;
+        this.mGC.setFont(font);
+    }
+
+    public void setTextAlign(TextAlignment align) {
+        this.mGC.setTextAlign(align);
+    }
+
+    public void setTextBaseline(VPos baseline) {
+        this.mGC.setTextBaseline(baseline);
+    }
+
+    public void drawText(String text, double x, double y) {
+        this.mGC.fillText(text, x, y);
+    }
+
+    /** Disegna testo centrato su (cx, cy), misurando i bounds col Font corrente. */
+    public void drawTextCentered(String text, double cx, double cy) {
+        Text mText = new Text(text);
+        mText.setFont(this.mGC.getFont());
+        double w = mText.getLayoutBounds().getWidth();
+        double h = mText.getLayoutBounds().getHeight();
+        this.mGC.fillText(text, cx - w / 2.0, cy + h / 4.0);
+    }
+
+    // ---------------------------------------------------------------
+    // Texture e sprite
+    // ---------------------------------------------------------------
+
+    public void drawTexture(Texture tex, double x, double y) {
+        WritableImage img = this.getOrCreateImage(tex);
+        this.mGC.drawImage(img, x, y);
+    }
+
+    public void drawTexture(Texture tex, double x, double y, double w, double h) {
+        WritableImage img = this.getOrCreateImage(tex);
+        this.mGC.drawImage(img, x, y, w, h);
+    }
+
+    public void drawTextureRegion(
+            Texture tex,
+            double srcX, double srcY, double srcW, double srcH,
+            double dstX, double dstY, double dstW, double dstH
+    ) {
+        WritableImage img = this.getOrCreateImage(tex);
+        this.mGC.drawImage(img, srcX, srcY, srcW, srcH, dstX, dstY, dstW, dstH);
+    }
+
+    private WritableImage getOrCreateImage(Texture tex) {
+        WritableImage img = this.mTextureCache.get(tex);
+        if (img == null) {
+            img = new WritableImage(tex.getWidth(), tex.getHeight());
+            img.getPixelWriter().setPixels(
+                    0, 0, tex.getWidth(), tex.getHeight(),
+                    PixelFormat.getIntArgbPreInstance(), tex.getPixels(),
+                    0, tex.getWidth()
+            );
+            this.mTextureCache.put(tex, img);
+        }
+        return img;
+    }
+
+    /** Rimuove una texture dalla cache, forzando la rigenerazione al prossimo draw. */
+    public void invalidateTexture(Texture tex) {
+        this.mTextureCache.remove(tex);
+    }
+
+    /** Svuota tutta la cache texture. */
+    public void clearTextureCache() {
+        this.mTextureCache.clear();
+    }
+}

@@ -73,7 +73,7 @@ personaggi, broadphase tra cerchi).
   raycaster, non referenziati.
 - `GameCanvas`: pixel buffer (`WritableImage`, `PixelWriter`, `Texture` del canvas,
   `clearCanvas()`, `onRender()` vuoto). Resta solo il canvas + `GraphicsContext`.
-- `Settings.CANVAS_WIDTH/HEIGHT` (il rendering avviene a dimensione finestra).
+- `Settings.CANVAS_WIDTH/HEIGHT` e `WINDOW_*` attuali (sostituiti dalle chiavi di sez. 5.0/5.10).
 - `MathUtils`: costanti `BSP_*`, `isWallFacingCamera`, riferimenti statici a
   `GameContainer/GameWindow/GameCanvas/Texture` e `initMath(GameContainer)`.
 - `Main.java`: istanza `new GameContainer()` inutilizzata.
@@ -88,13 +88,30 @@ personaggi, broadphase tra cerchi).
 2. **Dipendenza `math` → JavaFX**: `math.Vector2D` → `MathUtils` → `core.*`. Rimuovendo i
    riferimenti statici a core il package `math` torna puro Java (test headless senza JavaFX).
 3. **Coordinate mouse sbagliate**: `MouseInput` converte in coordinate "texture" 800×600, ma
-   il canvas disegna a dimensione finestra. La conversione schermo→mondo va fatta tramite la
-   `Camera2D` (inversa di zoom/posizione), sulle coordinate del canvas.
+   il canvas disegna a dimensione finestra. Va sostituita dalla catena finestra → virtuale →
+   mondo (sez. 5.0).
 4. **Ridimensionamento finestra**: il canvas viene ridotto per mantenere l'aspect ratio ma non
-   centrato/scalato; in alpha la finestra è a **dimensione fissa** (non ridimensionabile),
-   coerente con le coordinate HUD.
+   centrato né scalato. Sostituito dalla risoluzione virtuale con scaling FIT (sez. 5.0).
 
 ## 5. Architettura
+
+### 5.0 Risoluzione e finestra (deciso dall'utente)
+
+- **Risoluzione virtuale fissa** (default 1280×720, 16:9, da config). Camera, HUD, zoom e
+  dimensioni della mappa ragionano solo in coordinate virtuali; il gioco ignora la
+  dimensione reale della finestra.
+- **Finestra ridimensionabile** + **fullscreen con F11**. Dimensione iniziale da config.
+- **Scaling FIT**: a ogni frame `Renderer2D.begin()` applica un'unica trasformazione
+  `scala uniforme = min(larghezzaReale/virtW, altezzaReale/virtH)` (anche non intera) +
+  offset di centratura. Aree fuori dal 16:9 → **bande nere** (letterbox): nessuna
+  deformazione, nessun giocatore vede "più mappa". Image smoothing disattivato (già così).
+- Il canvas occupa l'intera scena; la trasformazione virtuale è gestita dal renderer (scelta
+  del builder se calcolarla in `GameWindow` o in un piccolo oggetto `Viewport`).
+- **Mouse**: catena unica finestra → virtuale (inversa di scala+offset; fuori dall'area di
+  gioco = clamp ai bordi) → mondo (inversa della `Camera2D`). L'HUD usa le coordinate
+  virtuali.
+- Futuro (non in alpha): modalità `INTEGER` (solo multipli interi) per pixel art nitida con
+  le sprite; l'architettura deve permettere di aggiungerla come semplice opzione.
 
 ### 5.1 Package (nuovi in **grassetto**)
 
@@ -127,7 +144,7 @@ src/
 - **Generazione (`TerrainGenerator`)**: profilo di superficie da Perlin 1D (ottave
   configurabili) + eventuali cavità con Perlin 2D sopra soglia; seed da config (vuoto =
   casuale, sempre loggato per riprodurre la mappa). Livello dell'acqua da config.
-- **Dimensioni**: default `3 × larghezza finestra` per `1.5 × altezza finestra` → 3840×1080.
+- **Dimensioni**: default `3 × larghezza virtuale` per `1.5 × altezza virtuale` → 3840×1080.
 - **Bordi**: sinistra, destra e alto chiusi da muri indistruttibili; il cielo sotto il bordo
   alto resta ampio per salti e incursione aerea (gli aerei volano sopra/al limite del bordo
   alto e non collidono col terreno).
@@ -318,7 +335,8 @@ File in `resources/config/`, letti con `java.util.Properties`; chiave mancante �
 nel codice + log WARN; valore invalido → default + log ERROR. `Settings.java` espone i valori
 caricati.
 
-- `game.properties`: finestra, UPS, durata turno, timeout assestamento, gravità, fisica
+- `game.properties`: `render.virtualWidth/Height`, `window.width/height` (iniziali),
+  `window.resizable`, `window.fullscreen`, UPS, durata turno, timeout assestamento, gravità, fisica
   (N raggi, soglie sonno), carica massima, oscillazione mirino, modalità spawn, distanza
   minima spawn, `hud.chargeBar`, livelli di log, debug overlay.
 - `map.properties`: dimensioni mappa, seed, parametri Perlin (scala, ottave, persistenza,
@@ -370,11 +388,15 @@ verifica visiva, log rivisto, commit + tag `m<N>`.
 
 **M0 — Fondamenta pulite**
 Rimozione del codice morto e fix dei difetti (sez. 4); `Log` + config loader con i 5 file
-`.properties` ai default; finestra fissa; `MatchState` vuoto al posto di `PlayState`;
+`.properties` ai default; risoluzione virtuale + scaling FIT + letterbox + F11 fullscreen +
+catena mouse finestra→virtuale (sez. 5.0); `MatchState` vuoto al posto di `PlayState`;
 overlay F3.
 *Accettazione*: avvio senza errori; `logs/engine.log` contiene la config effettiva; `EcsTest`
-verde; test headless di `MathUtils` (sin/cos senza init) e di `ConfigLoader` (default,
-chiave mancante, valore invalido).
+verde; test headless di `MathUtils` (sin/cos senza init), di `ConfigLoader` (default,
+chiave mancante, valore invalido) e della trasformazione finestra↔virtuale (scala, offset,
+letterbox, andata e ritorno); visivo: ridimensionando la finestra e in fullscreen un
+riquadro di prova resta proporzionato e centrato, e un marcatore segue esattamente il
+cursore.
 
 **M1 — Terreno**
 `PerlinNoise`, `TerrainGenerator`, `TerrainMask`, `TerrainRenderer` con aggiornamento

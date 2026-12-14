@@ -30,28 +30,63 @@ public class Renderer2D {
     protected final IdentityHashMap<Texture, WritableImage> mTextureCache = new IdentityHashMap<>();
 
 
-    /** Riceve il GC da GameCanvas.getGraphicsContext(). Non alloca pixel buffer. */
-    public Renderer2D(GraphicsContext gc) {
+    // Viewport FIT: mappa la risoluzione virtuale sul canvas reale.
+    protected final Viewport mViewport;
+    protected boolean bFrameOpen = false;
+
+
+    /** Riceve il GC da GameCanvas.getGraphicsContext() e il Viewport della finestra. */
+    public Renderer2D(GraphicsContext gc, Viewport viewport) {
         this.mGC = gc;
+        this.mViewport = viewport;
+    }
+
+    /** Viewport usato per la trasformazione virtuale -> finestra. */
+    public Viewport getViewport() {
+        return this.mViewport;
     }
 
     // ---------------------------------------------------------------
     // Lifecycle
     // ---------------------------------------------------------------
 
-    /** Inizia il frame: clear con colore di sfondo. */
+    /**
+     * Inizia il frame: bande nere sull'intero canvas, poi trasformazione
+     * virtuale -> finestra (scala FIT + offset), clip all'area di gioco e
+     * sfondo argb sull'area virtuale. Da qui in poi si disegna in coordinate virtuali.
+     */
     public void begin(int argbBackground) {
         assert this.nSaveDepth == 0 : "begin() chiamato con save/restore sbilanciati dal frame precedente";
+        assert !this.bFrameOpen : "begin() chiamato due volte senza end()";
         double w = this.mGC.getCanvas().getWidth();
         double h = this.mGC.getCanvas().getHeight();
+        this.mGC.setTransform(1, 0, 0, 1, 0, 0);
         this.mGC.clearRect(0, 0, w, h);
-        this.mGC.setFill(colorFromARGB(argbBackground));
+        this.mGC.setFill(Color.BLACK);
         this.mGC.fillRect(0, 0, w, h);
+
+        double vw = this.mViewport.getVirtualWidth();
+        double vh = this.mViewport.getVirtualHeight();
+        this.mGC.save();
+        this.mGC.translate(this.mViewport.getOffsetX(), this.mViewport.getOffsetY());
+        this.mGC.scale(this.mViewport.getScale(), this.mViewport.getScale());
+        this.mGC.beginPath();
+        this.mGC.rect(0, 0, vw, vh);
+        this.mGC.closePath();
+        this.mGC.clip();
+        this.mGC.setFill(colorFromARGB(argbBackground));
+        this.mGC.fillRect(0, 0, vw, vh);
+        this.mGC.setFill(this.mFillColor);
+        this.bFrameOpen = true;
     }
 
-    /** Termina il frame. */
+    /** Termina il frame: rimuove trasformazione virtuale e clip. */
     public void end() {
         assert this.nSaveDepth == 0 : "end() chiamato con save/restore sbilanciati — push/pop non bilanciati";
+        if (this.bFrameOpen) {
+            this.mGC.restore();
+            this.bFrameOpen = false;
+        }
     }
 
     // ---------------------------------------------------------------
@@ -71,7 +106,7 @@ public class Renderer2D {
     /** Salva lo stato e applica la trasformazione della camera. */
     public void pushCamera(Camera2D camera) {
         this.mGC.save();
-        camera.applyTransform(this.mGC, this.mGC.getCanvas().getWidth(), this.mGC.getCanvas().getHeight());
+        camera.applyTransform(this.mGC, this.mViewport.getVirtualWidth(), this.mViewport.getVirtualHeight());
         this.nSaveDepth++;
     }
 

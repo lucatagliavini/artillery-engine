@@ -1,6 +1,8 @@
 package core;
 
+import inputs.GameAction;
 import inputs.InputManager;
+import javafx.scene.input.KeyCode;
 import core.log.Log;
 import core.log.LogCategory;
 import javafx.application.Application;
@@ -22,6 +24,10 @@ public class GameContainer extends Application {
     // Gestione del gioco:
     protected GameStateManager mGameStateManager;
 
+    // Stage JavaFX e azione di fullscreen (F11):
+    protected Stage mStage;
+    protected GameAction mToggleFullscreen;
+
 
     /** Creiamo istanza GameContainer. */
     public GameContainer() {
@@ -32,12 +38,18 @@ public class GameContainer extends Application {
 
     /** Facciamo partire il gioco. */
     public void start(Stage mStage) {
+        this.mStage = mStage;
         this.onInitialize();
         Scene mScene = this.mGameWindow.getGameScene();
         // Avvio:
         mStage.setScene( mScene );
         mStage.setTitle(Settings.get().windowTitle());
+        mStage.setResizable(Settings.get().windowResizable());
+        mStage.setFullScreenExitHint("");
+        mStage.setFullScreen(Settings.get().windowFullscreen());
         mStage.show();
+        Log.info(LogCategory.RENDER, "Finestra aperta: virtuale " + Settings.get().virtualWidth() + "x"
+                + Settings.get().virtualHeight() + ", fullscreen=" + mStage.isFullScreen());
 
         // Parte il GameLoop:
         this.mGameLoop.start();
@@ -48,10 +60,12 @@ public class GameContainer extends Application {
     public void onInitialize() {
         // Aggiungiamo questo Container:
         this.mGameLoop = new GameLoop(this);
+        Log.setGameTimeSupplier(this.mGameLoop::getGameTime);
         this.mGameCanvas = new GameCanvas();
         this.mGameWindow = new GameWindow(this.mGameCanvas);
         // Dopo la window posso inizializzare gli inputs:
         this.mInputManager = new InputManager(this.mGameWindow);
+        this.mToggleFullscreen = this.mInputManager.getKeyInput().createKeyBinding("TOGGLE_FULLSCREEN", KeyCode.F11);
         // Inizializziamo lo STATE MANAGER:
         this.mGameStateManager = new GameStateManager(this);
         this.mGameStateManager.addGameState(new PlayState("PLAY_STATE"));
@@ -64,6 +78,11 @@ public class GameContainer extends Application {
      * @param mUpdateTime update fisico.
      */
     public void onUpdate(double fUpdateTime) {
+        // Fullscreen (F11):
+        if (this.mToggleFullscreen.isJustPressed() && this.mStage != null) {
+            this.mStage.setFullScreen(!this.mStage.isFullScreen());
+            Log.info(LogCategory.RENDER, "Fullscreen " + (this.mStage.isFullScreen() ? "attivato" : "disattivato"));
+        }
         // Aggiorno il current state:
         this.mGameStateManager.onUpdate(fUpdateTime);
         // Aggiorno gli inputs: [ALLA FINE DEL FRAME!]

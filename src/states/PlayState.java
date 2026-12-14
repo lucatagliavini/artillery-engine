@@ -51,7 +51,7 @@ public class PlayState extends GameState {
         this.setPhase(StatePhase.LOADING);
 
         // Renderer 2D immediate-mode + camera mondo:
-        this.mRenderer = new Renderer2D(this.mGameCanvas.getGraphicsContext());
+        this.mRenderer = new Renderer2D(this.mGameCanvas.getGraphicsContext(), this.mGameWindow.getViewport());
         this.mCamera = new Camera2D(0, 0, 1.0);
 
         // World ECS + system:

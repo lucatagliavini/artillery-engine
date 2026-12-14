@@ -18,7 +18,7 @@ public class InputManager {
         this.mGameWindow = mGameWindow;
         this.mParent = this.mGameWindow.getGameScene();
         this.mKeyInput = new KeyInput(this.mParent);
-        this.mMouseInput = new MouseInput(this.mParent);
+        this.mMouseInput = new MouseInput(this.mParent, this.mGameWindow.getViewport());
     }
 
     /** Gestione degli update. */

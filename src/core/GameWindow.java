@@ -1,78 +1,65 @@
 package core;
 
+import core.log.Log;
+import core.log.LogCategory;
+import graphics.renderer2d.Viewport;
 import javafx.scene.Scene;
-import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.Pane;
 
+/**************************************************************************
+ * Finestra di gioco: il canvas occupa l'intera scena e il Viewport calcola
+ * scala e bande nere (scaling FIT) verso la risoluzione virtuale.
+ */
 public class GameWindow {
 
-    // Salviamo l'istanza:
     protected GameCanvas mGameCanvas;
     protected Scene mGameScene;
+    protected final Viewport mViewport;
 
 
     /** Creiamo la GameWindow. */
     public GameWindow(GameCanvas mGameCanvas) {
         this.mGameCanvas = mGameCanvas;
+        this.mViewport = new Viewport(Settings.get().virtualWidth(), Settings.get().virtualHeight());
         this.initWindow();
     }
 
-    /** Inserisco lo start dello stage. */
+    /** Scena con il canvas legato alle dimensioni della finestra. */
     public void initWindow() {
-        // Creazione Graphics:
+        Pane mRoot = new Pane(this.mGameCanvas);
+        mRoot.setStyle("-fx-background-color: black;");
+        this.mGameScene = new Scene(mRoot, Settings.get().windowWidth(), Settings.get().windowHeight());
 
-        // Aggiunto il ROOT:
-        BorderPane mBorderPane = new BorderPane();
-        mBorderPane.setCenter( this.mGameCanvas );
+        this.mGameCanvas.widthProperty().bind(this.mGameScene.widthProperty());
+        this.mGameCanvas.heightProperty().bind(this.mGameScene.heightProperty());
 
-        // Creo la SCENA (WINDOW)
-        this.mGameScene = new Scene(mBorderPane, Settings.get().windowWidth(), Settings.get().windowHeight());
-        this.mGameCanvas.setWidth( this.mGameScene.getWidth() );
-        this.mGameCanvas.setHeight( this.mGameScene.getHeight() );
-
-        // Listener per il ridimensionamento della larghezza:
-        mGameScene.widthProperty().addListener((obs, oldWidth, newWidth) -> {
-            this.onResizeCanvas();
-        });
-
-        // Listener per il ridimensionamento dell'altezza:
-        mGameScene.heightProperty().addListener((obs, oldHeight, newHeight) -> {
-            this.onResizeCanvas();
-        });
+        this.mGameCanvas.widthProperty().addListener((obs, oldValue, newValue) -> this.onResizeCanvas());
+        this.mGameCanvas.heightProperty().addListener((obs, oldValue, newValue) -> this.onResizeCanvas());
+        this.onResizeCanvas();
     }
 
-    /** Metodo dedicato per gestire il ridimensionamento del Canvas mantenendo l'aspect ratio. */
+    /** Aggiorna il viewport alle dimensioni correnti del canvas. */
     public void onResizeCanvas() {
-        double sceneWidth = this.mGameScene.getWidth();
-        double sceneHeight = this.mGameScene.getHeight();
-
-        double canvasWidth, canvasHeight;
-        double fAspect = (double) Settings.get().virtualWidth() / Settings.get().virtualHeight();
-
-        // Calcolo dell'aspect ratio per mantenere le proporzioni:
-        if ((sceneWidth / sceneHeight) > fAspect) {
-            // Finestra più larga: limita l'altezza
-            canvasHeight = sceneHeight;
-            canvasWidth = canvasHeight * fAspect;
-        }
-        else {
-            // Finestra più alta: limita la larghezza
-            canvasWidth = sceneWidth;
-            canvasHeight = canvasWidth / fAspect;
-        }
-
-        // Applica le nuove dimensioni al canvas:
-        this.mGameCanvas.setWidth(canvasWidth);
-        this.mGameCanvas.setHeight(canvasHeight);
+        double fWidth = this.mGameCanvas.getWidth();
+        double fHeight = this.mGameCanvas.getHeight();
+        this.mViewport.resize(fWidth, fHeight);
+        Log.debug(LogCategory.RENDER, String.format(java.util.Locale.ROOT,
+                "Resize finestra %.0fx%.0f -> scala %.4f, offset (%.1f, %.1f)",
+                fWidth, fHeight, this.mViewport.getScale(), this.mViewport.getOffsetX(), this.mViewport.getOffsetY()));
     }
-
 
     /** Metodo per recuperare il GameCanvas. */
     public GameCanvas getGameCanvas() {
         return this.mGameCanvas;
     }
 
-    /** Metodo per recuperare lo stage. */
+    /** Metodo per recuperare la scena. */
     public Scene getGameScene() {
         return this.mGameScene;
+    }
+
+    /** Viewport FIT della finestra. */
+    public Viewport getViewport() {
+        return this.mViewport;
     }
 }

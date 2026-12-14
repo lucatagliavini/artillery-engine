@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M0 (fondamenta) completata → prossima M1 (terreno)
+- **Stato:** M1 (terreno + acqua dinamica) completata → prossima M2 (fisica contro il terreno)
 
 ## Ambiente
 
@@ -41,15 +41,18 @@ Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()
 src/
 ├── Main.java                 # Settings.load(config, logs/) poi Application.launch(GameContainer)
 ├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), GameContainer (F11), GameWindow, GameCanvas, Settings
-│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings (record)
+│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings (record)
 │   ├── log/                  # Log (console + logs/engine.log), LogLevel, LogCategory
-│   └── debug/                # DebugOverlay (F3)
-├── states/                   # GameState, GameStateManager, MatchState (scena di prova M0)
+│   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)
+├── states/                   # GameState, GameStateManager, MatchState (mappa + camera; debug: crateri, F5, script)
+├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
+├── effects/                  # ParticleSystem (gocce, bolle, anelli; array paralleli a capacità fissa), ParticleRenderer
+├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), IntRect
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
-├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT), Camera2D (world<->screen), Viewport
+├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), Viewport
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
-├── math/                     # Vector2D/2i, MathUtils, shape/, collision/, physics/ (mantenuti integralmente)
+├── math/                     # Vector2D/2i, MathUtils, noise/PerlinNoise, shape/, collision/, physics/ (mantenuti integralmente)
 ├── resources/TextureLoader.java
 └── tests/                    # test manuali headless + RunAllTests
 ```
@@ -64,7 +67,9 @@ src/
 
 ## Configurazione e log
 
-- `resources/config/game.properties`: chiave mancante → default + WARN, valore non valido →
+- Verifica visiva senza schermo (es. sessione bloccata): `-Dengine.debugScript=<file>` con comandi a
+  tempo e `shot <nome>` → PNG in `logs/shots/` leggibili con Read.
+- `resources/config/game.properties` + `map.properties`: chiave mancante → default + WARN, valore non valido →
   default + ERROR. Tutti i valori effettivi sono loggati all'avvio. Accesso solo via `Settings.get()`.
 - Log: `logs/engine.log` (precedente in `engine.prev.log`), formato
   `2026-12-14T10:15:02.113 [INFO ] [MATCH  ] t=12.350s messaggio` (`t=` tempo di gioco).

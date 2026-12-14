@@ -1,0 +1,191 @@
+package effects;
+
+import terrain.TerrainMask;
+import water.WaterSurface;
+
+import java.util.Random;
+
+/**********************************************************************************************
+ * Particelle (design sez. 5.12): array paralleli a capacita' fissa, rimozione per scambio
+ * con l'ultima. Non sono entity ECS: sono tante e senza logica di gioco.
+ *  - DROP: goccia con gravita' e vento; ricadendo in acqua muore e da' un piccolo impulso.
+ *  - BUBBLE: sale oscillando; in superficie scoppia (impulso verso l'alto + anello).
+ *  - RING: anello di scoppio, vive RING_LIFE secondi.
+ * Bollicine ambientali nascono dal fondale sommerso.
+ */
+public final class ParticleSystem {
+
+    public enum Kind { DROP, BUBBLE, RING }
+
+    public static final double RING_LIFE = 0.45;
+    private static final double MIN_AMBIENT_DEPTH = 20.0;
+
+    private final int nCapacity;
+    private final Kind[] mKind;
+    private final double[] mX, mY, mVx, mVy, mR, mPhase, mLife;
+    private final Random mRandom;
+    private int nCount = 0;
+    private int nDropped = 0;
+
+
+    public ParticleSystem(int nCapacity, long nSeed) {
+        this.nCapacity = Math.max(0, nCapacity);
+        this.mKind = new Kind[this.nCapacity];
+        this.mX = new double[this.nCapacity];
+        this.mY = new double[this.nCapacity];
+        this.mVx = new double[this.nCapacity];
+        this.mVy = new double[this.nCapacity];
+        this.mR = new double[this.nCapacity];
+        this.mPhase = new double[this.nCapacity];
+        this.mLife = new double[this.nCapacity];
+        this.mRandom = new Random(nSeed);
+    }
+
+    /** Generatore casuale condiviso (splash compresi): deterministico per seed. */
+    public Random random() {
+        return this.mRandom;
+    }
+
+    /** Aggiunge una particella; false (e conteggio degli scarti) se il sistema e' pieno. */
+    public boolean emit(Kind k, double fX, double fY, double fVx, double fVy, double fR) {
+        if (this.nCount >= this.nCapacity) {
+            this.nDropped++;
+            return false;
+        }
+        int i = this.nCount++;
+        this.mKind[i] = k;
+        this.mX[i] = fX;
+        this.mY[i] = fY;
+        this.mVx[i] = fVx;
+        this.mVy[i] = k == Kind.BUBBLE ? -(35.0 + 16.0 * fR) : fVy;
+        this.mR[i] = fR;
+        this.mPhase[i] = this.mRandom.nextDouble() * Math.PI * 2.0;
+        this.mLife[i] = 0.0;
+        return true;
+    }
+
+    public void step(double fDt, WaterSurface mWater, TerrainMask mTerrain, double fGravity) {
+        double fWind = mWater.wind();
+        int i = 0;
+        while (i < this.nCount) {
+            boolean bAlive = switch (this.mKind[i]) {
+                case DROP -> this.stepDrop(i, fDt, mWater, mTerrain, fGravity, fWind);
+                case BUBBLE -> this.stepBubble(i, fDt, mWater, mTerrain);
+                case RING -> (this.mLife[i] += fDt) < RING_LIFE;
+            };
+            if (bAlive) {
+                i++;
+            } else {
+                this.remove(i);
+            }
+        }
+        this.spawnAmbientBubbles(fDt, mWater, mTerrain);
+    }
+
+    private boolean stepDrop(int i, double fDt, WaterSurface mWater, TerrainMask mTerrain, double fGravity, double fWind) {
+        this.mVy[i] += fGravity * fDt;
+        this.mVx[i] += fWind * 60.0 * fDt;
+        this.mX[i] += this.mVx[i] * fDt;
+        this.mY[i] += this.mVy[i] * fDt;
+        if (this.mX[i] < 0 || this.mX[i] >= mTerrain.width()) return false;
+        if (this.mVy[i] > 0 && mWater.isUnderwater(this.mX[i], this.mY[i])) {
+            mWater.impulse(this.mX[i], 18.0 * this.mR[i], 8.0);
+            return false;
+        }
+        return !mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]));
+    }
+
+    private boolean stepBubble(int i, double fDt, WaterSurface mWater, TerrainMask mTerrain) {
+        this.mPhase[i] += 6.0 * fDt;
+        this.mX[i] += Math.sin(this.mPhase[i]) * 18.0 * fDt;
+        this.mY[i] += this.mVy[i] * fDt;
+        // Prima il terreno: una bolla dentro la roccia sparisce senza effetti.
+        if (mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]))) return false;
+        double fSurface = mWater.surfaceY(this.mX[i]);
+        if (this.mY[i] - this.mR[i] < fSurface) {
+            mWater.impulse(this.mX[i], -10.0 * this.mR[i], 6.0);
+            this.emitRingLater(this.mX[i], fSurface, this.mR[i]);
+            return false;
+        }
+        return true;
+    }
+
+    /** L'anello prende il posto in coda: viene aggiornato da questo stesso step (vita +dt). */
+    private void emitRingLater(double fX, double fY, double fR) {
+        this.emit(Kind.RING, fX, fY, 0, 0, fR);
+    }
+
+    private void spawnAmbientBubbles(double fDt, WaterSurface mWater, TerrainMask mTerrain) {
+        double fRate = mWater.settings().ambientBubblesPerSecond() * fDt;
+        while (fRate > 0) {
+            if (this.mRandom.nextDouble() < Math.min(1.0, fRate)) {
+                int x = this.mRandom.nextInt(mTerrain.width());
+                int nSurface = (int) Math.ceil(mWater.surfaceY(x));
+                for (int y = Math.max(0, nSurface); y < mTerrain.height(); y++) {
+                    if (mTerrain.isSolid(x, y)) {
+                        if (y - nSurface >= MIN_AMBIENT_DEPTH) {
+                            double fR = 1.2 + this.mRandom.nextDouble() * 1.8;
+                            this.emit(Kind.BUBBLE, x, y - fR - 1.0, 0, 0, fR);
+                        }
+                        break;
+                    }
+                }
+            }
+            fRate -= 1.0;
+        }
+    }
+
+    private void remove(int i) {
+        int nLast = --this.nCount;
+        this.mKind[i] = this.mKind[nLast];
+        this.mX[i] = this.mX[nLast];
+        this.mY[i] = this.mY[nLast];
+        this.mVx[i] = this.mVx[nLast];
+        this.mVy[i] = this.mVy[nLast];
+        this.mR[i] = this.mR[nLast];
+        this.mPhase[i] = this.mPhase[nLast];
+        this.mLife[i] = this.mLife[nLast];
+    }
+
+    public int count() {
+        return this.nCount;
+    }
+
+    public int count(Kind k) {
+        int n = 0;
+        for (int i = 0; i < this.nCount; i++) if (this.mKind[i] == k) n++;
+        return n;
+    }
+
+    public Kind kind(int i) {
+        return this.mKind[i];
+    }
+
+    public double x(int i) {
+        return this.mX[i];
+    }
+
+    public double y(int i) {
+        return this.mY[i];
+    }
+
+    public double radius(int i) {
+        return this.mR[i];
+    }
+
+    public double life(int i) {
+        return this.mLife[i];
+    }
+
+    public int droppedCount() {
+        return this.nDropped;
+    }
+
+    public int capacity() {
+        return this.nCapacity;
+    }
+
+    public void clear() {
+        this.nCount = 0;
+    }
+}

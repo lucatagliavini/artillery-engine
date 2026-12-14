@@ -14,6 +14,7 @@ public class ViewportTest {
         testFitTaller();
         testRoundTrip();
         testLetterboxClamp();
+        testClampExcludesUpperBound();
         testZeroSizeIgnored();
         testCameraRoundTrip();
         testCameraMatchesJavaFxTransform();
@@ -89,5 +90,14 @@ public class ViewportTest {
     private static void assertVector(Vector2D vActual, double fX, double fY, double fTol, String mWhat) {
         MathUtilsTest.assertNear(vActual.getX(), fX, fTol, mWhat + " (x)");
         MathUtilsTest.assertNear(vActual.getY(), fY, fTol, mWhat + " (y)");
+    }
+
+    /** Il bordo destro/basso e' escluso: l'indice di cella non raggiunge mai larghezza/altezza. */
+    private static void testClampExcludesUpperBound() {
+        Viewport mViewport = new Viewport(1280, 720);
+        math.Vector2D vPos = mViewport.windowToVirtual(5000, 5000);
+        LogTest.assertTrue(vPos.getX() < 1280 && vPos.getY() < 720, "bordo escluso");
+        LogTest.assertEquals(1279, (int) Math.floor(vPos.getX()), "ultima colonna");
+        LogTest.assertEquals(719, (int) Math.floor(vPos.getY()), "ultima riga");
     }
 }

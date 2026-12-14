@@ -8,6 +8,14 @@ public class RunAllTests {
         LogTest.runAllTests();
         ConfigTest.runAllTests();
         ViewportTest.runAllTests();
+        PerlinNoiseTest.runAllTests();
+        TerrainMaskTest.runAllTests();
+        TerrainGeneratorTest.runAllTests();
+        TerrainRendererTest.runAllTests();
+        CameraControllerTest.runAllTests();
+        DebugScriptTest.runAllTests();
+        WaterSurfaceTest.runAllTests();
+        ParticleSystemTest.runAllTests();
         GameActionTest.runAllTests();
         MouseInputTest.runAllTests();
         Renderer2DTest.runAllTests();

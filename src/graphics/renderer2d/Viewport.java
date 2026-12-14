@@ -43,8 +43,8 @@ public final class Viewport {
         double fX = (fWindowX - this.fOffsetX) / this.fScale;
         double fY = (fWindowY - this.fOffsetY) / this.fScale;
         return new Vector2D(
-                Math.max(0.0, Math.min(fX, this.nVirtualWidth)),
-                Math.max(0.0, Math.min(fY, this.nVirtualHeight)));
+                Math.max(0.0, Math.min(fX, Math.nextDown((double) this.nVirtualWidth))),
+                Math.max(0.0, Math.min(fY, Math.nextDown((double) this.nVirtualHeight))));
     }
 
     /** Virtuale -> finestra. */

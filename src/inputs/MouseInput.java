@@ -138,8 +138,10 @@ public class MouseInput {
         Vector2D vBefore = this.getMousePosition();
         this.mMouseRawPosition.set( fSceneX, fSceneY );
         Vector2D vAfter = this.getMousePosition();
-        // Delta in coordinate virtuali:
-        this.mMouseDeltaMove.set( vAfter.sub( vBefore ) );
+        // Delta in coordinate virtuali, sommato su tutti gli eventi del tick (azzerato in onUpdate):
+        this.mMouseDeltaMove.set(
+                this.mMouseDeltaMove.getX() + vAfter.getX() - vBefore.getX(),
+                this.mMouseDeltaMove.getY() + vAfter.getY() - vBefore.getY() );
         this.hasMoved = true;
     }
 

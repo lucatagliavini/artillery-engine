@@ -7,6 +7,7 @@ public enum LogCategory {
     RENDER,
     INPUT,
     TERRAIN,
+    WATER,
     PHYSICS,
     CHAR,
     WEAPON,

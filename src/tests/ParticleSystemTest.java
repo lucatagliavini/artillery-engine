@@ -1,0 +1,145 @@
+package tests;
+
+import core.config.WaterSettings;
+import effects.ParticleSystem;
+import effects.ParticleSystem.Kind;
+import terrain.TerrainMask;
+import water.Splashes;
+import water.WaterSurface;
+
+/** Test headless di gocce, bolle, anelli e splash sull'acqua. */
+public class ParticleSystemTest {
+
+    private static final double DT = 1.0 / 120.0;
+    private static final double G = 900.0;
+
+    public static void runAllTests() throws Exception {
+        testDropFallsIntoWater();
+        testDropDiesOnTerrainWithoutImpulse();
+        testBubbleRisesAndPops();
+        testBubbleInsideTerrainDiesSilently();
+        testCapacity();
+        testSplashScalesWithMass();
+        testSplashIgnoresBadInput();
+        testAmbientBubblesOnlyUnderwater();
+        System.out.println("TUTTI I TEST PARTICLESYSTEM PASSATI");
+    }
+
+    public static void main(String[] args) throws Exception {
+        runAllTests();
+    }
+
+    private static WaterSettings calm() throws Exception {
+        return WaterSurfaceTest.settings("water.ambientBubblesPerSecond=0\n");
+    }
+
+    /** Terreno 1280x720 con DIRT per y >= 650. */
+    private static TerrainMask floor() {
+        TerrainMask m = new TerrainMask(1280, 720);
+        for (int y = 650; y < 720; y++) for (int x = 0; x < 1280; x++) m.set(x, y, TerrainMask.DIRT);
+        m.consumeDirtyRect();
+        return m;
+    }
+
+    private static void run(double fSeconds, WaterSurface w, ParticleSystem p, TerrainMask m, Runnable mEachStep) {
+        for (int i = 0; i < Math.round(fSeconds / DT); i++) {
+            w.step(DT);
+            p.step(DT, w, m, G);
+            if (mEachStep != null) mEachStep.run();
+        }
+    }
+
+    private static void testDropFallsIntoWater() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
+        ParticleSystem p = new ParticleSystem(100, 1);
+        p.emit(Kind.DROP, 300, 450, 0, 100, 2);
+        run(2.0, w, p, floor(), null);
+        LogTest.assertEquals(0, p.count(), "goccia scomparsa in acqua");
+        LogTest.assertTrue(w.energy() > 0, "la goccia ha increspato la superficie");
+    }
+
+    private static void testDropDiesOnTerrainWithoutImpulse() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 700, calm(), DT);
+        ParticleSystem p = new ParticleSystem(100, 1);
+        p.emit(Kind.DROP, 300, 600, 0, 0, 2);
+        run(1.0, w, p, floor(), null);
+        LogTest.assertEquals(0, p.count(), "goccia morta sul terreno");
+        LogTest.assertTrue(w.energy() == 0.0, "nessun impulso all'acqua");
+    }
+
+    private static void testBubbleRisesAndPops() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
+        ParticleSystem p = new ParticleSystem(100, 1);
+        p.emit(Kind.BUBBLE, 640, 600, 0, 0, 3);
+        int[] mMaxRings = {0};
+        double[] mMinOffset = {0};
+        run(3.0, w, p, floor(), () -> {
+            mMaxRings[0] = Math.max(mMaxRings[0], p.count(Kind.RING));
+            mMinOffset[0] = Math.min(mMinOffset[0], w.springOffset(640));
+        });
+        LogTest.assertEquals(0, p.count(Kind.BUBBLE), "bolla scoppiata");
+        LogTest.assertEquals(1, mMaxRings[0], "un anello in superficie");
+        LogTest.assertTrue(mMinOffset[0] < 0, "lo scoppio solleva la superficie");
+        LogTest.assertEquals(0, p.count(Kind.RING), "anello svanito");
+    }
+
+    private static void testCapacity() throws Exception {
+        ParticleSystem p = new ParticleSystem(50, 1);
+        for (int i = 0; i < 55; i++) p.emit(Kind.DROP, 10, 10, 0, 0, 1);
+        LogTest.assertEquals(50, p.count(), "limite di capacita'");
+        LogTest.assertEquals(5, p.droppedCount(), "particelle scartate");
+        WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
+        for (int i = 0; i < 1000; i++) Splashes.splash(w, p, 100 + i, 800, 4, 11);
+        LogTest.assertTrue(p.count() <= 50, "mai oltre la capacita'");
+    }
+
+    private static void testSplashScalesWithMass() throws Exception {
+        WaterSurface wLight = new WaterSurface(1280, 500, calm(), DT), wHeavy = new WaterSurface(1280, 500, calm(), DT);
+        ParticleSystem pLight = new ParticleSystem(1000, 5), pHeavy = new ParticleSystem(1000, 5);
+        Splashes.splash(wLight, pLight, 640, 600, 1, 6);
+        Splashes.splash(wHeavy, pHeavy, 640, 600, 4, 6);
+        LogTest.assertTrue(pHeavy.count(Kind.DROP) > pLight.count(Kind.DROP), "piu' gocce con massa maggiore");
+        LogTest.assertTrue(wHeavy.energy() > wLight.energy(), "onda piu' forte con massa maggiore");
+    }
+
+    private static void testSplashIgnoresBadInput() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
+        ParticleSystem p = new ParticleSystem(100, 1);
+        Splashes.splash(w, p, 640, 0, 1, 6);
+        Splashes.splash(w, p, 640, -5, 1, 6);
+        Splashes.splash(w, p, 640, Double.NaN, 1, 6);
+        LogTest.assertEquals(0, p.count(), "nessuna particella");
+        LogTest.assertTrue(w.energy() == 0.0, "nessun impulso");
+    }
+
+    private static void testAmbientBubblesOnlyUnderwater() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 500, WaterSurfaceTest.settings("water.ambientBubblesPerSecond=50\n"), DT);
+        TerrainMask m = new TerrainMask(1280, 720);
+        for (int x = 0; x < 1280; x++) {
+            for (int y = (x < 640 ? 650 : 300); y < 720; y++) m.set(x, y, TerrainMask.DIRT);
+        }
+        ParticleSystem p = new ParticleSystem(2000, 1);
+        int[] mSeen = {0};
+        run(10.0, w, p, m, () -> {
+            for (int i = 0; i < p.count(); i++) {
+                if (p.kind(i) == Kind.BUBBLE) {
+                    mSeen[0]++;
+                    LogTest.assertTrue(p.x(i) < 650, "bolla ambientale solo sul fondale sommerso: x=" + p.x(i));
+                }
+            }
+        });
+        LogTest.assertTrue(mSeen[0] > 0, "sono nate bolle ambientali");
+    }
+
+    /** Una bolla dentro la roccia (anche se "sopra" la superficie) muore senza anello ne' impulso. */
+    private static void testBubbleInsideTerrainDiesSilently() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 700, calm(), DT);
+        ParticleSystem p = new ParticleSystem(100, 1);
+        p.emit(Kind.BUBBLE, 640, 680, 0, 0, 3);
+        int[] mMaxRings = {0};
+        run(0.5, w, p, floor(), () -> mMaxRings[0] = Math.max(mMaxRings[0], p.count(Kind.RING)));
+        LogTest.assertEquals(0, p.count(), "bolla eliminata");
+        LogTest.assertEquals(0, mMaxRings[0], "nessun anello");
+        LogTest.assertTrue(w.energy() == 0.0, "nessun impulso");
+    }
+}

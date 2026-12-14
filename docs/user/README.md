@@ -1,8 +1,8 @@
 # Documentazione Utente
 
 Game engine 2D in Java/JavaFX per un gioco di artiglieria a turni su terreno distruttibile
-(genere "Worms-like"). Stato: milestone **M0** (fondamenta) completata — all'avvio si vede una
-scena di prova con griglia e un marcatore rosso che segue il mouse.
+(genere "Worms-like"). Stato: milestone **M1** completata (terreno + acqua dinamica) — all'avvio viene generata una
+mappa procedurale distruttibile circondata da acqua che si increspa, esplorabile con la camera.
 
 ## Requisiti
 
@@ -25,12 +25,39 @@ scena di prova con griglia e un marcatore rosso che segue il mouse.
   bande nere dove serve.
 - **F11** alterna lo schermo intero.
 
-## Tasti (M0)
+## Tasti (M1)
 
 | Tasto | Azione |
 |-------|--------|
-| F3 | Mostra/nasconde l'overlay di debug (FPS, UPS, entity, posizione del mouse) |
+| Frecce | Spostano la camera |
+| Tasto centrale del mouse (trascina) | Sposta la camera |
+| Rotella | Zoom verso il punto sotto il cursore (fino alla mappa intera) |
+| F3 | Overlay di debug: FPS, UPS, tempi CPU, seed, dimensioni mappa, zoom, cella sotto il cursore |
 | F11 | Schermo intero on/off |
+
+Solo con `debug=true` in `game.properties`:
+
+| Tasto | Azione |
+|-------|--------|
+| Click destro | Scava un cratere (raggio `debug.carveRadius`); i muri grigi sono indistruttibili |
+| Click sinistro | Splash di prova nell'acqua sotto il cursore ("granata"); con **Shift** "personaggio" |
+| F7 / F8 | Vento verso sinistra / destra (passi di 0.1, da -1 a 1): cambia le onde |
+| F5 | Genera una nuova mappa con un seed casuale (scritto nel log) |
+| F12 | Screenshot in `logs/shots/` |
+
+### Script di debug
+
+Per riprodurre una sequenza di azioni senza tastiera:
+`-Dengine.debugScript=<file>`. Una riga per comando, `<secondi> <comando> [argomenti]`
+(`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]`, `zoom z`, `move x y`,
+`snap`, `overlay`, `splash x [heavy]`, `wind w`, `shot [nome]` (PNG in `logs/shots/`), `quit`.
+
+```
+0.3 regen 12345
+1.0 carve 1920 560 60
+1.5 shot cratere
+2.0 quit
+```
 
 ## Configurazione
 
@@ -46,6 +73,38 @@ File `resources/config/game.properties` (commentato). Principali chiavi:
 | `debug.overlay` | false | overlay F3 visibile all'avvio |
 | `log.level` | INFO | livello di log (`log.level.<CATEGORIA>` per categoria) |
 | `log.file` | true | scrittura su `logs/engine.log` |
+
+| `camera.smoothing` | 10 | rapidità della camera nel raggiungere posizione e zoom |
+| `camera.zoomMax` / `camera.zoomStep` | 2.0 / 1.15 | zoom massimo, fattore per scatto di rotella |
+| `camera.keyPanSpeed` | 900 | velocità delle frecce (px schermo/s) |
+| `debug.carveRadius` | 40 | raggio del cratere di debug |
+
+File `resources/config/map.properties` (mappa e terreno, commentato):
+
+| Chiave | Default | Significato |
+|--------|---------|-------------|
+| `map.widthScreens` / `map.heightScreens` | 3.0 / 1.5 | dimensioni in schermate virtuali (3840 × 1080) |
+| `map.seed` | vuoto | seed della mappa; vuoto = casuale (sempre nel log per riprodurla) |
+| `map.borderThickness` | 8 | spessore dei muri indistruttibili |
+| `terrain.groundBase` / `terrain.groundAmplitude` | 0.55 / 0.40 | quota media e altezza delle colline |
+| `terrain.surfaceScale`, `terrain.octaves`, `terrain.persistence` | 0.0025, 5, 0.5 | forma e dettaglio delle colline |
+| `terrain.edgeFalloff` | 0.08 | quanto la costa scende verso i muri |
+| `terrain.caveScale` / `terrain.caveThreshold` / `terrain.caveMinDepth` | 0.006 / 0.30 / 40 | cavità (soglia 1 = nessuna) |
+| `terrain.minChunkPixels` | 150 | pezzi isolati più piccoli vengono rimossi |
+| `terrain.grassThickness` e colori `terrain.color*`, `map.colorSky` | 4, … | aspetto; colori `#AARRGGBB` o `#RRGGBB` (la terra è sempre opaca: usare colori opachi anche per erba e roccia) |
+
+Acqua e particelle, sempre in `map.properties`:
+
+| Chiave | Default | Significato |
+|--------|---------|-------------|
+| `water.level` | 140 | altezza dell'acqua dal fondo della mappa |
+| `water.stiffness` / `water.damping` / `water.waveSpeed` | 14 / 1.6 / 220 | rigidità, smorzamento e velocità delle onde |
+| `water.columnSpacing` | 4 | finezza della superficie (px tra le molle) |
+| `water.ambientAmplitude` / `water.windAmplitudeFactor` | 4 / 1.5 | onde di sottofondo e quanto crescono col vento |
+| `water.maxDisplacement` / `water.splashImpulse` | 90 / 0.35 | escursione massima, forza degli splash |
+| `water.ambientBubblesPerSecond` | 1.5 | bollicine spontanee dal fondale |
+| `water.colorTop` / `colorBottom` / `colorBack` | `#B846AADC` / `#EB081E46` / `#E61E4678` | colori (semitrasparenti) |
+| `particles.gravity` / `particles.max` | 900 / 2000 | gravità delle gocce, numero massimo di particelle |
 
 Valori mancanti o non validi vengono sostituiti dai default e segnalati nel log.
 Per usare un'altra cartella di configurazione: `-Dengine.configDir=<cartella>`.

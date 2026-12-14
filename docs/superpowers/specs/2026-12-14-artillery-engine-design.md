@@ -1,6 +1,6 @@
 # Motore di artiglieria a turni su terreno distruttibile — Design v1.0-alpha
 
-**Data:** 2026-12-14 · **Stato:** approvato, M0 completata · **Progetto:** `DukeEngine` (nome cartella storico)
+**Data:** 2026-12-14 · **Stato:** approvato, M0 completata; acqua dinamica aggiunta e M1 divisa in M1a/M1b (2026-12-14) · **Progetto:** `DukeEngine` (nome cartella storico)
 
 ## 1. Intento
 
@@ -20,6 +20,8 @@ dall'utente sia da Claude per il debug.
 
 **Obiettivi v1.0-alpha**
 - Terreno Perlin diverso a ogni partita (seed configurabile), distruttibile al pixel.
+- Acqua **dinamica** (sez. 5.11): superficie che si increspa, splash con gocce, bolle che
+  salgono e scoppiano; grafica curata anche con sola geometria.
 - Fisica a cerchi contro la maschera: rimbalzi, attrito, sotto-passi anti-tunneling, sonno.
 - Personaggi che camminano su pendenze, saltano, si abbassano, mirano col mouse.
 - 3 armi: granata (balistica a impatto), fucile (diretto), incursione aerea (dall'alto).
@@ -128,6 +130,8 @@ src/
 ├── inputs/          InputManager, KeyInput, MouseInput (+ rotella, posizione mondo), **ActionMap**
 ├── math/            invariato (+ **math/noise/PerlinNoise**)
 ├── **terrain/**     TerrainMask, TerrainGenerator, TerrainRenderer, TerrainQuery (raycast su maschera)
+├── **water/**       WaterSurface (simulazione a molle), WaterRenderer
+├── **effects/**     ParticleSystem (gocce, bolle, anelli; poi vento ed esplosioni), ParticleRenderer
 ├── **game/**        logica specifica del gioco
 │   ├── match/       MatchStateMachine, stati della partita, TurnTimer
 │   ├── weapons/     WeaponType (sealed), Grenade, Rifle, AirStrike
@@ -143,7 +147,7 @@ src/
   `long[]` a bit; scelta del builder), più un **tipo** per cella per i bordi indistruttibili.
 - **Generazione (`TerrainGenerator`)**: profilo di superficie da Perlin 1D (ottave
   configurabili) + eventuali cavità con Perlin 2D sopra soglia; seed da config (vuoto =
-  casuale, sempre loggato per riprodurre la mappa). Livello dell'acqua da config.
+  casuale, sempre loggato per riprodurre la mappa). Livello dell'acqua da config (sez. 5.11).
 - **Dimensioni**: default `3 × larghezza virtuale` per `1.5 × altezza virtuale` → 3840×1080.
 - **Bordi**: sinistra, destra e alto chiusi da muri indistruttibili; il cielo sotto il bordo
   alto resta ampio per salti e incursione aerea (gli aerei volano sopra/al limite del bordo
@@ -187,7 +191,9 @@ aggiornamento per-frame):
 | UPDATE | `CharacterControllerSystem` | camminata, salto, abbassarsi, mira, oscillazione mirino |
 | UPDATE | `WeaponSystem` | carica, sparo, creazione proiettili / hitscan / incursione |
 | PHYSICS | `MotionSystem` + `TerrainCollisionSystem` | integrazione (gravità, vento), sotto-passi, collisione ray-fan, rimbalzi, sonno |
-| PHYSICS | `WaterSystem` | morte per acqua / rimozione proiettili |
+| PHYSICS | `WaterSurface.step` | simulazione della superficie (sez. 5.11) |
+| PHYSICS | `WaterSystem` (M2) | attraversamento della superficie → splash; sott'acqua: galleggiamento parziale + attrito, affondamento, rimozione dopo `water.sinkTime` (morte per annegamento in M4) |
+| PHYSICS | `ParticleSystem.step` | gocce, bolle, anelli (sez. 5.12) |
 | POST_UPDATE | `ExplosionSystem` | cratere, danno con decadimento, spinta, detriti |
 | POST_UPDATE | `LifetimeSystem`, `DeathSystem` | rimozione detriti, gestione morti |
 | POST_UPDATE | `CameraSystem` | inseguimento/zoom smooth secondo lo stato della partita |
@@ -340,16 +346,68 @@ caricati.
   (N raggi, soglie sonno), carica massima, oscillazione mirino, modalità spawn, distanza
   minima spawn, `hud.chargeBar`, livelli di log, debug overlay.
 - `map.properties`: dimensioni mappa, seed, parametri Perlin (scala, ottave, persistenza,
-  soglia cavità), livello acqua, `windMax`.
+  soglia cavità), `windMax`, acqua (`water.level`, `water.columnSpacing`, `water.stiffness`,
+  `water.damping`, `water.waveSpeed`, `water.ambientAmplitude`, `water.windAmplitudeFactor`,
+  `water.maxDisplacement`, `water.splashImpulse`, `water.ambientBubblesPerSecond`, colori
+  `water.colorTop/Bottom/Back` in `#AARRGGBB`), `particles.max`.
 - `team1.properties`, `team2.properties`: nome, colore, percorso atlas (non usato in alpha),
   personaggi (`name 1.1`…`name 1.4` / `name 2.1`…`name 2.4`) con HP massimi (default 100),
   velocità camminata, forza salto.
 - `weapons.properties`: parametri delle 3 armi (sez. 5.7).
 
+### 5.11 Acqua dinamica (decisa con l'utente, prototipo approvato)
+
+Riferimento visivo: onde che si increspano, splash e bolle "come nei classici del genere";
+prototipo nel browser approvato con i parametri di default qui sotto.
+
+- **Superficie = catena di molle** (`WaterSurface`): una colonna ogni `water.columnSpacing`
+  px di mondo per tutta la larghezza della mappa; ogni colonna ha spostamento `h` (positivo =
+  verso il basso) e velocità `v`. A ogni step fisso:
+  `a = c²·(h[i-1] + h[i+1] − 2h[i]) / dx² − k·h[i] − d·v[i]`, Eulero semi-implicito
+  con smorzamento implicito (`v = (v + (c²·lap/dx² − k·h)·dt) / (1 + d·dt); h += v·dt`, stabile
+  per ogni `d ≥ 0`), estremi con derivata nulla. `c` = velocità di propagazione,
+  `k` = rigidità, `d` = smorzamento. Clamp di sicurezza: `|h| ≤ water.maxDisplacement`,
+  `|v| ≤ 2000` (mai NaN). Stabilità: `dt²·(4c²/dx² + k) ≤ 0.9·4`; se la config la viola
+  vengono ridotti con WARN prima `k` (a metà del margine) e poi `c`.
+- **Onde di sottofondo**: 3 sinusoidi lente sommate allo spostamento al momento della lettura
+  (non simulate): l'acqua non è mai ferma. Il **vento** ne inverte la direzione di
+  scorrimento secondo il segno e ne aumenta l'ampiezza (`× (1 + |vento| · water.windAmplitudeFactor)`).
+  Nessun numero mostrato.
+- **API**: `surfaceY(x)` (livello + molle interpolate + sottofondo), `isUnderwater(x, y)`,
+  `impulse(x, dv, raggio)` (profilo a coseno), `splash(x, velocità, massa, raggio)` =
+  impulso proporzionale a `velocità·√massa` + gocce e bolle (numero ∝ `velocità·massa`),
+  `energy()` (per test e log).
+- **Chi la usa**: in M1b un click di debug simula oggetti che cadono; da M2 il `WaterSystem`
+  chiama `splash` quando un corpo attraversa la superficie scendendo. Granate e detriti
+  affondano e spariscono **senza esplodere**; il personaggio affonda tra le bolle e muore
+  (M4).
+- **Grafica** (`WaterRenderer`, solo geometria): strato **posteriore** più scuro, sfasato e
+  rialzato di 16 px, disegnato prima del terreno; strato **anteriore** semitrasparente con
+  gradiente verticale (chiaro in superficie → blu scuro sul fondo), linea chiara di cresta e
+  banda di riflesso, disegnato dopo i corpi (gli oggetti sommersi restano visibili e tinti).
+  Disegnato solo per la porzione di mappa inquadrata.
+- **Livello**: `water.level` = altezza della superficie a riposo misurata dal fondo della
+  mappa. L'acqua che sale (sudden death) resta fuori dall'alpha, ma il livello è un campo
+  modificabile a runtime.
+- **Default (dal prototipo)**: spacing 4, rigidità 14, smorzamento 1.6, propagazione 220,
+  ampiezza sottofondo 4, fattore vento 1.5, spostamento massimo 90.
+
+### 5.12 Particelle (`ParticleSystem`)
+
+- Sistema unico, **non ECS** (le particelle sono migliaia e senza logica di gioco): array
+  paralleli a capacità fissa `particles.max` (default 2000); a pieno le nuove vengono
+  scartate (conteggio loggato a DEBUG). Avanza a passo fisso nello stage PHYSICS.
+- Tipi in M1b: **goccia** (gravità + vento; ricadendo in acqua muore e dà un piccolo
+  impulso; muore contro il terreno), **bolla** (sale con oscillazione laterale; in
+  superficie scoppia: impulso verso l'alto + **anello**), **anello** (effetto di 0.45 s).
+  Bollicine ambientali dal fondale sommerso (`water.ambientBubblesPerSecond`).
+- In M6 lo stesso sistema ospita le particelle del vento; in M4 eventuali scintille delle
+  esplosioni.
+
 ## 6. Log e debug
 
 - **Logger custom** (`core.log.Log`, nessuna libreria): livelli `TRACE/DEBUG/INFO/WARN/ERROR`,
-  **categorie** (`CORE, CONFIG, TERRAIN, PHYSICS, CHAR, WEAPON, MATCH, CAMERA, INPUT, HUD`)
+  **categorie** (`CORE, CONFIG, RENDER, INPUT, TERRAIN, WATER, PHYSICS, CHAR, WEAPON, MATCH, CAMERA, HUD`)
   con livello per categoria da config.
 - Output: console + file `logs/engine.log` (cartella ignorata da git), sovrascritto a ogni
   avvio (+ copia `engine.prev.log` del precedente). Formato a riga singola, facilmente
@@ -398,16 +456,25 @@ letterbox, andata e ritorno); visivo: ridimensionando la finestra e in fullscree
 riquadro di prova resta proporzionato e centrato, e un marcatore segue esattamente il
 cursore.
 
-**M1 — Terreno**
+**M1a — Terreno** (tag `m1a`)
 `PerlinNoise`, `TerrainGenerator`, `TerrainMask`, `TerrainRenderer` con aggiornamento
-parziale; acqua; bordi; `Camera2D` con pan/zoom smooth e conversione schermo↔mondo; in
-debug: click destro scava, F5 rigenera.
-*Accettazione*: stesso seed → stessa mappa (test headless sul hash della maschera); crateri
+parziale; bordi; `map.properties`; camera con pan/zoom smooth e limiti di mappa; in debug:
+click destro scava, F5 rigenera.
+*Accettazione*: stesso seed → stessa mappa (test headless sull'hash della maschera); crateri
 corretti e bordi indistruttibili (test headless); mappa visibile e navigabile in debug.
+
+**M1b — Acqua e particelle** (tag `m1b` = `m1`)
+`WaterSurface`, `ParticleSystem`, `WaterRenderer` e rendering delle particelle (sez. 5.11,
+5.12); in debug: click sinistro = splash di prova (Shift = oggetto pesante), F7/F8 vento.
+*Accettazione* (headless): un'onda si smorza fino a < 1% dell'energia iniziale in 10 s;
+un impulso centrale si propaga in modo simmetrico; impulsi enormi non producono NaN; una
+goccia che ricade in acqua sparisce e increspa la superficie; una bolla sale e scoppia in
+superficie. Visivo: effetto equivalente al prototipo approvato.
 
 **M2 — Fisica contro il terreno**
 Componenti fisici, `MotionSystem`, `TerrainCollisionSystem` (ray-fan, sotto-passi,
-rimbalzi, attrito, sonno), detriti a vita limitata, acqua, `isSettled()`; in debug F6
+rimbalzi, attrito, sonno), detriti a vita limitata, `WaterSystem` (splash all'ingresso,
+affondamento, rimozione), `isSettled()`; in debug F6
 spawna sfere.
 *Accettazione* (headless): una sfera lasciata cadere si ferma e dorme sul terreno senza
 tremare; una sfera a velocità altissima contro un muro di 2 px non lo attraversa; un detrito

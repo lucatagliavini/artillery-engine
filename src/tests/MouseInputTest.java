@@ -10,6 +10,7 @@ public class MouseInputTest {
     public static void runAllTests() {
         testPositionFollowsViewportResize();
         testPressUpdatesPosition();
+        testDeltaAccumulates();
         System.out.println("TUTTI I TEST MOUSEINPUT PASSATI");
     }
 
@@ -39,5 +40,18 @@ public class MouseInputTest {
         LogTest.assertTrue(MouseInput.MOUSE_BUTTON_PRIMARY.isJustPressed(), "click registrato");
         MouseInput.MOUSE_BUTTON_PRIMARY.onReleased();
         MouseInput.MOUSE_BUTTON_PRIMARY.onUpdate(0.0);
+    }
+
+    /** Piu' movimenti nello stesso tick sommano il delta; onUpdate lo azzera. */
+    private static void testDeltaAccumulates() {
+        MouseInput mMouse = new MouseInput(null, new Viewport(1280, 720));
+        mMouse.onPointerMoved(100, 100);
+        mMouse.onUpdate(0.0);
+        mMouse.onPointerMoved(110, 100);
+        mMouse.onPointerMoved(130, 105);
+        MathUtilsTest.assertNear(mMouse.getMouseDeltaMove().getX(), 30, 1e-9, "delta x sommato");
+        MathUtilsTest.assertNear(mMouse.getMouseDeltaMove().getY(), 5, 1e-9, "delta y sommato");
+        mMouse.onUpdate(0.0);
+        MathUtilsTest.assertNear(mMouse.getMouseDeltaMove().getX(), 0, 1e-9, "delta azzerato");
     }
 }

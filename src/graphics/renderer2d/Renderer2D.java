@@ -9,6 +9,9 @@ import javafx.scene.effect.BlendMode;
 import javafx.scene.image.PixelFormat;
 import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
+import javafx.scene.paint.CycleMethod;
+import javafx.scene.paint.LinearGradient;
+import javafx.scene.paint.Stop;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
@@ -164,6 +167,19 @@ public class Renderer2D {
         this.mGC.setFill(this.mFillColor);
     }
 
+    /**
+     * Riempimento con gradiente verticale da y0 a y1 (coordinate correnti, non proporzionale).
+     * @param fStops posizioni 0..1 crescenti; @param mArgb colori corrispondenti.
+     * Il prossimo setFillColor torna al colore pieno.
+     */
+    public void setFillVerticalGradient(double y0, double y1, double[] fStops, int[] mArgb) {
+        Stop[] mGradientStops = new Stop[Math.min(fStops.length, mArgb.length)];
+        for (int i = 0; i < mGradientStops.length; i++) {
+            mGradientStops[i] = new Stop(fStops[i], colorFromARGB(mArgb[i]));
+        }
+        this.mGC.setFill(new LinearGradient(0, y0, 0, y1, false, CycleMethod.NO_CYCLE, mGradientStops));
+    }
+
     public void setStrokeColor(int argb) {
         this.mStrokeColor = colorFromARGB(argb);
         this.mGC.setStroke(this.mStrokeColor);
@@ -311,6 +327,27 @@ public class Renderer2D {
             this.mTextureCache.put(tex, img);
         }
         return img;
+    }
+
+    /**
+     * Ricopia nell'immagine in cache solo il rettangolo indicato della texture (clippato).
+     * Se la texture non e' ancora in cache non fa nulla: verra' creata intera al prossimo draw.
+     */
+    public void updateTextureRegion(Texture tex, int x, int y, int w, int h) {
+        WritableImage img = this.mTextureCache.get(tex);
+        if (img == null) return;
+        int nX0 = Math.max(0, x), nY0 = Math.max(0, y);
+        int nX1 = Math.min(tex.getWidth(), x + w), nY1 = Math.min(tex.getHeight(), y + h);
+        if (nX1 <= nX0 || nY1 <= nY0) return;
+        img.getPixelWriter().setPixels(
+                nX0, nY0, nX1 - nX0, nY1 - nY0,
+                PixelFormat.getIntArgbPreInstance(), tex.getPixels(),
+                nY0 * tex.getWidth() + nX0, tex.getWidth());
+    }
+
+    /** Immagine in cache per una texture (null se non ancora disegnata). */
+    public WritableImage getCachedImage(Texture tex) {
+        return this.mTextureCache.get(tex);
     }
 
     /** Rimuove una texture dalla cache, forzando la rigenerazione al prossimo draw. */

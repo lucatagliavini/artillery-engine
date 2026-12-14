@@ -4,7 +4,6 @@ import javafx.scene.Scene;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.ScrollEvent;
-import math.MathUtils;
 import math.Vector2D;
 
 import java.util.HashMap;
@@ -85,7 +84,7 @@ public class MouseInput {
 
     /** Metodo per gestire lo scrolling. */
     private void onMouseScroll(ScrollEvent scrollEvent) {
-        this.mScrollDelta = scrollEvent.getDeltaY();
+        this.mScrollDelta += scrollEvent.getDeltaY();
         this.hasScrolled = true;
     }
 
@@ -123,8 +122,8 @@ public class MouseInput {
         double fSceneY = mouseEvent.getSceneY();
         // Setto la posizione:
         this.mMouseRawPosition.set( fSceneX, fSceneY );
-        // Conversione delle coordinate TEXTURE:
-        Vector2D mTexturePos = MathUtils.sceneToTextureCoords(fSceneX, fSceneY);
+        // Coordinate di scena (temporaneo: la conversione via Viewport arriva con la risoluzione virtuale):
+        Vector2D mTexturePos = new Vector2D(fSceneX, fSceneY);
 
         // Calcoliamo il DELTA prima di aggiornare la posizione:
         Vector2D mDeltaMovement = mTexturePos.sub( this.mMousePosition );

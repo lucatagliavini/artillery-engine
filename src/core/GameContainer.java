@@ -4,7 +4,6 @@ import inputs.InputManager;
 import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import math.MathUtils;
 import states.GameStateManager;
 import states.PlayState;
 
@@ -55,8 +54,6 @@ public class GameContainer extends Application {
         this.mGameStateManager = new GameStateManager(this);
         this.mGameStateManager.addGameState(new PlayState("PLAY_STATE"));
         this.mGameStateManager.onChangeState("PLAY_STATE");
-        // Devo inizializzare anche la libreria matematica:
-        MathUtils.initMath(this);
     }
 
 

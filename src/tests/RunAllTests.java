@@ -1,0 +1,11 @@
+package tests;
+
+/** Esegue tutti i test manuali del progetto (headless). */
+public class RunAllTests {
+
+    public static void main(String[] args) {
+        MathUtilsTest.runAllTests();
+        ecs.EcsTest.runAllTests();
+        System.out.println("=== TUTTI I TEST PASSATI ===");
+    }
+}

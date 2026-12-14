@@ -1,0 +1,422 @@
+# Motore di artiglieria a turni su terreno distruttibile — Design v1.0-alpha
+
+**Data:** 2026-12-14 · **Stato:** da approvare · **Progetto:** `DukeEngine` (nome cartella storico)
+
+## 1. Intento
+
+Un motore 2D Java/JavaFX per un gioco di artiglieria a turni su terreno distruttibile, nel
+genere "Worms-like": due squadre di personaggi su una mappa generata proceduralmente, che a
+turno si muovono, mirano e sparano; le esplosioni scavano il terreno. Il cuore del progetto è
+una **fisica veloce e precisa contro un terreno a maschera di pixel**.
+
+La **v1.0-alpha** serve a dimostrare che il motore funziona: niente sprite, solo geometria
+placeholder (cerchi, rettangoli, linee) per personaggi, proiettili, detriti ed esplosioni.
+Le sprite arrivano dopo (atlas fornite dall'utente, licenza da verificare a suo carico).
+
+Il lavoro è diviso in **milestone** (sez. 9), ognuna testabile da sola, con log leggibili sia
+dall'utente sia da Claude per il debug.
+
+## 2. Obiettivi, non-obiettivi, anti-obiettivi
+
+**Obiettivi v1.0-alpha**
+- Terreno Perlin diverso a ogni partita (seed configurabile), distruttibile al pixel.
+- Fisica a cerchi contro la maschera: rimbalzi, attrito, sotto-passi anti-tunneling, sonno.
+- Personaggi che camminano su pendenze, saltano, si abbassano, mirano col mouse.
+- 3 armi: granata (balistica a impatto), fucile (diretto), incursione aerea (dall'alto).
+- Macchina a stati della partita completa, timer 30 s, camera smooth con zoom.
+- HUD layout "A", vento visualizzato a particelle.
+- Tutto configurabile da file `.properties`; log su file.
+
+**Non-obiettivi v1.0-alpha** (dopo, ma l'architettura deve lasciare posto)
+- Sprite/animazioni da atlas, volti nell'HUD (in alpha: quadrati colorati).
+- AI avversaria (in alpha: hotseat, entrambe le squadre umane).
+- Inventario con raccolta armi/bonus (in alpha: lista fissa per squadra).
+- Acqua che sale (sudden death), suoni, menu principale, rete.
+
+**Anti-obiettivi** (sarebbe un fallimento anche se "funziona")
+- Proiettili che attraversano muri sottili, personaggi che tremano a terra, turni che non
+  finiscono mai.
+- Valori di gioco cablati nel codice invece che nei file di configurazione.
+- Librerie esterne oltre JavaFX (vincolo di progetto).
+- Nomi, armi o grafica copiati da giochi esistenti: tutto originale.
+
+## 3. Vincoli
+
+- Java 25, OpenJFX 25.0.2, nessuna libreria esterna (solo JDK + JavaFX). No JUnit: test
+  manuali eseguibili da `main()` (stile `ecs/EcsTest.java`).
+- Architettura a **composizione via ECS** esistente (`src/ecs/`): stato nei componenti,
+  logica nei sistemi.
+- Commenti/documentazione in italiano; standard in `docs/specs/CODING_STANDARDS.md`.
+- Asse Y verso il **basso** (come lo schermo); unità = pixel di mondo, tempo in secondi.
+- `Settings.java` resta l'unico punto d'accesso alla configurazione (legge i file).
+- Repo git locale, branch `main`, commit per task.
+- **Il codice di fisica/collisioni esistente (`src/math/**`) va mantenuto tutto**, anche se
+  non usato dal nuovo gioco (richiesta esplicita: non si vuole riscriverlo in futuro).
+
+## 4. Revisione del codice esistente (decisa)
+
+Ricognizione fatta il 2026-12-14. Compilazione a tappeto pulita.
+
+**Da tenere e riusare:** `core/GameLoop` (fixed timestep 120 UPS), `GameContainer`,
+`GameWindow`, `states/*` (GameStateManager per stati applicativi), `ecs/**` (World,
+ComponentStore, Stage, View, EcsTest), `graphics/renderer2d/*` (Renderer2D, Camera2D),
+`graphics/Texture`, `inputs/*` (da estendere), `resources/TextureLoader`, `math/**` intero.
+
+**Da tenere ma non usati dal gioco:** `math/physics/**` (RigidBody, PhysicsWorld,
+ImpulseSolver, forze), `math/collision/**` (broadphase, narrowphase), `ecs/components/PhysicsBodyComponent`,
+`ecs/systems/PhysicsSystem`. Restano compilabili e coperti da `EcsTest`. Le query
+`RaycastUtils`/`OverlapUtils` e `SpatialGridBroadphase` potranno servire (es. fucile vs
+personaggi, broadphase tra cerchi).
+
+**Codice morto da rimuovere (M0):**
+- `graphics/Pixel.java`, `graphics/ScreenPoint.java`, `inputs/ActionState.java` — eredità del
+  raycaster, non referenziati.
+- `GameCanvas`: pixel buffer (`WritableImage`, `PixelWriter`, `Texture` del canvas,
+  `clearCanvas()`, `onRender()` vuoto). Resta solo il canvas + `GraphicsContext`.
+- `Settings.CANVAS_WIDTH/HEIGHT` (il rendering avviene a dimensione finestra).
+- `MathUtils`: costanti `BSP_*`, `isWallFacingCamera`, riferimenti statici a
+  `GameContainer/GameWindow/GameCanvas/Texture` e `initMath(GameContainer)`.
+- `Main.java`: istanza `new GameContainer()` inutilizzata.
+- `resources/textures/**` (atlas Wolfenstein — asset di terzi —, floor, crate),
+  `resources/maps/tiled-map-test.txt` (mappa del raycaster).
+- `PlayState` attuale (demo ECS) → sostituito dal nuovo stato di gioco.
+
+**Difetti da correggere (M0):**
+1. **Tabelle sin/cos a zero senza `initMath()`**: `Vector2D.rotate`, `Circle`, `Polygon`
+   restituiscono 0 nei test headless. Fix: costruire le tabelle in un inizializzatore
+   statico di `MathUtils`.
+2. **Dipendenza `math` → JavaFX**: `math.Vector2D` → `MathUtils` → `core.*`. Rimuovendo i
+   riferimenti statici a core il package `math` torna puro Java (test headless senza JavaFX).
+3. **Coordinate mouse sbagliate**: `MouseInput` converte in coordinate "texture" 800×600, ma
+   il canvas disegna a dimensione finestra. La conversione schermo→mondo va fatta tramite la
+   `Camera2D` (inversa di zoom/posizione), sulle coordinate del canvas.
+4. **Ridimensionamento finestra**: il canvas viene ridotto per mantenere l'aspect ratio ma non
+   centrato/scalato; in alpha la finestra è a **dimensione fissa** (non ridimensionabile),
+   coerente con le coordinate HUD.
+
+## 5. Architettura
+
+### 5.1 Package (nuovi in **grassetto**)
+
+```
+src/
+├── Main.java
+├── core/            GameLoop, GameContainer, GameWindow, GameCanvas, Settings
+│   ├── **config/**  ConfigLoader (Properties + default), GameConfig, MapConfig, TeamConfig, WeaponConfig (records)
+│   └── **log/**     Log (logger custom), LogCategory
+├── ecs/             World, ComponentStore, ... (invariato)
+│   ├── components/  + nuovi componenti (5.3)
+│   └── systems/     + nuovi sistemi (5.4)
+├── graphics/renderer2d/  Renderer2D (+ aggiornamento parziale texture), Camera2D
+├── inputs/          InputManager, KeyInput, MouseInput (+ rotella, posizione mondo), **ActionMap**
+├── math/            invariato (+ **math/noise/PerlinNoise**)
+├── **terrain/**     TerrainMask, TerrainGenerator, TerrainRenderer, TerrainQuery (raycast su maschera)
+├── **game/**        logica specifica del gioco
+│   ├── match/       MatchStateMachine, stati della partita, TurnTimer
+│   ├── weapons/     WeaponType (sealed), Grenade, Rifle, AirStrike
+│   ├── team/        Team, spawn
+│   └── hud/         HudRenderer, WindParticles
+├── states/          GameState, GameStateManager, **MatchState** (sostituisce PlayState)
+└── resources/       TextureLoader
+```
+
+### 5.2 Terreno
+
+- **`TerrainMask`**: griglia `width × height` di celle solido/vuoto (es. `byte[]` o
+  `long[]` a bit; scelta del builder), più un **tipo** per cella per i bordi indistruttibili.
+- **Generazione (`TerrainGenerator`)**: profilo di superficie da Perlin 1D (ottave
+  configurabili) + eventuali cavità con Perlin 2D sopra soglia; seed da config (vuoto =
+  casuale, sempre loggato per riprodurre la mappa). Livello dell'acqua da config.
+- **Dimensioni**: default `3 × larghezza finestra` per `1.5 × altezza finestra` → 3840×1080.
+- **Bordi**: sinistra, destra e alto chiusi da muri indistruttibili; il cielo sotto il bordo
+  alto resta ampio per salti e incursione aerea (gli aerei volano sopra/al limite del bordo
+  alto e non collidono col terreno).
+- **Distruzione**: `carveCircle(cx, cy, r)` svuota le celle distruttibili nel cerchio e
+  marca la regione **sporca**.
+- **Rendering (`TerrainRenderer`)**: texture ARGB del terreno (colore placeholder +
+  eventuale bordo/strato superficiale), caricata una volta; dopo ogni cratere si aggiorna
+  **solo il rettangolo sporco** (non l'intera immagine). Richiede in `Renderer2D` un'API di
+  aggiornamento parziale della texture cache (oggi esiste solo `invalidateTexture` totale).
+
+### 5.3 Componenti (nuovi)
+
+Tutti dati puri (record o classi mutabili, a scelta del builder secondo le esigenze di
+aggiornamento per-frame):
+
+| Componente | Dati principali |
+|---|---|
+| `TransformComponent` (esistente) | posizione, rotazione, scala |
+| `VelocityComponent` | velocità |
+| `CircleColliderComponent` | raggio |
+| `GravityComponent` | scala gravità (1 = normale) |
+| `WindAffectedComponent` | fattore di influenza del vento |
+| `BounceComponent` | bounciness, attrito, rimbalzi max (−1 = infiniti) |
+| `SleepComponent` | flag addormentato, contatore step sotto soglia |
+| `LifetimeComponent` | durata residua (detriti, effetti) |
+| `CharacterComponent` | nome, squadra, stato (a terra/in volo/abbassato/morto), direzione, angolo mirino |
+| `HealthComponent` | HP correnti/massimi |
+| `TeamComponent` | indice squadra |
+| `ProjectileComponent` | arma di origine, esplode all'impatto, proprietario |
+| `ExplosiveComponent` | raggio cratere, danno massimo, spinta |
+| `DebrisComponent` | marcatore detrito |
+| `ShapeRenderComponent` (esistente) | forma + colore placeholder |
+| `CameraTargetComponent` | marca l'entity che la camera deve seguire |
+
+### 5.4 Sistemi (nuovi) e stage
+
+| Stage | Sistema | Compito |
+|---|---|---|
+| PRE_UPDATE | `InputSystem` | traduce input → azioni del personaggio attivo (via `ActionMap`; punto di aggancio futuro per l'AI: un "controller" per squadra) |
+| UPDATE | `CharacterControllerSystem` | camminata, salto, abbassarsi, mira, oscillazione mirino |
+| UPDATE | `WeaponSystem` | carica, sparo, creazione proiettili / hitscan / incursione |
+| PHYSICS | `MotionSystem` + `TerrainCollisionSystem` | integrazione (gravità, vento), sotto-passi, collisione ray-fan, rimbalzi, sonno |
+| PHYSICS | `WaterSystem` | morte per acqua / rimozione proiettili |
+| POST_UPDATE | `ExplosionSystem` | cratere, danno con decadimento, spinta, detriti |
+| POST_UPDATE | `LifetimeSystem`, `DeathSystem` | rimozione detriti, gestione morti |
+| POST_UPDATE | `CameraSystem` | inseguimento/zoom smooth secondo lo stato della partita |
+| RENDER | `TerrainRenderSystem`, `RenderSystem`, `ParticleRenderSystem` | terreno, entity, particelle vento |
+| (fuori camera) | `HudRenderer` | HUD in coordinate schermo |
+
+Il **terreno**, il **vento corrente** e lo **stato della partita** sono risorse uniche
+condivise (non entity): il builder decide se aggiungere al `World` un registro di risorse o
+passarle ai sistemi via costruttore.
+
+### 5.5 Fisica contro la maschera (metodo dell'utente, deciso)
+
+Per ogni corpo dinamico (cerchio) e ogni step fisso (120 UPS):
+1. Integra velocità: gravità (`gravity × scala`) + vento (solo se `WindAffected`).
+2. **Sotto-passi**: numero di sotto-passi tale che lo spostamento per sotto-passo ≤ raggio
+   del cerchio (anti-tunneling).
+3. In ogni sotto-passo: lancia **N raggi a ventaglio** dal centro sulla **semicirconferenza
+   rivolta verso la velocità**, lunghi il raggio (+ spostamento del sotto-passo). I raggi che
+   intersecano celle solide vengono mediati → **normale di contatto** (opposta alla media
+   delle direzioni colpite).
+4. Risposta: componente normale riflessa × `bounciness`, componente tangenziale ridotta
+   dall'`attrito`; il corpo viene riportato fuori dal solido lungo la normale.
+5. Conteggio rimbalzi: al raggiungimento di `maxBounces` il detrito viene rimosso; un
+   proiettile "a impatto" esplode al primo contatto (terreno o personaggio).
+6. **Sonno**: se velocità < soglia per K step consecutivi a contatto → addormentato
+   (velocità 0, non più simulato) finché un'esplosione vicina o il terreno sottostante
+   rimosso non lo risveglia.
+
+**`isSettled()`**: vero quando ogni corpo dinamico è addormentato o rimosso. Usato dalla
+macchina a stati (caduta iniziale, assestamento a fine turno). **Timeout di sicurezza**
+configurabile (default 8 s): oltre, il turno passa comunque e viene loggato un WARN.
+
+N raggi, soglie di sonno, K, attrito: configurabili.
+
+**Collisioni tra corpi (deciso dall'utente): nessuna.** Personaggi, detriti e corpi
+dinamici collidono **solo con il terreno**; si attraversano tra loro (niente solver
+cerchio-cerchio). Unica interazione corpo-corpo: **overlap proiettile ↔ personaggio**
+(granata che esplode a contatto, hitscan del fucile), più l'effetto ad area delle
+esplosioni. Per l'overlap si può usare `SpatialGridBroadphase`/`OverlapUtils` esistenti o
+un test diretto (pochi corpi: scelta del builder).
+
+**Ordine di disegno (deciso dall'utente)**: terreno → personaggi fermi → personaggio in
+movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità visiva massima)**
+→ effetti/particelle vento → HUD. Serve un campo/ordine di layer nel rendering
+(es. `layer` in `ShapeRenderComponent` o ordinamento nel `RenderSystem`).
+
+### 5.6 Personaggi
+
+- Corpo: cerchio (placeholder: cerchio colorato del colore squadra + linea del mirino).
+- **Camminata** (←/→ o A/D): avanza lungo la superficie; sale gradini fino a
+  `maxStepHeight` px; si ferma davanti a pendenze/muri più alti; cade se perde il terreno.
+  Non usa il rimbalzo: logica a parte sulla stessa maschera.
+- **Direzione** *(scelta di Claude)*: il personaggio guarda verso l'**ultima direzione di
+  camminata**; il mirino è indipendente (si può camminare a destra e mirare a sinistra).
+- **Salto** (↑ o W): impulso fisso in avanti nella direzione in cui guarda il personaggio;
+  in volo è un cerchio balistico (senza rimbalzo, o rimbalzo molto basso); all'atterraggio
+  torna a camminare.
+- **Abbassarsi** (↓ o S): fermo sul posto, riduce l'oscillazione del mirino (non cammina).
+- **Mirino**: segue sempre il cursore del mouse (angolo personaggio→cursore, in coordinate
+  mondo). Per le armi imbracciate (granata, fucile) l'angolo **oscilla lentamente** in
+  piedi; da abbassati l'ampiezza è ridotta (valori da config).
+- **Sbalzato** da un'esplosione: diventa corpo balistico finché si assesta, poi torna a
+  camminare. Danno da caduta: **non in alpha**.
+- **Morte**: HP ≤ 0 o contatto con l'acqua → morto (placeholder: lapide/croce o cerchio
+  grigio); resta nell'HUD sbiadito; salta i turni.
+
+### 5.7 Armi (v1.0-alpha)
+
+Controlli comuni: **rotella** = cambia arma (solo prima di sparare);
+**Spazio o click sinistro** tenuto = carica, rilascio = spara (a carica piena spara da solo).
+
+| Arma | Tipo | Comportamento | Default |
+|---|---|---|---|
+| Granata | balistica, con carica | velocità iniziale ∝ carica; vento; esplode al primo impatto | danno 45, raggio 40 px, munizioni ∞ |
+| Fucile | diretto, senza carica | hitscan lungo il mirino (con oscillazione) fino a terreno o personaggio; **danno diretto** solo al personaggio colpito (non passa da `ExplosionSystem`), buco piccolo nel terreno se colpisce il terreno | danno 25, buco 8 px, spinta piccola, 2 colpi per turno, munizioni ∞ |
+| Incursione aerea | dall'alto | selezionandola la **camera si allontana con zoom fino a mostrare l'intera mappa** (deciso dall'utente); click sinistro sceglie il punto (coordinate mondo), la camera torna sul punto; un aereo attraversa lo schermo e sgancia 5 bombe in fila centrate sul punto | ogni bomba danno 30, raggio 30 px; 1 per squadra per partita |
+
+- **Secondo colpo del fucile** *(scelta di Claude)*: dopo il primo colpo, finestra di 5 s
+  (config) per il secondo, personaggio fermo (solo mira); scaduta → il turno procede.
+
+- **Danno da esplosione**: lineare da `danno` al centro a 0 al bordo del raggio, applicato a
+  **tutti** (fuoco amico sempre attivo). **Spinta** radiale proporzionale.
+- **Detriti**: a ogni cratere si generano N detriti (cerchietti) con velocità casuale verso
+  l'esterno; rimbalzano fino a `maxBounces` poi spariscono; contano per `isSettled()`.
+- Il **turno termina dopo lo sparo** (dopo il secondo colpo per il fucile); il timer si
+  ferma al primo sparo.
+
+### 5.8 Macchina a stati della partita
+
+Sealed interface `MatchPhase` (o equivalente), gestita da `MatchStateMachine` dentro lo stato
+applicativo `MatchState`:
+
+```
+Generazione → CadutaSquadre → InquadraSquadra → Panoramica → InizioTurno
+     ↑                                                           ↓
+     │            ┌──────────── (timer scaduto) ──────────────┐  Turno (muovi/mira/scegli/carica)
+     │            ↓                                            │      ↓ sparo
+  FinePartita ← FineTurno ← Assestamento ← Esplosione ← VoloProiettile
+```
+
+- **CadutaSquadre**: 4 personaggi per squadra lasciati cadere dall'alto; spawn
+  `RANDOM` (default; distanza minima tra personaggi, sopra terreno valido, mai sopra
+  l'acqua) o `GROUPED` (squadra 1 a sinistra, squadra 2 a destra). Finisce con
+  `isSettled()`.
+- **InquadraSquadra**: zoom smooth sulla squadra che inizia.
+- **Panoramica**: la camera scorre la mappa per intero, poi torna con zoom sul primo
+  personaggio.
+- **Turno**: timer 30 s (config). Alla scadenza senza sparo → FineTurno.
+- **VoloProiettile**: la camera segue il proiettile (per il fucile: transizione immediata).
+- **Esplosione + Assestamento**: la camera resta sul punto d'impatto (allargando lo zoom
+  se corpi sbalzati escono dall'inquadratura) fino a `isSettled()` o timeout.
+- **FineTurno**: applica morti, controlla vittoria, passa alla squadra successiva e al suo
+  prossimo personaggio vivo (rotazione tra i personaggi della squadra). Nuovo vento casuale
+  in ±`windMax`.
+- **Personaggio attivo che muore nel proprio turno** *(scelta di Claude)*: il turno termina
+  subito → Assestamento → FineTurno.
+- **FinePartita**: una squadra senza personaggi vivi perde; schermata placeholder con il
+  vincitore e "premi un tasto per una nuova partita" (nuova mappa).
+- **Eliminazione simultanea** (deciso dall'utente): se entrambe le squadre restano senza
+  personaggi nello stesso turno, vince la squadra con il **totale di danni inflitti più
+  alto nella partita**. *Scelte di Claude*: contano solo i danni inflitti alla squadra
+  avversaria (il fuoco amico non conta, la morte in acqua non conta come danno); a parità
+  esatta → pareggio. Serve quindi una statistica danni per squadra, aggiornata a ogni
+  colpo e loggata a fine partita.
+
+**Camera**: movimenti e zoom sempre interpolati (smooth); limiti ai bordi della mappa.
+In alpha il giocatore **non** sposta liberamente la camera (scelta lasciata aperta per
+dopo).
+
+### 5.9 HUD (layout "A", approvato)
+
+- Colonne ai lati in alto: squadra 1 a sinistra, squadra 2 a destra. Per ogni personaggio:
+  "volto" (in alpha quadrato del colore squadra) + barra HP proporzionale ai massimi.
+  Personaggio attivo con bordo evidenziato; morti sbiaditi.
+- Timer in alto al centro.
+- In basso al centro: arma selezionata (nome + munizioni) e barra di carica.
+- Opzione `hud.chargeBar = BOTTOM | OVERHEAD` (default `BOTTOM`): con `OVERHEAD` la barra di
+  carica compare sopra la testa del personaggio.
+- **Vento**: nessun indicatore numerico; particelle leggere sullo schermo con direzione e
+  velocità dal vento (vento 0 → poche particelle quasi ferme). Solo grafica, nessuna fisica.
+
+### 5.10 Configurazione
+
+File in `resources/config/`, letti con `java.util.Properties`; chiave mancante → default
+nel codice + log WARN; valore invalido → default + log ERROR. `Settings.java` espone i valori
+caricati.
+
+- `game.properties`: finestra, UPS, durata turno, timeout assestamento, gravità, fisica
+  (N raggi, soglie sonno), carica massima, oscillazione mirino, modalità spawn, distanza
+  minima spawn, `hud.chargeBar`, livelli di log, debug overlay.
+- `map.properties`: dimensioni mappa, seed, parametri Perlin (scala, ottave, persistenza,
+  soglia cavità), livello acqua, `windMax`.
+- `team1.properties`, `team2.properties`: nome, colore, percorso atlas (non usato in alpha),
+  personaggi (`name 1.1`…`name 1.4` / `name 2.1`…`name 2.4`) con HP massimi (default 100),
+  velocità camminata, forza salto.
+- `weapons.properties`: parametri delle 3 armi (sez. 5.7).
+
+## 6. Log e debug
+
+- **Logger custom** (`core.log.Log`, nessuna libreria): livelli `TRACE/DEBUG/INFO/WARN/ERROR`,
+  **categorie** (`CORE, CONFIG, TERRAIN, PHYSICS, CHAR, WEAPON, MATCH, CAMERA, INPUT, HUD`)
+  con livello per categoria da config.
+- Output: console + file `logs/engine.log` (cartella ignorata da git), sovrascritto a ogni
+  avvio (+ copia `engine.prev.log` del precedente). Formato a riga singola, facilmente
+  filtrabile:
+  `2026-12-14T10:15:02.113 [INFO ] [MATCH  ] t=12.350s Turno 3 → squadra 2, personaggio "name 2.3"`
+  con `t=` tempo di gioco (step × dt) per correlare gli eventi.
+- **Cosa loggare (INFO)**: avvio e config caricata (valori effettivi), seed mappa,
+  transizioni di stato della partita, inizio/fine turno, arma e carica allo sparo,
+  esplosioni (posizione, raggio, colpiti e danni), morti, vento del turno, `isSettled` +
+  durata assestamento, timeout. **DEBUG/TRACE**: contatti e rimbalzi, sonno/risveglio,
+  sotto-passi, input.
+- **Overlay di debug** (tasto F3, in coordinate schermo): FPS/UPS, numero entity e corpi
+  svegli, stato della partita, posizione mouse in mondo, opzionale disegno di raggi di
+  collisione e normali.
+- **Tasti di debug** (solo con flag `debug=true` in config): click destro = cratere nel
+  punto, F5 = rigenera mappa, F6 = spawn sfere di test.
+
+## 7. Test
+
+Test manuali da `main()`, headless dove possibile (nessuna finestra), in un package
+`test/` o accanto al codice come `EcsTest` (scelta del builder), più verifiche visive con
+la finestra e lettura del log. Ogni milestone definisce i suoi criteri di accettazione
+(sez. 9). `EcsTest` deve restare verde.
+
+## 8. Lasciato al builder
+
+Rappresentazione interna della maschera; record vs classi mutabili per i componenti;
+registro risorse nel `World` o passaggio via costruttore; numero esatto di raggi e soglie
+di default; aspetto preciso dei placeholder; formattazione della schermata di fine partita;
+posizione dei test.
+
+## 9. Milestone v1.0-alpha
+
+Ogni milestone finisce con: compilazione pulita di `src/`, test della milestone verdi,
+verifica visiva, log rivisto, commit + tag `m<N>`.
+
+**M0 — Fondamenta pulite**
+Rimozione del codice morto e fix dei difetti (sez. 4); `Log` + config loader con i 5 file
+`.properties` ai default; finestra fissa; `MatchState` vuoto al posto di `PlayState`;
+overlay F3.
+*Accettazione*: avvio senza errori; `logs/engine.log` contiene la config effettiva; `EcsTest`
+verde; test headless di `MathUtils` (sin/cos senza init) e di `ConfigLoader` (default,
+chiave mancante, valore invalido).
+
+**M1 — Terreno**
+`PerlinNoise`, `TerrainGenerator`, `TerrainMask`, `TerrainRenderer` con aggiornamento
+parziale; acqua; bordi; `Camera2D` con pan/zoom smooth e conversione schermo↔mondo; in
+debug: click destro scava, F5 rigenera.
+*Accettazione*: stesso seed → stessa mappa (test headless sul hash della maschera); crateri
+corretti e bordi indistruttibili (test headless); mappa visibile e navigabile in debug.
+
+**M2 — Fisica contro il terreno**
+Componenti fisici, `MotionSystem`, `TerrainCollisionSystem` (ray-fan, sotto-passi,
+rimbalzi, attrito, sonno), detriti a vita limitata, acqua, `isSettled()`; in debug F6
+spawna sfere.
+*Accettazione* (headless): una sfera lasciata cadere si ferma e dorme sul terreno senza
+tremare; una sfera a velocità altissima contro un muro di 2 px non lo attraversa; un detrito
+con `maxBounces=3` sparisce dopo 3 rimbalzi; `isSettled()` diventa vero. Visivo: pioggia di
+sfere stabile.
+
+**M3 — Personaggi e squadre**
+Config squadre, spawn RANDOM/GROUPED con caduta, `CharacterControllerSystem` (camminata con
+gradini, salto, abbassarsi, mira col mouse con oscillazione), `ActionMap` tastiera+mouse
+(incl. rotella), passaggio manuale tra personaggi in debug.
+*Accettazione*: un personaggio sale una pendenza dolce e si ferma davanti a un muro alto
+(headless su mappa costruita a mano); salta sopra il muro; spawn rispetta distanza minima e
+non finisce in acqua (test headless su 100 seed).
+
+**M4 — Armi ed esplosioni**
+`WeaponSystem` (carica, rotella), granata, fucile (hitscan su maschera + personaggi),
+incursione aerea; `ExplosionSystem` (cratere, danno lineare, spinta, detriti, risveglio corpi);
+`HealthComponent`, morte per HP/acqua.
+*Accettazione*: test headless dei danni (centro/bordo/fuori raggio), hitscan che si ferma sul
+primo ostacolo; visivo: le 3 armi funzionano, personaggi sbalzati, crateri, detriti.
+
+**M5 — Partita e camera**
+`MatchStateMachine` con tutti gli stati, timer 30 s, rotazione squadre/personaggi, vento per
+turno, camera che segue proiettile/esplosione con zoom, timeout di assestamento, fine
+partita e nuova partita.
+*Accettazione*: partita completa giocabile in hotseat fino alla vittoria; il log mostra ogni
+transizione; turno con timer scaduto passa correttamente; test headless della macchina a
+stati con eventi simulati.
+
+**M6 — HUD, vento, rifinitura → tag `v1.0-alpha`**
+HUD layout A (+ opzione OVERHEAD), particelle del vento, schermata di fine partita,
+aggiornamento `CLAUDE.md` e `docs/user/README.md` (controlli definitivi).
+*Accettazione*: partita completa con HUD corretto; cambio di `hud.chargeBar` e `windMax` da
+config senza ricompilare.

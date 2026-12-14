@@ -24,6 +24,7 @@ public class ConfigTest {
         testMapDefaults();
         testMapValues();
         testMapInvalid();
+        testWaterDefaults();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST CONFIG PASSATI");
     }
@@ -125,5 +126,11 @@ public class ConfigTest {
         Path mDir = Files.createTempDirectory("cfgtest");
         Files.writeString(mDir.resolve("map.properties"), mContent);
         return mDir;
+    }
+
+    private static void testWaterDefaults() throws Exception {
+        Settings.load(Files.createTempDirectory("cfgtest"), null);
+        LogTest.assertEquals(140.0, Settings.water().level(), "livello acqua default");
+        LogTest.assertEquals(2000, Settings.water().particlesMax(), "particelle massime default");
     }
 }

@@ -14,6 +14,7 @@ public class RunAllTests {
         TerrainRendererTest.runAllTests();
         CameraControllerTest.runAllTests();
         DebugScriptTest.runAllTests();
+        WaterSurfaceTest.runAllTests();
         GameActionTest.runAllTests();
         MouseInputTest.runAllTests();
         Renderer2DTest.runAllTests();

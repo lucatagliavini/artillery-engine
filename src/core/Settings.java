@@ -4,6 +4,7 @@ import core.config.ConfigLoader;
 import core.config.CameraSettings;
 import core.config.GameSettings;
 import core.config.MapSettings;
+import core.config.WaterSettings;
 import core.log.Log;
 import core.log.LogCategory;
 import core.log.LogLevel;
@@ -26,6 +27,7 @@ public final class Settings {
     private static GameSettings mCurrent = null;
     private static MapSettings mMap = null;
     private static CameraSettings mCamera = null;
+    private static WaterSettings mWater = null;
 
 
     private Settings() {
@@ -66,6 +68,7 @@ public final class Settings {
         CameraSettings mCameraSettings = CameraSettings.from(mConfig);
         ConfigLoader mMapConfig = ConfigLoader.load(mConfigDir.resolve(MAP_CONFIG_FILE));
         MapSettings mMapSettings = MapSettings.from(mMapConfig);
+        WaterSettings mWaterSettings = WaterSettings.from(mMapConfig);
 
         Log.configure(mSettings.logLevel(), mSettings.logLevelOverrides(), mSettings.logToFile() ? mLogDir : null);
         mConfig.effectiveValues().forEach((mKey, mValue) ->
@@ -75,6 +78,7 @@ public final class Settings {
 
         mMap = mMapSettings;
         mCamera = mCameraSettings;
+        mWater = mWaterSettings;
 
         mCurrent = mSettings;
         return mSettings;
@@ -100,10 +104,17 @@ public final class Settings {
         return mCamera;
     }
 
+    /** Impostazioni dell'acqua e delle particelle (map.properties). */
+    public static synchronized WaterSettings water() {
+        get();
+        return mWater;
+    }
+
     /** Azzera lo stato (solo per i test). */
     public static synchronized void resetForTests() {
         mCurrent = null;
         mMap = null;
         mCamera = null;
+        mWater = null;
     }
 }

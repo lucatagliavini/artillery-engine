@@ -77,8 +77,7 @@ più un `main` che lo chiama. `tests.RunAllTests` li chiama tutti (incluso `ecs.
 - [ ] **Step 1: Scrivi `tests.MathUtilsTest`** con:
   - `testSinCosWithoutInit`: senza chiamare nulla, `|MathUtils.sin(PI/2) - 1| < 1e-3`,
     `|MathUtils.cos(0) - 1| < 1e-3`, `|MathUtils.sin(PI)| < 1e-3`.
-  - `testVectorRotateWithoutInit`: `new Vector2D(1,0)` ruotato di `PI/2` (metodo di rotazione
-    esistente di `Vector2D`) → `(≈0, ≈1)` con tolleranza 1e-3.
+  - `testVectorRotateWithoutInit`: `new Vector2D(1,0).rotate(MathUtils.HALF_PI)` → `(≈0, ≈1)` con tolleranza 1e-3.
   - `testClampAndMap`: `clamp(5,0,3)==3`, `map(5,0,10,0,100)==50`.
   E `tests.RunAllTests` che chiama `MathUtilsTest.runAllTests()` e `ecs.EcsTest.runAllTests()`.
 - [ ] **Step 2: Verifica che fallisca**

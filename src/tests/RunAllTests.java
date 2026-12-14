@@ -12,6 +12,7 @@ public class RunAllTests {
         TerrainMaskTest.runAllTests();
         TerrainGeneratorTest.runAllTests();
         TerrainRendererTest.runAllTests();
+        CameraControllerTest.runAllTests();
         GameActionTest.runAllTests();
         MouseInputTest.runAllTests();
         Renderer2DTest.runAllTests();

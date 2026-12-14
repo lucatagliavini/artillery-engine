@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.Properties;
 import java.util.TreeMap;
 
@@ -101,6 +102,56 @@ public final class ConfigLoader {
             return this.remember(mKey, Enum.valueOf(mType, mRaw.toUpperCase(Locale.ROOT)));
         } catch (IllegalArgumentException e) {
             return this.invalid(mKey, mRaw, mDefault);
+        }
+    }
+
+    /** Colore "#AARRGGBB" o "#RRGGBB" (alpha FF). Valore effettivo registrato come #AARRGGBB. */
+    public int getColor(String mKey, int iDefaultArgb) {
+        String mRaw = this.raw(mKey, formatColor(iDefaultArgb));
+        int iValue = iDefaultArgb;
+        if (mRaw != null) {
+            Integer iParsed = parseColor(mRaw);
+            if (iParsed == null) {
+                Log.error(LogCategory.CONFIG, "Valore non valido '" + mKey + "'='" + mRaw + "', uso default " + formatColor(iDefaultArgb));
+            } else {
+                iValue = iParsed;
+            }
+        }
+        this.mEffective.put(mKey, formatColor(iValue));
+        return iValue;
+    }
+
+    /** Long opzionale: assente o vuoto = empty senza WARN; non numerico = ERROR + empty. */
+    public OptionalLong getOptionalLong(String mKey) {
+        String mRaw = this.mProperties.getProperty(mKey);
+        if (mRaw == null || mRaw.isBlank()) {
+            this.mEffective.put(mKey, "(vuoto)");
+            return OptionalLong.empty();
+        }
+        try {
+            long nValue = Long.parseLong(mRaw.trim());
+            this.mEffective.put(mKey, Long.toString(nValue));
+            return OptionalLong.of(nValue);
+        } catch (NumberFormatException e) {
+            Log.error(LogCategory.CONFIG, "Valore non valido '" + mKey + "'='" + mRaw.trim() + "', uso default (vuoto)");
+            this.mEffective.put(mKey, "(vuoto)");
+            return OptionalLong.empty();
+        }
+    }
+
+    static String formatColor(int iArgb) {
+        return String.format(Locale.ROOT, "#%08X", iArgb);
+    }
+
+    private static Integer parseColor(String mRaw) {
+        if (!mRaw.startsWith("#")) return null;
+        String mHex = mRaw.substring(1);
+        if (mHex.length() != 6 && mHex.length() != 8) return null;
+        try {
+            long nValue = Long.parseLong(mHex, 16);
+            return (int) (mHex.length() == 6 ? (0xFF000000L | nValue) : nValue);
+        } catch (NumberFormatException e) {
+            return null;
         }
     }
 

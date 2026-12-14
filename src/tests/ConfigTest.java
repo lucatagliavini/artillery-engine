@@ -21,6 +21,9 @@ public class ConfigTest {
         testInvalidValues();
         testEffectiveValues();
         testGetBeforeLoad();
+        testMapDefaults();
+        testMapValues();
+        testMapInvalid();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST CONFIG PASSATI");
     }
@@ -89,6 +92,38 @@ public class ConfigTest {
     private static Path writeConfig(String mContent) throws Exception {
         Path mDir = Files.createTempDirectory("cfgtest");
         Files.writeString(mDir.resolve("game.properties"), mContent);
+        return mDir;
+    }
+
+    private static void testMapDefaults() throws Exception {
+        Path mDir = Files.createTempDirectory("cfgtest");
+        Settings.load(mDir, null);
+        LogTest.assertEquals(3.0, Settings.map().widthScreens(), "widthScreens default");
+        LogTest.assertTrue(Settings.map().seed().isEmpty(), "seed default vuoto");
+        LogTest.assertEquals(3840, Settings.map().mapWidth(1280), "larghezza mappa");
+        LogTest.assertEquals(1080, Settings.map().mapHeight(720), "altezza mappa");
+        LogTest.assertEquals(2.0, Settings.camera().zoomMax(), "zoomMax default");
+    }
+
+    private static void testMapValues() throws Exception {
+        Path mDir = writeMapConfig("map.seed=12345\nterrain.colorGrass=#80112233\nterrain.colorDirt=#445566\n");
+        Settings.load(mDir, null);
+        LogTest.assertEquals(12345L, Settings.map().seed().getAsLong(), "seed letto");
+        LogTest.assertEquals(0x80112233, Settings.map().colorGrass(), "colore con alpha");
+        LogTest.assertEquals(0xFF445566, Settings.map().colorDirt(), "colore senza alpha");
+    }
+
+    private static void testMapInvalid() throws Exception {
+        Path mDir = writeMapConfig("map.seed=abc\nterrain.colorGrass=verde\nterrain.octaves=0\n");
+        Settings.load(mDir, null);
+        LogTest.assertTrue(Settings.map().seed().isEmpty(), "seed non valido -> vuoto");
+        LogTest.assertEquals(0xFF5FAE4A, Settings.map().colorGrass(), "colore non valido -> default");
+        LogTest.assertEquals(5, Settings.map().octaves(), "ottave non valide -> default");
+    }
+
+    private static Path writeMapConfig(String mContent) throws Exception {
+        Path mDir = Files.createTempDirectory("cfgtest");
+        Files.writeString(mDir.resolve("map.properties"), mContent);
         return mDir;
     }
 }

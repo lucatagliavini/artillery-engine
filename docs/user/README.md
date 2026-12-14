@@ -86,7 +86,7 @@ File `resources/config/map.properties` (mappa e terreno, commentato):
 | `map.widthScreens` / `map.heightScreens` | 3.0 / 1.5 | dimensioni in schermate virtuali (3840 × 1080) |
 | `map.seed` | vuoto | seed della mappa; vuoto = casuale (sempre nel log per riprodurla) |
 | `map.borderThickness` | 8 | spessore dei muri indistruttibili |
-| `terrain.groundBase` / `terrain.groundAmplitude` | 0.55 / 0.40 | quota media e altezza delle colline |
+| `terrain.groundBase` / `terrain.groundAmplitude` | 0.60 / 0.25 | quota media e altezza delle colline |
 | `terrain.surfaceScale`, `terrain.octaves`, `terrain.persistence` | 0.0025, 5, 0.5 | forma e dettaglio delle colline |
 | `terrain.edgeFalloff` | 0.08 | quanto la costa scende verso i muri |
 | `terrain.caveScale` / `terrain.caveThreshold` / `terrain.caveMinDepth` | 0.006 / 0.30 / 40 | cavità (soglia 1 = nessuna) |

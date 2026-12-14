@@ -18,6 +18,7 @@ public class CameraControllerTest {
         testCenteredWhenViewLarger();
         testZoomAtCursorKeepsPoint();
         testPanByScreen();
+        testFrameBottom();
         System.out.println("TUTTI I TEST CAMERACONTROLLER PASSATI");
     }
 
@@ -99,5 +100,15 @@ public class CameraControllerTest {
         double fBefore = mCtrl.targetPosition().getX();
         mCtrl.panByScreen(100, 0);
         MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), fBefore - 50, 1e-9, "pan diviso per lo zoom");
+    }
+
+    /** Inquadratura iniziale: centrata in x, appoggiata al fondo della mappa (dove c'e' l'acqua). */
+    private static void testFrameBottom() {
+        Camera2D mCamera = new Camera2D(0, 0, 1.0);
+        CameraController mCtrl = controller(mCamera, 3840, 1080);
+        mCtrl.frameBottom();
+        mCtrl.update(DT);
+        MathUtilsTest.assertNear(mCamera.getPosition().getX(), 1920, 1e-9, "x al centro della mappa");
+        MathUtilsTest.assertNear(mCamera.getPosition().getY(), 1080 - 360, 1e-9, "bordo inferiore della vista = fondo mappa");
     }
 }

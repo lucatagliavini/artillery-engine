@@ -143,8 +143,7 @@ public class MatchState extends GameState {
         this.mParticles = new ParticleSystem(mWaterSettings.particlesMax(), nNewSeed);
         this.mCameraController.setWorldBounds(nWidth, nHeight);
         this.mCameraController.setTargetZoom(1.0);
-        this.mCameraController.moveTo(nWidth / 2.0, nHeight / 2.0);
-        this.mCameraController.snap();
+        this.mCameraController.frameBottom();
         Log.info(LogCategory.MATCH, "Mappa pronta (seed " + nNewSeed + ")");
     }
 

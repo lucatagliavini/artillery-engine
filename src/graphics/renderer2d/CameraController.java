@@ -61,6 +61,15 @@ public final class CameraController {
     }
 
     /** Porta subito la camera sull'obiettivo (limiti applicati). */
+    /**
+     * Inquadratura iniziale della partita: centrata in x e appoggiata al fondo della mappa,
+     * cosi' l'acqua e' sempre in vista (il clamp porta la camera dentro i limiti). Immediata.
+     */
+    public void frameBottom() {
+        this.moveTo(this.fWorldW / 2.0, this.fWorldH);
+        this.snap();
+    }
+
     public void snap() {
         this.clampTarget();
         this.mCamera.setZoom(this.fTargetZoom);

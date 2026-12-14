@@ -8,6 +8,7 @@ public class RunAllTests {
         LogTest.runAllTests();
         ConfigTest.runAllTests();
         ViewportTest.runAllTests();
+        GameActionTest.runAllTests();
         ecs.EcsTest.runAllTests();
         System.out.println("=== TUTTI I TEST PASSATI ===");
     }

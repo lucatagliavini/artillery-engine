@@ -9,7 +9,7 @@ import javafx.application.Application;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import states.GameStateManager;
-import states.PlayState;
+import states.MatchState;
 
 public class GameContainer extends Application {
 
@@ -68,8 +68,8 @@ public class GameContainer extends Application {
         this.mToggleFullscreen = this.mInputManager.getKeyInput().createKeyBinding("TOGGLE_FULLSCREEN", KeyCode.F11);
         // Inizializziamo lo STATE MANAGER:
         this.mGameStateManager = new GameStateManager(this);
-        this.mGameStateManager.addGameState(new PlayState("PLAY_STATE"));
-        this.mGameStateManager.onChangeState("PLAY_STATE");
+        this.mGameStateManager.addGameState(new MatchState());
+        this.mGameStateManager.onChangeState(MatchState.STATE_NAME);
     }
 
 

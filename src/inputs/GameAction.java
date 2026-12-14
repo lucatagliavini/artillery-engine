@@ -1,57 +1,71 @@
 package inputs;
 
+/**************************************************************************
+ * Azione di gioco legata a uno o piu' input.
+ *
+ * Gli eventi di pressione/rilascio vengono "agganciati" fino al prossimo
+ * onUpdate(): cosi' un tap piu' breve di un tick (pressione e rilascio
+ * arrivati tra due update) viene comunque visto come justPressed e
+ * justReleased. L'auto-repeat del sistema operativo (pressioni ripetute
+ * mentre il tasto e' gia' giu') viene ignorato.
+ */
 public class GameAction {
 
     // Nome Azione (per debug)
     protected String mName;
 
-    // Stati dell'azione:
-    protected boolean isPressedThisFrame;
-    protected boolean wasPressedLastFrame;
+    // Stato fisico corrente e eventi accaduti dall'ultimo update:
+    protected boolean isDown;
+    protected boolean hasPressEvent;
+    protected boolean hasReleaseEvent;
 
 
     /** Costruttore. */
     public GameAction(String mName) {
         this.mName = mName;
-        // Gestiamo il cambio di stato:
-        this.isPressedThisFrame = false;
-        this.wasPressedLastFrame = false;
+        this.isDown = false;
+        this.hasPressEvent = false;
+        this.hasReleaseEvent = false;
     }
 
-    /** Notifica che un input è stato premuto. */
+    /** Notifica che un input e' stato premuto (ignorato se gia' premuto: auto-repeat). */
     public void onPressed() {
-        this.isPressedThisFrame = true;
+        if (this.isDown) return;
+        this.isDown = true;
+        this.hasPressEvent = true;
     }
 
     /** Notifica che un input e' stato rilasciato. */
     public void onReleased() {
-        this.isPressedThisFrame = false;
+        if (!this.isDown) return;
+        this.isDown = false;
+        this.hasReleaseEvent = true;
     }
 
-    /** Metodo di update per aggiornare lo stato. */
+    /** Fine tick: gli eventi agganciati sono stati consumati. */
     public void onUpdate(double timeStep) {
-        // Copio lo stato:
-        this.wasPressedLastFrame = this.isPressedThisFrame;
+        this.hasPressEvent = false;
+        this.hasReleaseEvent = false;
     }
 
-    /** Metodo per verificare il just pressed. */
+    /** Premuto dall'ultimo update (anche se gia' rilasciato). */
     public boolean isJustPressed() {
-        return this.isPressedThisFrame && !this.wasPressedLastFrame;
+        return this.hasPressEvent;
     }
 
-    /** Metodo per verificare il just released. */
+    /** Rilasciato dall'ultimo update. */
     public boolean isJustReleased() {
-        return !this.isPressedThisFrame && this.wasPressedLastFrame;
+        return this.hasReleaseEvent;
     }
 
-    /** Metodo per verificare se e' premuto. */
+    /** Premuto ora, oppure tap avvenuto dall'ultimo update. */
     public boolean isPressed() {
-        return this.isPressedThisFrame;
+        return this.isDown || this.hasPressEvent;
     }
 
-    /** Metodo per verificare se e' rilasciato. */
+    /** Non premuto. */
     public boolean isReleased() {
-        return !this.isPressedThisFrame;
+        return !this.isPressed();
     }
 
     /** Restituisco il nome della action. */

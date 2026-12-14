@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M1a (terreno) completata → in corso M1b (acqua dinamica e particelle)
+- **Stato:** M1 (terreno + acqua dinamica) completata → prossima M2 (fisica contro il terreno)
 
 ## Ambiente
 
@@ -41,10 +41,12 @@ Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()
 src/
 ├── Main.java                 # Settings.load(config, logs/) poi Application.launch(GameContainer)
 ├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), GameContainer (F11), GameWindow, GameCanvas, Settings
-│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings (record)
+│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings (record)
 │   ├── log/                  # Log (console + logs/engine.log), LogLevel, LogCategory
 │   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)
 ├── states/                   # GameState, GameStateManager, MatchState (mappa + camera; debug: crateri, F5, script)
+├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
+├── effects/                  # ParticleSystem (gocce, bolle, anelli; array paralleli a capacità fissa), ParticleRenderer
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), IntRect
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
 ├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), Viewport

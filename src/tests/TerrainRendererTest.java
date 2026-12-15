@@ -41,6 +41,7 @@ public class TerrainRendererTest {
         int iDeep = mTerrain.colorAt(10, 39);
         LogTest.assertTrue(iDeep != mTerrain.edgeColorAt(39) && (iDeep >>> 24) == 0xFF, "terra profonda opaca");
         LogTest.assertEquals(s.colorBedrock(), mTerrain.colorAt(0, 30), "bedrock");
+        LogTest.assertEquals(s.colorDirt(), mTerrain.dustColor(), "polvere senza tile");
         LogTest.assertEquals(mTerrain.colorAt(10, 39), mTerrain.texture().getPixel(10, 39), "texture riempita");
 
         mMask.carveCircle(20, 30, 4);

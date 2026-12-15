@@ -71,6 +71,11 @@ public final class TerrainRenderer {
         return lerpColor(this.plainColor(y), 0xFF000000, 0.5);
     }
 
+    /** Colore della polvere e dei detriti: tono medio del materiale. */
+    public int dustColor() {
+        return this.mTile != null ? TerrainTile.toneColor(this.mTile, 0.5) : this.mSettings.colorDirt();
+    }
+
     private int plainColor(int y) {
         return lerpColor(this.mSettings.colorDirt(), this.mSettings.colorDirtDeep(), (double) y / this.mMask.height());
     }

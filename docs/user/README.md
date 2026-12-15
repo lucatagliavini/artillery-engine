@@ -1,7 +1,7 @@
 # Documentazione Utente
 
 Game engine 2D in Java/JavaFX per un gioco di artiglieria a turni su terreno distruttibile
-(genere "Worms-like"). Stato: milestone **M1** completata (terreno + acqua dinamica) — all'avvio viene generata una
+(genere "Worms-like"). Stato: milestone **M2a** completata (terreno, acqua dinamica, corpi fisici) — all'avvio viene generata una
 mappa procedurale distruttibile circondata da acqua che si increspa, esplorabile con la camera.
 
 ## Requisiti
@@ -25,7 +25,7 @@ mappa procedurale distruttibile circondata da acqua che si increspa, esplorabile
   bande nere dove serve.
 - **F11** alterna lo schermo intero.
 
-## Tasti (M1)
+## Tasti
 
 | Tasto | Azione |
 |-------|--------|
@@ -41,6 +41,7 @@ Solo con `debug=true` in `game.properties`:
 |-------|--------|
 | Click destro | Scava un cratere (raggio `debug.carveRadius`); i muri grigi sono indistruttibili |
 | Click sinistro | Splash di prova nell'acqua sotto il cursore ("granata"); con **Shift** "personaggio" |
+| F6 | Fa cadere dall'alto `debug.spawnCount` sfere (una ogni 5 è un manichino bianco); con **Shift** un ventaglio di detriti dal cursore |
 | F7 / F8 | Vento verso sinistra / destra (passi di 0.1, da -1 a 1): cambia le onde |
 | F5 | Genera una nuova mappa con un seed casuale (scritto nel log) |
 | F12 | Screenshot in `logs/shots/` |
@@ -50,7 +51,7 @@ Solo con `debug=true` in `game.properties`:
 Per riprodurre una sequenza di azioni senza tastiera:
 `-Dengine.debugScript=<file>`. Una riga per comando, `<secondi> <comando> [argomenti]`
 (`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]`, `zoom z`, `move x y`,
-`snap`, `overlay`, `splash x [heavy]`, `wind w`, `shot [nome]` (PNG in `logs/shots/`), `quit`.
+`snap`, `overlay`, `splash x [heavy]`, `spawn [n]`, `debris x y [n]`, `dummy x y`, `wind w`, `shot [nome]` (PNG in `logs/shots/`), `quit`.
 
 ```
 0.3 regen 12345
@@ -78,6 +79,12 @@ File `resources/config/game.properties` (commentato). Principali chiavi:
 | `camera.zoomMax` / `camera.zoomStep` | 2.0 / 1.15 | zoom massimo, fattore per scatto di rotella |
 | `camera.keyPanSpeed` | 900 | velocità delle frecce (px schermo/s) |
 | `debug.carveRadius` | 40 | raggio del cratere di debug |
+| `debug.spawnCount` | 20 | sfere create da F6 |
+| `physics.gravity` | 900 | gravità dei corpi (px/s²) |
+| `physics.rayCount` / `physics.maxSubsteps` | 9 / 256 | raggi per la collisione, sotto-passi massimi per corpo |
+| `physics.sleepSpeed` / `physics.sleepSteps` | 12 / 30 | sotto questa velocità (px/s), o fermo sul posto, per tanti step il corpo si addormenta |
+| `physics.bounceMinSpeed` | 30 | sotto questa velocità d'urto (px/s) il corpo si appoggia senza rimbalzare |
+| `physics.windAcceleration` | 60 | spinta del vento al massimo sui corpi leggeri (px/s²) |
 
 File `resources/config/map.properties` (mappa e terreno, commentato):
 
@@ -114,6 +121,9 @@ Acqua e particelle, sempre in `map.properties`:
 | `water.colorTop` / `colorBottom` / `colorBack` | vuoto | superficie, fondo e strato posteriore (`#AARRGGBB`) |
 | `water.colorCrest` / `colorHighlight` / `colorDrop` | vuoto | cresta e anelli, riflesso, gocce |
 | `water.colorBubble` / `colorBubbleFill` | vuoto | contorno e interno delle bolle |
+| `water.sinkTime` | 3 | secondi sott'acqua prima che un corpo sparisca |
+| `water.drag` / `water.buoyancy` | 4 / 0.7 | attrito e galleggiamento dei corpi (1 = sospeso) |
+| `water.sinkBubblesPerSecond` | 6 | bolle emesse da un corpo che affonda |
 | `particles.gravity` / `particles.max` | 900 / 2000 | gravità delle gocce, numero massimo di particelle |
 
 Valori mancanti o non validi vengono sostituiti dai default e segnalati nel log.

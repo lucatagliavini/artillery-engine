@@ -11,9 +11,21 @@ import math.shape.Circle;
 import math.shape.Polygon;
 import math.shape.Shape;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+/** Disegna le forme delle entity in ordine di layer. */
 public class RenderSystem implements GameSystem {
 
+    /** Entity da disegnare nel frame corrente. */
+    public record Item(TransformComponent mTransform, ShapeRenderComponent mShapeRender) {
+    }
+
+    private static final Comparator<Item> BY_LAYER = Comparator.comparingInt(i -> i.mShapeRender().iLayer);
+
     private final Renderer2D mRenderer;
+    private final List<Item> mItems = new ArrayList<>();
 
     public RenderSystem(Renderer2D mRenderer) {
         this.mRenderer = mRenderer;
@@ -27,7 +39,15 @@ public class RenderSystem implements GameSystem {
     @Override
     public void update(World mWorld, double fAlpha) {
         mWorld.view(TransformComponent.class, ShapeRenderComponent.class).forEach(
-                (mEntity, mTransform, mShapeRender) -> drawEntity(mTransform, mShapeRender));
+                (mEntity, mTransform, mShapeRender) -> this.mItems.add(new Item(mTransform, mShapeRender)));
+        sortByLayer(this.mItems);
+        for (Item i : this.mItems) drawEntity(i.mTransform(), i.mShapeRender());
+        this.mItems.clear();
+    }
+
+    /** Layer crescente; a parita' di layer resta l'ordine di inserimento. */
+    public static void sortByLayer(List<Item> mItems) {
+        mItems.sort(BY_LAYER);
     }
 
     private void drawEntity(TransformComponent mTransform, ShapeRenderComponent mShapeRender) {

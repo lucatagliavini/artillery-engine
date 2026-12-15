@@ -158,6 +158,8 @@ public final class TerrainCollisionSystem implements GameSystem {
 
     /** Vero se c'e' terreno sotto il corpo entro CONTACT_RANGE (stesso criterio per sonno e risveglio). */
     private boolean supported(Vector2D vPos, double r) {
+        // Caso comune: terreno proprio sotto. Una sola lettura, conta per centinaia di corpi addormentati.
+        if (this.mMask.isSolid((int) Math.floor(vPos.getX()), (int) Math.floor(vPos.getY() + r + CONTACT_RANGE))) return true;
         return TerrainQuery.fan(this.mMask, vPos.getX(), vPos.getY(), r, 0, 1, Math.PI, this.mSettings.rayCount(), CONTACT_RANGE) != null;
     }
 

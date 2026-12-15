@@ -8,10 +8,17 @@ public class ShapeRenderComponent implements Component {
     public final Shape mShape;
     public int iColor;
     public boolean bFill;
+    /** Ordine di disegno, vedi RenderLayer. */
+    public int iLayer;
 
     public ShapeRenderComponent(Shape mShape, int iColor, boolean bFill) {
+        this(mShape, iColor, bFill, 0);
+    }
+
+    public ShapeRenderComponent(Shape mShape, int iColor, boolean bFill, int iLayer) {
         this.mShape = mShape;
         this.iColor = iColor;
         this.bFill = bFill;
+        this.iLayer = iLayer;
     }
 }

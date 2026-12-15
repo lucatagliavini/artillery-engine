@@ -7,7 +7,7 @@ package core.config;
  * @param maxSubsteps sotto-passi massimi per corpo e per step
  * @param sleepSpeed velocita' sotto cui un corpo a contatto e' considerato calmo (px/s)
  * @param sleepSteps step calmi consecutivi prima di addormentarsi
- * @param bounceMinSpeed velocita' d'urto minima perche' un contatto conti come rimbalzo (px/s)
+ * @param bounceMinSpeed velocita' d'urto minima per rimbalzare: sotto, il corpo si appoggia (px/s)
  * @param windAcceleration accelerazione col vento al massimo (px/s^2)
  * @param debugSpawnCount sfere create dal tasto di debug F6
  */

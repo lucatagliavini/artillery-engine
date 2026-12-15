@@ -3,6 +3,7 @@ package states;
 import core.Settings;
 import core.debug.DebugOverlay;
 import core.debug.DebugScript;
+import core.config.PhysicsSettings;
 import core.config.TerrainMaterial;
 import core.config.WaterSettings;
 import core.debug.PngWriter;
@@ -11,6 +12,13 @@ import effects.ParticleSystem;
 import core.log.Log;
 import core.log.LogCategory;
 import ecs.World;
+import ecs.systems.LifetimeSystem;
+import ecs.systems.MotionSystem;
+import ecs.systems.PhysicsQueries;
+import ecs.systems.RenderSystem;
+import ecs.systems.TerrainCollisionSystem;
+import ecs.systems.WaterSystem;
+import game.Bodies;
 import graphics.Texture;
 import graphics.renderer2d.Camera2D;
 import graphics.renderer2d.CameraController;
@@ -40,16 +48,18 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.OptionalLong;
+import java.util.Random;
 
 /**************************************************************************
- * Stato della partita. In M1: mappa procedurale distruttibile, acqua dinamica
- * con particelle, camera navigabile (frecce, trascinamento col tasto centrale,
+ * Stato della partita. Mappa procedurale distruttibile, acqua dinamica
+ * con particelle, corpi fisici (ECS), camera navigabile (frecce, trascinamento col tasto centrale,
  * rotella = zoom sul cursore). In debug: click destro scava un cratere, click
- * sinistro = splash (Shift = pesante), F7/F8 vento, F5 nuova mappa, F12 screenshot.
+ * sinistro = splash (Shift = pesante), F6 sfere (Shift = detriti), F7/F8 vento, F5 nuova mappa, F12 screenshot.
  */
 public class MatchState extends GameState {
 
     public static final String STATE_NAME = "MATCH_STATE";
+    private static final int[] SPAWN_COLORS = {0xFFE4572E, 0xFFF3A712, 0xFF76B041, 0xFF2E86AB, 0xFF9B5DE5, 0xFFF15BB5};
     private static final String TERRAIN_ATLAS = "terrains/terrain_atlas.png";
 
     protected Renderer2D mRenderer;
@@ -72,6 +82,11 @@ public class MatchState extends GameState {
     protected ParticleRenderer mParticleRenderer;
     protected double fWind = 0.0;
 
+    protected WaterSystem mWaterSystem;
+    protected Random mSpawnRandom;
+    /** Tempo dallo spawn in attesa di assestamento; negativo = niente in attesa. */
+    protected double fSettleTime = -1.0;
+
     protected GameAction mToggleOverlay;
     protected GameAction mRegenerate;
     protected GameAction mPanLeft;
@@ -82,6 +97,7 @@ public class MatchState extends GameState {
     protected GameAction mWindLeft;
     protected GameAction mWindRight;
     protected GameAction mHeavyModifier;
+    protected GameAction mSpawn;
 
     protected DebugScript mDebugScript;
     protected String mPendingShot;
@@ -110,7 +126,6 @@ public class MatchState extends GameState {
         this.mCamera = new Camera2D(0, 0, 1.0);
         this.mCameraController = new CameraController(this.mCamera,
                 mViewport.getVirtualWidth(), mViewport.getVirtualHeight(), Settings.camera());
-        this.mWorld = new World();
         this.mDebugOverlay = new DebugOverlay(Settings.get().debugOverlay());
 
         this.mToggleOverlay = this.mKeyInput.createKeyBinding("TOGGLE_DEBUG_OVERLAY", KeyCode.F3);
@@ -123,6 +138,7 @@ public class MatchState extends GameState {
         this.mWindLeft = this.mKeyInput.createKeyBinding("DEBUG_WIND_LEFT", KeyCode.F7);
         this.mWindRight = this.mKeyInput.createKeyBinding("DEBUG_WIND_RIGHT", KeyCode.F8);
         this.mHeavyModifier = this.mKeyInput.createKeyBinding("DEBUG_HEAVY_SPLASH", KeyCode.SHIFT);
+        this.mSpawn = this.mKeyInput.createKeyBinding("DEBUG_SPAWN", KeyCode.F6);
 
         String mScriptPath = System.getProperty("engine.debugScript");
         if (mScriptPath != null && !mScriptPath.isBlank()) {
@@ -168,10 +184,25 @@ public class MatchState extends GameState {
         this.mWaterRenderer = new WaterRenderer(this.mWater, mWaterSettings, nHeight);
         this.mParticleRenderer = new ParticleRenderer(mWaterSettings);
         this.mParticles = new ParticleSystem(mWaterSettings.particlesMax(), nNewSeed);
+        this.buildWorld();
         this.mCameraController.setWorldBounds(nWidth, nHeight);
         this.mCameraController.setTargetZoom(1.0);
         this.mCameraController.frameBottom();
         Log.info(LogCategory.MATCH, "Mappa pronta (seed " + nNewSeed + ")");
+    }
+
+    /** Nuovo mondo ECS per la mappa corrente: i corpi della mappa precedente spariscono. */
+    private void buildWorld() {
+        PhysicsSettings mPhysics = Settings.physics();
+        this.mWaterSystem = new WaterSystem(this.mWater, this.mParticles, this.mMask, Settings.water(), mPhysics);
+        this.mWorld = new World();
+        this.mWorld.registerSystem(new MotionSystem(mPhysics, () -> this.fWind));
+        this.mWorld.registerSystem(new TerrainCollisionSystem(this.mMask, mPhysics));
+        this.mWorld.registerSystem(this.mWaterSystem);
+        this.mWorld.registerSystem(new LifetimeSystem());
+        this.mWorld.registerSystem(new RenderSystem(this.mRenderer));
+        this.mSpawnRandom = new Random(this.nSeed);
+        this.fSettleTime = -1.0;
     }
 
     @Override
@@ -204,6 +235,14 @@ public class MatchState extends GameState {
         if (this.mMouseInput.isButtonJustPressed(MouseButton.PRIMARY)) {
             this.debugSplash(this.mMouseInput.getWorldPosition(this.mCamera).getX(), this.mHeavyModifier.isPressed());
         }
+        if (this.mSpawn.isJustPressed()) {
+            if (this.mHeavyModifier.isPressed()) {
+                Vector2D vWorld = this.mMouseInput.getWorldPosition(this.mCamera);
+                this.debugDebris(vWorld.getX(), vWorld.getY(), 12);
+            } else {
+                this.debugSpawn(Settings.physics().debugSpawnCount());
+            }
+        }
         if (this.mWindLeft.isJustPressed()) this.setWind(this.fWind - 0.1);
         if (this.mWindRight.isJustPressed()) this.setWind(this.fWind + 0.1);
         if (this.mScreenshot.isJustPressed()) {
@@ -224,9 +263,8 @@ public class MatchState extends GameState {
             }
         }
         this.mCameraController.update(fDeltaTime);
-        this.mWater.step(fDeltaTime);
-        this.mParticles.step(fDeltaTime, this.mWater, this.mMask, Settings.water().dropGravity());
         this.mWorld.update(fDeltaTime);
+        this.checkSettled(fDeltaTime);
         this.fUpdateMs = ema(this.fUpdateMs, (System.nanoTime() - nStart) / 1e6);
     }
 
@@ -298,6 +336,49 @@ public class MatchState extends GameState {
         Log.debug(LogCategory.WATER, "Splash di debug (" + (bHeavy ? "personaggio" : "granata") + ")");
     }
 
+    /** Sfere colorate (una ogni 5 e' un manichino) che cadono dal bordo alto della vista. */
+    private void debugSpawn(int nCount) {
+        Viewport mViewport = this.mRenderer.getViewport();
+        double fW = mViewport.getVirtualWidth(), fH = mViewport.getVirtualHeight();
+        Vector2D vTopLeft = this.mCamera.screenToWorld(0, 0, fW, fH), vTopRight = this.mCamera.screenToWorld(fW, 0, fW, fH);
+        Random r = this.mSpawnRandom;
+        for (int i = 0; i < nCount; i++) {
+            double x = vTopLeft.getX() + r.nextDouble() * (vTopRight.getX() - vTopLeft.getX()), y = vTopLeft.getY() + 20.0;
+            if (i % 5 == 4) {
+                Bodies.dummy(this.mWorld, x, y);
+            } else {
+                Bodies.sphere(this.mWorld, x, y, 4.0 + r.nextDouble() * 6.0, SPAWN_COLORS[r.nextInt(SPAWN_COLORS.length)]);
+            }
+        }
+        this.onSpawned(nCount + " sfere");
+    }
+
+    /** Ventaglio di detriti verso l'alto dal punto dato. */
+    private void debugDebris(double fX, double fY, int nCount) {
+        Random r = this.mSpawnRandom;
+        int iColor = this.mTerrainRenderer.dustColor();
+        for (int i = 0; i < nCount; i++) {
+            double fAngle = -Math.PI / 2.0 + (r.nextDouble() - 0.5) * Math.PI * 0.8, fSpeed = 300.0 + r.nextDouble() * 300.0;
+            Bodies.debris(this.mWorld, fX, fY, Math.cos(fAngle) * fSpeed, Math.sin(fAngle) * fSpeed, 2.0 + r.nextDouble(), 6.0, iColor);
+        }
+        this.onSpawned(nCount + " detriti");
+    }
+
+    private void onSpawned(String mWhat) {
+        this.fSettleTime = 0.0;
+        Log.info(LogCategory.PHYSICS, "Creati per debug: " + mWhat);
+    }
+
+    /** Segnala una volta quando, dopo uno spawn, tutti i corpi sono fermi. */
+    private void checkSettled(double fDeltaTime) {
+        if (this.fSettleTime < 0) return;
+        this.fSettleTime += fDeltaTime;
+        if (!PhysicsQueries.isSettled(this.mWorld)) return;
+        Log.info(LogCategory.PHYSICS, String.format(Locale.ROOT, "Assestamento completato in %.2f s (%d corpi)",
+                this.fSettleTime, this.mWorld.getEntityCount()));
+        this.fSettleTime = -1.0;
+    }
+
     private void setWind(double fNewWind) {
         this.fWind = Math.max(-1.0, Math.min(1.0, Math.round(fNewWind * 10.0) / 10.0));
         this.mWater.setWind(this.fWind);
@@ -320,6 +401,13 @@ public class MatchState extends GameState {
                         ? TerrainGenerator.resolveSeed(OptionalLong.empty()) : Long.parseLong(a.get(0)));
                 case "shot" -> this.mPendingShot = a.isEmpty() ? "shot-" + System.currentTimeMillis() : a.get(0);
                 case "splash" -> this.debugSplash(Double.parseDouble(a.get(0)), a.size() > 1 && a.get(1).equals("heavy"));
+                case "spawn" -> this.debugSpawn(a.isEmpty() ? Settings.physics().debugSpawnCount() : Integer.parseInt(a.get(0)));
+                case "debris" -> this.debugDebris(Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)),
+                        a.size() > 2 ? Integer.parseInt(a.get(2)) : 12);
+                case "dummy" -> {
+                    Bodies.dummy(this.mWorld, Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)));
+                    this.onSpawned("1 manichino");
+                }
                 case "wind" -> this.setWind(Double.parseDouble(a.get(0)));
                 case "quit" -> Platform.exit();
                 default -> Log.warn(LogCategory.CORE, "Comando di debug sconosciuto: " + mCommand.name());
@@ -371,6 +459,8 @@ public class MatchState extends GameState {
                 fmt("mouse mondo   ", vMouseWorld),
                 "cella          " + mCell,
                 String.format(Locale.ROOT, "vento          %.1f   energia acqua %.0f", this.fWind, this.mWater.energy()),
+                String.format(Locale.ROOT, "corpi          %d (svegli %d)  splash %d", this.mWorld.getEntityCount(),
+                        PhysicsQueries.awakeCount(this.mWorld), this.mWaterSystem.splashCount()),
                 String.format(Locale.ROOT, "particelle     gocce %d  bolle %d  anelli %d  scartate %d",
                         this.mParticles.count(ParticleSystem.Kind.DROP), this.mParticles.count(ParticleSystem.Kind.BUBBLE),
                         this.mParticles.count(ParticleSystem.Kind.RING), this.mParticles.droppedCount()));

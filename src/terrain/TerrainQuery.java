@@ -29,7 +29,10 @@ public final class TerrainQuery {
     public static double raycast(TerrainMask m, double x, double y, double fDirX, double fDirY, double fMaxDist) {
         double fLength = Math.sqrt(fDirX * fDirX + fDirY * fDirY);
         if (!Double.isFinite(fLength) || fLength == 0.0) return Double.POSITIVE_INFINITY;
-        return march(m, x, y, fDirX / fLength, fDirY / fLength, fMaxDist);
+        if (!Double.isFinite(x) || !Double.isFinite(y)) return Double.POSITIVE_INFINITY;
+        // Oltre la mappa non c'e' altro da incontrare: limita anche le lunghezze infinite.
+        double fReach = Math.abs(x) + Math.abs(y) + m.width() + m.height();
+        return march(m, x, y, fDirX / fLength, fDirY / fLength, Math.min(fMaxDist, fReach));
     }
 
     /**

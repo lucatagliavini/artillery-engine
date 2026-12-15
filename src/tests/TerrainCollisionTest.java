@@ -46,6 +46,8 @@ public class TerrainCollisionTest {
         testFallsOutOfMapRemoved();
         testSleepsWithoutJitter();
         testWakesWhenGroundRemoved();
+        testNoPhantomBounceNearFloor();
+        testHugeSpeedDoesNotFreeze();
         testIsSettled();
         testEveryBodySettlesOnHills();
         Log.configure(LogLevel.INFO, Map.of(), null);
@@ -282,6 +284,33 @@ public class TerrainCollisionTest {
             }
             run(w, 15, null);
             LogTest.assertEquals(0, PhysicsQueries.awakeCount(w), "corpi svegli dopo 15 s con rimbalzo " + fBounciness);
+        }
+    }
+
+    /** Volo parallelo al suolo, vicino ma senza toccarlo: la velocita' non deve cambiare. */
+    private static void testNoPhantomBounceNearFloor() {
+        TerrainMask m = new TerrainMask(2000, H);
+        fill(m, 0, FLOOR, 2000, H, TerrainMask.DIRT);
+        double[][] mCases = {{11, 1000, 3}, {11, 1500, 1.5}, {11, 700, 1.5}, {6, 1400, 1.9}};
+        for (double[] c : mCases) {
+            World w = world(m, settings(0, 256));
+            Body b = body(w, 100, FLOOR - c[0] - c[2], c[1], 0, c[0], 0.35, 0.25, -1);
+            run(w, 1, null);
+            near(c[1], b.v().vVelocity.getX(), 1e-6, "vx invariata, raggio " + c[0]);
+            near(0, b.v().vVelocity.getY(), 1e-6, "vy invariata, raggio " + c[0]);
+            near(100 + c[1], b.x(), 1e-3, "distanza percorsa, raggio " + c[0]);
+        }
+    }
+
+    private static void testHugeSpeedDoesNotFreeze() {
+        for (double v : new double[]{1e6, 1e9, 1e12}) {
+            World w = world(new TerrainMask(3840, 1080), settings(0, 256));
+            Body b = body(w, 200, 150, v, 0, 6, 0.3, 0.2, -1);
+            long nStart = System.nanoTime();
+            for (int i = 0; i < 5; i++) w.update(DT);
+            double fMs = (System.nanoTime() - nStart) / 1e6;
+            LogTest.assertTrue(fMs < 100, "5 step a " + v + " px/s: " + fMs + " ms");
+            LogTest.assertTrue(b.x() >= 0 && b.x() <= 3840, "resta in mappa: x=" + b.x());
         }
     }
 

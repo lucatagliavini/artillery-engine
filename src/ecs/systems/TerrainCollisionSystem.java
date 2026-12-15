@@ -91,29 +91,36 @@ public final class TerrainCollisionSystem implements GameSystem {
         if (fWanted > n) {
             Log.debug(LogCategory.PHYSICS, "Sotto-passi limitati a " + n + " (richiesti " + fWanted + ") per " + mEntity);
         }
-        double fSlice = fDt / n, fLeft = fDt;
+        // Oltre il limite il corpo percorre meno strada del dovuto, ma mai piu' di mezzo raggio per sotto-passo.
+        double fSlice = fDt / n, fLeft = fDt, fMaxMove = r / 2.0;
         boolean bContact = false, bFrictionDone = false;
         for (int i = 0; i < n + EXTRA_ITERATIONS && fLeft > 1e-9; i++) {
             double q = Math.min(fSlice, fLeft);
-            double vx = vVel.getX(), vy = vVel.getY(), v = vVel.length(), fMove = v * q;
+            double vx = vVel.getX(), vy = vVel.getY(), v = vVel.length(), fMove = Math.min(v * q, fMaxMove);
             double dx = v < 1e-9 ? 0.0 : vx / v, dy = v < 1e-9 ? 1.0 : vy / v;
             Contact c = TerrainQuery.fan(this.mMask, vPos.getX(), vPos.getY(), r, dx, dy, Math.PI, this.mSettings.rayCount(), fMove);
             if (c == null) {
-                move(vPos, vx * q, vy * q);
+                move(vPos, dx * fMove, dy * fMove);
                 fLeft -= q;
                 continue;
             }
-            bContact = true;
             double fAdvance = Math.max(0.0, Math.min(fMove, c.minDist() - r));
             move(vPos, dx * fAdvance, dy * fAdvance);
             double fUsed = fMove < 1e-9 ? 0.0 : q * fAdvance / fMove;
             fLeft -= fUsed;
-            Contact mNormal = this.around(vPos, r, CONTACT_RANGE);
-            if (mNormal != null) c = mNormal;
+            c = this.around(vPos, r, CONTACT_RANGE);
+            if (c == null) {
+                // I raggi obliqui, lunghi r + fMove, hanno visto terreno che il cerchio non tocca: nessun urto.
+                move(vPos, dx * (fMove - fAdvance), dy * (fMove - fAdvance));
+                fLeft -= q - fUsed;
+                this.expel(vPos, r);
+                continue;
+            }
+            bContact = true;
             double vn = vx * c.nx() + vy * c.ny();
             if (vn >= -1e-6) {
                 // Contatto di striscio: non frena l'avanzamento.
-                move(vPos, vx * (q - fUsed), vy * (q - fUsed));
+                move(vPos, dx * (fMove - fAdvance), dy * (fMove - fAdvance));
                 fLeft -= q - fUsed;
                 this.expel(vPos, r);
                 continue;

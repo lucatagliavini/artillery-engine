@@ -77,6 +77,9 @@ public final class WaterSystem implements GameSystem {
             Log.debug(LogCategory.WATER, "Corpo in acqua: " + mEntity);
         }
         mBody.bSubmerged = bUnder;
+        // Chi sta sopra il livello a riposo e' solo bagnato dalle onde: non sta affondando.
+        boolean bAboveRest = vPos.getY() <= this.mWater.restY();
+        if (bAboveRest) mBody.fTimeUnderwater = 0.0;
         if (!bUnder) return;
 
         SleepComponent mSleep = mWorld.getComponent(mEntity, SleepComponent.class);
@@ -91,7 +94,7 @@ public final class WaterSystem implements GameSystem {
             this.mParticles.emit(Kind.BUBBLE, vPos.getX() + (mRandom.nextDouble() * 2.0 - 1.0) * r, vPos.getY() - r,
                     0, 0, 1.2 + mRandom.nextDouble() * 1.8);
         }
-        mBody.fTimeUnderwater += fDt;
+        if (!bAboveRest) mBody.fTimeUnderwater += fDt;
         if (mBody.fTimeUnderwater >= this.mSettings.sinkTime()) {
             Log.debug(LogCategory.WATER, "Affondato: " + mEntity);
             this.mSunk.add(mEntity);

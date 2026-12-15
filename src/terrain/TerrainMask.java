@@ -17,6 +17,7 @@ public final class TerrainMask {
     private final int nHeight;
     private final byte[] mCells;
     private IntRect mDirty = null;
+    private int nSolid = 0;
 
 
     public TerrainMask(int nWidth, int nHeight) {
@@ -48,6 +49,8 @@ public final class TerrainMask {
         if (x < 0 || x >= this.nWidth || y < 0 || y >= this.nHeight) return;
         int i = y * this.nWidth + x;
         if (this.mCells[i] == nType) return;
+        if (this.mCells[i] == EMPTY) this.nSolid++;
+        if (nType == EMPTY) this.nSolid--;
         this.mCells[i] = nType;
         this.markDirty(new IntRect(x, y, 1, 1));
     }
@@ -80,6 +83,7 @@ public final class TerrainMask {
                 }
             }
         }
+        this.nSolid -= nRemoved;
         this.markDirty(mBox);
         return nRemoved;
     }
@@ -113,10 +117,9 @@ public final class TerrainMask {
         return nHash;
     }
 
+    /** Celle non vuote (contatore aggiornato a ogni modifica). */
     public int solidCount() {
-        int nCount = 0;
-        for (byte nCell : this.mCells) if (nCell != EMPTY) nCount++;
-        return nCount;
+        return this.nSolid;
     }
 
     // ---------------------------------------------------------------

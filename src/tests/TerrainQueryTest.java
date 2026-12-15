@@ -54,6 +54,7 @@ public class TerrainQueryTest {
         TerrainMask m = solid(0, 0);
         LogTest.assertEquals(INF, TerrainQuery.raycast(m, 100, 100, 0, 0, 50), "direzione nulla");
         LogTest.assertEquals(INF, TerrainQuery.raycast(m, 100, 100, Double.NaN, 1, 50), "direzione NaN");
+        LogTest.assertEquals(INF, TerrainQuery.raycast(solid(200, 200), 100, 100, 0, 1, INF), "lunghezza infinita: termina");
     }
 
     private static void testFanFloorNormal() {

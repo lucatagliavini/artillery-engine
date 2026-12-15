@@ -13,6 +13,7 @@ public class TerrainMaskTest {
         testDirtyRect();
         testDegenerateCarve();
         testHash();
+        testSolidCountIsCheap();
         System.out.println("TUTTI I TEST TERRAINMASK PASSATI");
     }
 
@@ -90,5 +91,19 @@ public class TerrainMaskTest {
         LogTest.assertEquals(mA.hash(), mB.hash(), "maschere uguali");
         mB.set(3, 4, TerrainMask.EMPTY);
         LogTest.assertTrue(mA.hash() != mB.hash(), "una cella diversa");
+    }
+
+    /** Letto a ogni esplosione: deve essere un contatore, non una scansione della mappa. */
+    private static void testSolidCountIsCheap() {
+        TerrainMask m = new TerrainMask(3840, 1080);
+        for (int y = 500; y < 1080; y++) for (int x = 0; x < 3840; x++) m.set(x, y, TerrainMask.DIRT);
+        m.set(0, 500, TerrainMask.BEDROCK);
+        m.set(1, 500, TerrainMask.EMPTY);
+        int nRemoved = m.carveCircle(1000, 500, 40);
+        LogTest.assertEquals(3840 * 580 - 1 - nRemoved, m.solidCount(), "conteggio dopo set e crateri");
+        long nStart = System.nanoTime();
+        for (int i = 0; i < 1000; i++) m.solidCount();
+        double fMs = (System.nanoTime() - nStart) / 1e6;
+        LogTest.assertTrue(fMs < 50, "1000 letture in " + fMs + " ms");
     }
 }

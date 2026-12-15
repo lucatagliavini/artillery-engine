@@ -36,6 +36,7 @@ public class WaterSystemTest {
         testRemovedAfterSinkTime();
         testNoSplashWhenEnteringUpwards();
         testSleepingBodyStillSinks();
+        testBodyOnShoreSurvivesWaves();
         testWaterAndParticlesStepped();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST WATERSYSTEM PASSATI");
@@ -51,12 +52,13 @@ public class WaterSystemTest {
         final ParticleSystem particles = new ParticleSystem(2000, 1);
         final WaterSurface water;
         final WaterSystem system;
+        final TerrainMask mask = new TerrainMask(1280, 720);
 
         Scene(String mOverrides) throws Exception {
             WaterSettings ws = WaterSurfaceTest.settings("water.ambientBubblesPerSecond=0\n" + mOverrides);
             Log.configure(LogLevel.OFF, Map.of(), null);
             PhysicsSettings ps = PhysicsSettings.defaults();
-            TerrainMask m = new TerrainMask(1280, 720);
+            TerrainMask m = this.mask;
             TerrainCollisionTest.fill(m, 0, 700, 1280, 720, TerrainMask.DIRT);
             this.water = new WaterSurface(1280, REST, ws, DT);
             this.system = new WaterSystem(this.water, this.particles, m, ws, ps);
@@ -144,6 +146,17 @@ public class WaterSystemTest {
         LogTest.assertEquals(0.0, s.w.getComponent(e, VelocityComponent.class).vVelocity.length(), "ferma: la spinta non si accumula");
         s.run(1.1);
         LogTest.assertTrue(!s.w.isAlive(e), "rimossa anche da addormentata");
+    }
+
+    /** Le onde di sottofondo bagnano chi sta sulla riva: non e' affondato e non deve sparire. */
+    private static void testBodyOnShoreSurvivesWaves() throws Exception {
+        for (double fAbove : new double[]{1, 3, 6}) {
+            Scene s = new Scene("");
+            TerrainCollisionTest.fill(s.mask, 500, (int) (REST - fAbove + 6), 800, 720, TerrainMask.DIRT);
+            Entity e = s.ball(REST - fAbove, 0, true);
+            s.run(60);
+            LogTest.assertTrue(s.w.isAlive(e), "vivo dopo 60 s a " + fAbove + " px sopra il livello");
+        }
     }
 
     private static void testWaterAndParticlesStepped() throws Exception {

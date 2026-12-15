@@ -1,6 +1,6 @@
 # Motore di artiglieria a turni su terreno distruttibile — Design v1.0-alpha
 
-**Data:** 2026-12-14 · **Stato:** approvato, M0 completata; acqua dinamica aggiunta e M1 divisa in M1a/M1b (2026-12-14) · **Progetto:** `DukeEngine` (nome cartella storico)
+**Data:** 2026-12-14 · **Stato:** approvato, M0 completata; acqua dinamica aggiunta e M1 divisa in M1a/M1b (2026-12-14); temi, sfondi e liquidi, esplosioni e particelle di fuoco/fumo aggiunti (2026-12-15) · **Progetto:** `DukeEngine` (nome cartella storico)
 
 ## 1. Intento
 
@@ -10,8 +10,10 @@ turno si muovono, mirano e sparano; le esplosioni scavano il terreno. Il cuore d
 una **fisica veloce e precisa contro un terreno a maschera di pixel**.
 
 La **v1.0-alpha** serve a dimostrare che il motore funziona: niente sprite, solo geometria
-placeholder (cerchi, rettangoli, linee) per personaggi, proiettili, detriti ed esplosioni.
-Le sprite arrivano dopo (atlas fornite dall'utente, licenza da verificare a suo carico).
+placeholder (cerchi, rettangoli, linee) per personaggi, proiettili e detriti. Fanno eccezione, per
+scelta dell'utente (2026-12-15), terreno, sfondi e particelle di fuoco e fumo, che usano immagini.
+Le sprite dei personaggi arrivano dopo: spritesheet originali generati dall'utente con un modello di
+immagini, con animazioni e numero di frame scelti da lui (deciso il 2026-12-15).
 
 Il lavoro è diviso in **milestone** (sez. 9), ognuna testabile da sola, con log leggibili sia
 dall'utente sia da Claude per il debug.
@@ -23,6 +25,7 @@ dall'utente sia da Claude per il debug.
 - Acqua **dinamica** (sez. 5.11): superficie che si increspa, splash con gocce, bolle che
   salgono e scoppiano; grafica curata anche con sola geometria.
 - Fisica a cerchi contro la maschera: rimbalzi, attrito, sotto-passi anti-tunneling, sonno.
+- Esplosioni che si **sentono** (sez. 5.13): chi è vicino viene sbalzato a raggera, anche con violenza.
 - Personaggi che camminano su pendenze, saltano, si abbassano, mirano col mouse.
 - 3 armi: granata (balistica a impatto), fucile (diretto), incursione aerea (dall'alto).
 - Macchina a stati della partita completa, timer 30 s, camera smooth con zoom.
@@ -159,6 +162,13 @@ src/
   **solo il rettangolo sporco** (non l'intera immagine). Richiede in `Renderer2D` un'API di
   aggiornamento parziale della texture cache (oggi esiste solo `invalidateTexture` totale).
 
+- **Temi (2026-12-15, realizzato)**: `terrain.material` sceglie una delle 9 tile dell'atlas
+  (`TerrainMaterial`, resa ripetibile da `TerrainTile`) e lo sfondo in parallasse abbinato
+  (`ParallaxBackground`, `map.background`); il colore del bordo esposto è calcolato dalla tile
+  (`terrain.edgeTone`). Il materiale cambia solo l'aspetto, non la fisica.
+- **Bruciatura (M2b)**: ogni esplosione annerisce il terreno attorno al cratere (`terrain.scorchWidth`
+  px, sfumata); resta per tutta la partita e sparisce solo con le celle scavate.
+
 ### 5.3 Componenti (nuovi)
 
 Tutti dati puri (record o classi mutabili, a scelta del builder secondo le esigenze di
@@ -169,6 +179,7 @@ aggiornamento per-frame):
 | `TransformComponent` (esistente) | posizione, rotazione, scala |
 | `VelocityComponent` | velocità |
 | `CircleColliderComponent` | raggio |
+| `MassComponent` | massa relativa: granata 1, personaggio 4, detrito 0.3 (spinta delle esplosioni e splash) |
 | `GravityComponent` | scala gravità (1 = normale) |
 | `WindAffectedComponent` | fattore di influenza del vento |
 | `BounceComponent` | bounciness, attrito, rimbalzi max (−1 = infiniti) |
@@ -178,7 +189,7 @@ aggiornamento per-frame):
 | `HealthComponent` | HP correnti/massimi |
 | `TeamComponent` | indice squadra |
 | `ProjectileComponent` | arma di origine, esplode all'impatto, proprietario |
-| `ExplosiveComponent` | raggio cratere, danno massimo, spinta |
+| `ExplosiveComponent` (M4) | raggio cratere, danno massimo, spinta |
 | `DebrisComponent` | marcatore detrito |
 | `ShapeRenderComponent` (esistente) | forma + colore placeholder |
 | `CameraTargetComponent` | marca l'entity che la camera deve seguire |
@@ -194,7 +205,7 @@ aggiornamento per-frame):
 | PHYSICS | `WaterSurface.step` | simulazione della superficie (sez. 5.11) |
 | PHYSICS | `WaterSystem` (M2) | attraversamento della superficie → splash; sott'acqua: galleggiamento parziale + attrito, affondamento, rimozione dopo `water.sinkTime` (morte per annegamento in M4) |
 | PHYSICS | `ParticleSystem.step` | gocce, bolle, anelli (sez. 5.12) |
-| POST_UPDATE | `ExplosionSystem` | cratere, danno con decadimento, spinta, detriti |
+| POST_UPDATE | `ExplosionSystem` | coda di esplosioni: cratere, spinta, detriti, effetti (M2b, sez. 5.13); danno con decadimento (M4) |
 | POST_UPDATE | `LifetimeSystem`, `DeathSystem` | rimozione detriti, gestione morti |
 | POST_UPDATE | `CameraSystem` | inseguimento/zoom smooth secondo lo stato della partita |
 | RENDER | `TerrainRenderSystem`, `RenderSystem`, `ParticleRenderSystem` | terreno, entity, particelle vento |
@@ -208,14 +219,17 @@ passarle ai sistemi via costruttore.
 
 Per ogni corpo dinamico (cerchio) e ogni step fisso (120 UPS):
 1. Integra velocità: gravità (`gravity × scala`) + vento (solo se `WindAffected`).
-2. **Sotto-passi**: numero di sotto-passi tale che lo spostamento per sotto-passo ≤ raggio
-   del cerchio (anti-tunneling).
+2. **Sotto-passi**: numero di sotto-passi tale che lo spostamento per sotto-passo ≤ metà
+   raggio del cerchio (anti-tunneling).
 3. In ogni sotto-passo: lancia **N raggi a ventaglio** dal centro sulla **semicirconferenza
    rivolta verso la velocità**, lunghi il raggio (+ spostamento del sotto-passo). I raggi che
    intersecano celle solide vengono mediati → **normale di contatto** (opposta alla media
    delle direzioni colpite).
 4. Risposta: componente normale riflessa × `bounciness`, componente tangenziale ridotta
-   dall'`attrito`; il corpo viene riportato fuori dal solido lungo la normale.
+   dall'`attrito` (una sola volta per step); il corpo viene riportato fuori dal solido lungo la
+   normale e **prosegue con la nuova velocità per il tempo rimasto dello step**: un urto violento
+   non deve sembrare "appiccicoso". Un contatto di striscio (velocità non diretta verso il solido)
+   non frena l'avanzamento.
 5. Conteggio rimbalzi: al raggiungimento di `maxBounces` il detrito viene rimosso; un
    proiettile "a impatto" esplode al primo contatto (terreno o personaggio).
 6. **Sonno**: se velocità < soglia per K step consecutivi a contatto → addormentato
@@ -255,8 +269,10 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
 - **Mirino**: segue sempre il cursore del mouse (angolo personaggio→cursore, in coordinate
   mondo). Per le armi imbracciate (granata, fucile) l'angolo **oscilla lentamente** in
   piedi; da abbassati l'ampiezza è ridotta (valori da config).
-- **Sbalzato** da un'esplosione: diventa corpo balistico finché si assesta, poi torna a
-  camminare. Danno da caduta: **non in alpha**.
+- **Sbalzato** da un'esplosione (sez. 5.13): diventa corpo balistico finché si assesta, poi torna a
+  camminare. Contro pareti, soffitto e bordi della mappa **rimbalza** e resta nella mappa.
+  **Nessun danno da urto, caduta o volo**: conta solo il danno dell'esplosione (deciso
+  dall'utente, 2026-12-15).
 - **Morte**: HP ≤ 0 o contatto con l'acqua → morto (placeholder: lapide/croce o cerchio
   grigio); resta nell'HUD sbiadito; salta i turni.
 
@@ -275,7 +291,7 @@ Controlli comuni: **rotella** = cambia arma (solo prima di sparare);
   (config) per il secondo, personaggio fermo (solo mira); scaduta → il turno procede.
 
 - **Danno da esplosione**: lineare da `danno` al centro a 0 al bordo del raggio, applicato a
-  **tutti** (fuoco amico sempre attivo). **Spinta** radiale proporzionale.
+  **tutti** (fuoco amico sempre attivo). **Spinta**: sez. 5.13, con raggio più ampio del danno.
 - **Detriti**: a ogni cratere si generano N detriti (cerchietti) con velocità casuale verso
   l'esterno; rimbalzano fino a `maxBounces` poi spariscono; contano per `isSettled()`.
 - Il **turno termina dopo lo sparo** (dopo il secondo colpo per il fucile); il timer si
@@ -343,13 +359,14 @@ caricati.
 
 - `game.properties`: `render.virtualWidth/Height`, `window.width/height` (iniziali),
   `window.resizable`, `window.fullscreen`, UPS, durata turno, timeout assestamento, gravità, fisica
-  (N raggi, soglie sonno), carica massima, oscillazione mirino, modalità spawn, distanza
+  (N raggi, soglie sonno), esplosioni (`explosion.*`, sez. 5.13), carica massima, oscillazione mirino, modalità spawn, distanza
   minima spawn, `hud.chargeBar`, livelli di log, debug overlay.
 - `map.properties`: dimensioni mappa, seed, parametri Perlin (scala, ottave, persistenza,
   soglia cavità), `windMax`, acqua (`water.level`, `water.columnSpacing`, `water.stiffness`,
   `water.damping`, `water.waveSpeed`, `water.ambientAmplitude`, `water.windAmplitudeFactor`,
   `water.maxDisplacement`, `water.splashImpulse`, `water.ambientBubblesPerSecond`, colori
-  `water.colorTop/Bottom/Back` in `#AARRGGBB`), `particles.max`.
+  `water.colorTop/Bottom/Back` in `#AARRGGBB`), `particles.max`, tipo di liquido `water.type`
+  (`WATER`/`LAVA`/`ACID`, solo aspetto), tema `terrain.material`, `map.background`, `terrain.scorchWidth`.
 - `team1.properties`, `team2.properties`: nome, colore, percorso atlas (non usato in alpha),
   personaggi (`name 1.1`…`name 1.4` / `name 2.1`…`name 2.4`) con HP massimi (default 100),
   velocità camminata, forza salto.
@@ -401,8 +418,60 @@ prototipo nel browser approvato con i parametri di default qui sotto.
   impulso; muore contro il terreno), **bolla** (sale con oscillazione laterale; in
   superficie scoppia: impulso verso l'alto + **anello**), **anello** (effetto di 0.45 s).
   Bollicine ambientali dal fondale sommerso (`water.ambientBubblesPerSecond`).
-- In M6 lo stesso sistema ospita le particelle del vento; in M4 eventuali scintille delle
-  esplosioni.
+- Tipi in M2b (esplosioni, sez. 5.14): **fuoco**, **fumo**, **scintilla**, **lampo**.
+- In M6 lo stesso sistema ospita le particelle del vento.
+
+### 5.13 Esplosioni (deciso con l'utente, 2026-12-15)
+
+Intento: ogni esplosione deve farsi **sentire**. Oltre a distruggere il terreno, sbalza a raggera
+chi è vicino; i personaggi possono volare via con violenza, fa parte del gioco.
+
+Un'esplosione è `(x, y, raggio cratere, spinta)`. `ExplosionSystem` le accoda e le esegue in
+POST_UPDATE, in quest'ordine:
+1. **Cratere** (`carveCircle`) e bruciatura. Prima si scava, poi si spinge: nessuno resta nella roccia.
+2. **Spinta**: impulso istantaneo, non forza continua, su ogni corpo con `MassComponent` entro
+   `raggio cratere × explosion.blastFactor` (2.5). `d` = distanza dal centro al **bordo** del corpo:
+   `Δv = spinta · (1 − d/raggioUrto) / massa`, sommata alla velocità.
+   Direzione: dal centro dell'esplosione al corpo, più `explosion.lift` (0.35) verso l'alto, poi
+   normalizzata (chi è a terra vola invece di strisciare). Corpo esattamente nel centro → verso l'alto.
+   Velocità finale limitata a `explosion.maxSpeed` (1500 px/s). Il corpo addormentato si risveglia.
+3. **Detriti** col colore del terreno, creati dopo la spinta; solo se è stato scavato qualcosa.
+4. **Effetti**: particelle (sez. 5.14), braci, tremolio della camera, fermo immagine.
+
+- **Scala**: `explosion.push` 2800 → un personaggio (massa 4) a ridosso parte a 700 px/s, circa
+  mezzo schermo di volo. Ogni arma avrà la propria spinta (M4).
+- **Braci** (`Smolder`, richiesta dell'utente): dopo un'esplosione di raggio ≥ 25 px che ha scavato, 1 o 2
+  punti precisi sul fondo del cratere restano accesi per `explosion.smolderTime` secondi (5): un filo di
+  fumo che sale e segue il vento, piccole fiamme all'inizio, un alone che si spegne. Si spengono subito se il
+  terreno sotto viene scavato o sommerso. Solo effetto: nessun danno, non contano per `isSettled()`.
+- **Tremolio** (`CameraShake`): spostamento solo in disegno, che decade; proporzionale al raggio,
+  massimo `explosion.shake` px (0 = spento). Non altera camera né mouse.
+- **Fermo immagine**: `explosion.hitStop` secondi (0.05; 0 = spento) di simulazione ferma, contati in
+  step fissi per restare deterministici.
+- **Nel liquido**: cratere e spinta uguali, ma splash e bolle al posto di fuoco e fumo.
+- L'onda d'urto **attraversa la roccia** *(scelta di Claude: regola semplice e prevedibile)*.
+- I corpi continuano ad **attraversarsi tra loro** (sez. 5.5).
+
+### 5.14 Luci, fuoco e fumo (studio del 2026-12-15)
+
+**Approcci valutati** (misure su Canvas JavaFX 25, GPU Intel, sprite da 48 px):
+
+| Approccio | Esito |
+|---|---|
+| `BlendMode.ADD` / `MULTIPLY` per particella | resa buona, ma ogni disegno passa da un buffer temporaneo (`NGCanvas`): 1000 particelle ≈ +45 ms per frame. Scartato |
+| Solo alpha normale | veloce, ma niente luce |
+| **Alpha premoltiplicato, sempre `SRC_OVER`** | **scelto dall'utente**: alpha 0 + colore = luce additiva; alpha pieno = fumo/fuoco opaco; valori intermedi = transizione. 2000 particelle ≈ 2-4 ms |
+
+- Blend mode veri ammessi solo per pochissimi disegni grandi per frame (al massimo 5).
+- **Immagini** (generate dall'utente): `resources/textures/particles/fire.png` e `smoke.png`,
+  1024×1024, griglia 3×3 di varianti su **nero puro**. `ParticleSprites` ricava l'alpha dalla
+  luminosità (massimo dei canali), riduce a 128 px e colora il fumo: scuro per le esplosioni, colore
+  del terreno per la polvere. Lampo e scintille sono sfumature radiali generate dal codice.
+- **Ordine di disegno**: fumo → fuoco → scintille → lampo, sopra corpi e liquido, sotto l'HUD.
+- **Vita**: il fuoco svanisce in mezzo secondo crescendo; il fumo sale, cresce, segue il vento e
+  dura 1-2 secondi. Rotazione casuale per variare le 9 forme.
+- Smoothing delle immagini attivo solo per sfondo e particelle; terreno a pixel netti.
+- Immagine mancante → ERROR nel log e sfumature generate dal codice: il gioco prosegue.
 
 ## 6. Log e debug
 
@@ -471,7 +540,7 @@ un impulso centrale si propaga in modo simmetrico; impulsi enormi non producono 
 goccia che ricade in acqua sparisce e increspa la superficie; una bolla sale e scoppia in
 superficie. Visivo: effetto equivalente al prototipo approvato.
 
-**M2 — Fisica contro il terreno**
+**M2a — Fisica contro il terreno** (tag `m2a`)
 Componenti fisici, `MotionSystem`, `TerrainCollisionSystem` (ray-fan, sotto-passi,
 rimbalzi, attrito, sonno), detriti a vita limitata, `WaterSystem` (splash all'ingresso,
 affondamento, rimozione), `isSettled()`; in debug F6
@@ -480,6 +549,15 @@ spawna sfere.
 tremare; una sfera a velocità altissima contro un muro di 2 px non lo attraversa; un detrito
 con `maxBounces=3` sparisce dopo 3 rimbalzi; `isSettled()` diventa vero. Visivo: pioggia di
 sfere stabile.
+
+**M2b — Esplosioni, fuoco e fumo** (tag `m2b` = `m2`)
+`ExplosionSystem` (cratere, spinta, detriti, risveglio), `ParticleSprites` e particelle di fuoco, fumo,
+scintille e lampo, bruciatura, tremolio, fermo immagine (sez. 5.13, 5.14); in debug il click destro
+diventa un'esplosione.
+*Accettazione* (headless): spinta nulla oltre il raggio d'urto, massima a ridosso, inversamente
+proporzionale alla massa; un corpo a terra viene sollevato; un corpo sbalzato contro il bordo resta
+nella mappa; esplosione nel liquido senza fuoco. Visivo: fuoco e fumo leggibili su sfondi chiari e
+scuri, 60 FPS con più esplosioni ravvicinate.
 
 **M3 — Personaggi e squadre**
 Config squadre, spawn RANDOM/GROUPED con caduta, `CharacterControllerSystem` (camminata con
@@ -491,7 +569,7 @@ non finisce in acqua (test headless su 100 seed).
 
 **M4 — Armi ed esplosioni**
 `WeaponSystem` (carica, rotella), granata, fucile (hitscan su maschera + personaggi),
-incursione aerea; `ExplosionSystem` (cratere, danno lineare, spinta, detriti, risveglio corpi);
+incursione aerea; danno lineare in `ExplosionSystem` e spinta per arma (il resto è in M2b);
 `HealthComponent`, morte per HP/acqua.
 *Accettazione*: test headless dei danni (centro/bordo/fuori raggio), hitscan che si ferma sul
 primo ostacolo; visivo: le 3 armi funzionano, personaggi sbalzati, crateri, detriti.

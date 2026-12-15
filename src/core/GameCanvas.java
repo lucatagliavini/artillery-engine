@@ -16,7 +16,8 @@ public class GameCanvas extends Canvas {
     /** Costruisco il Canvas. */
     public GameCanvas() {
         this.mGC = this.getGraphicsContext2D();
-        this.mGC.setImageSmoothing(false);
+        // Grafica dipinta, non pixel art: immagini sempre filtrate quando sono scalate o ruotate.
+        this.mGC.setImageSmoothing(true);
     }
 
     /** Prelevo il GraphicsContext per il rendering immediate-mode (Renderer2D). */

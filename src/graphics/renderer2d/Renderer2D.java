@@ -210,11 +210,6 @@ public class Renderer2D {
         this.mGC.setGlobalAlpha(alpha);
     }
 
-    /** Filtro sulle immagini ingrandite o ruotate: spento per i pixel netti del terreno, acceso per sfondo e particelle. */
-    public void setImageSmoothing(boolean bSmooth) {
-        this.mGC.setImageSmoothing(bSmooth);
-    }
-
     public void setBlendMode(BlendMode mode) {
         this.mGC.setGlobalBlendMode(mode);
     }

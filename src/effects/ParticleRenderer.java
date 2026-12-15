@@ -67,10 +67,8 @@ public final class ParticleRenderer {
 
     /** Fumo e polvere, poi fuoco, scintille, aloni e lampi. */
     public void drawExplosions(Renderer2D r, ParticleSystem p) {
-        r.setImageSmoothing(true);
         for (int nLayer = 0; nLayer < ParticleStyle.LAYERS; nLayer++) this.drawLayer(r, p, nLayer);
         r.setAlpha(1.0);
-        r.setImageSmoothing(false);
     }
 
     private void drawLayer(Renderer2D r, ParticleSystem p, int nLayer) {

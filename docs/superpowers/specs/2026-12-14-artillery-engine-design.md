@@ -110,7 +110,7 @@ personaggi, broadphase tra cerchi).
 - **Scaling FIT**: a ogni frame `Renderer2D.begin()` applica un'unica trasformazione
   `scala uniforme = min(larghezzaReale/virtW, altezzaReale/virtH)` (anche non intera) +
   offset di centratura. Aree fuori dal 16:9 → **bande nere** (letterbox): nessuna
-  deformazione, nessun giocatore vede "più mappa". Image smoothing disattivato (già così).
+  deformazione, nessun giocatore vede "più mappa". Image smoothing attivo (rivisto il 2026-12-15).
 - Il canvas occupa l'intera scena; la trasformazione virtuale è gestita dal renderer (scelta
   del builder se calcolarla in `GameWindow` o in un piccolo oggetto `Viewport`).
 - **Mouse**: catena unica finestra → virtuale (inversa di scala+offset; fuori dall'area di
@@ -507,7 +507,8 @@ POST_UPDATE, in quest'ordine:
   superano mai la luce piena: alpha = (1 - ambiente) · d, colore = (1 - ambiente) · (1 - d) · tinta. Con 1 non si
   calcola nulla. La lava fa luce per `water.lightReach` px sopra la superficie (160). Costo misurato: FPS entro
   2 dalla scena senza luce (10 esplosioni in un secondo, finestra e schermo intero).
-- Smoothing delle immagini attivo solo per sfondo e particelle; terreno a pixel netti.
+- Smoothing delle immagini sempre attivo, terreno compreso (deciso con l'utente, 2026-12-15): la grafica è dipinta, non pixel art.
+  La fisica resta esatta al pixel, perché usa la maschera e non l'immagine.
 - Immagine mancante → ERROR nel log e sfumature generate dal codice: il gioco prosegue.
 
 ### 5.15 Marionette e squadre (deciso con l'utente, 2026-12-15)

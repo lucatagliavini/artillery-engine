@@ -251,7 +251,7 @@ Porta da `docs/prototypes/Puppet.java` scheletro (`draw`, `leg`, `ground`) e pos
 **Interfaces:** Consumes tutto quanto sopra. Produces `CharacterRenderSystem(Renderer2D, Camera2D, Supplier<Entity> mActive, CharacterSettings)`, stage RENDER, registrato **prima** di `RenderSystem` (proiettili e detriti davanti).
 
 Piedi a `y + r`; specchiato se `nFacing == -1`; `BLOWN` ruota attorno al centro. Ordine: fermi, in movimento, attivo. Livello scelto da altezza × zoom × scala della finestra.
-Smoothing acceso solo per le marionette. Pezzi costruiti una volta per scheda e riusati tra le mappe. Mirino: puntino a 60 px lungo `fAim`, solo per l'attivo. Rimossi i cerchi del Task 5.
+Smoothing già attivo su tutto il canvas. Pezzi costruiti una volta per scheda e riusati tra le mappe. Mirino: puntino a 60 px lungo `fAim`, solo per l'attivo. Rimossi i cerchi del Task 5.
 
 - [ ] **Step 1:** implementa; BUILD+TEST → verde.
 - [ ] **Step 2:** script di debug a zoom 1 e 2, `light.ambient` 1 e 0.5: fermo, cammina, salta, abbassato, esplosione accanto a tre personaggi, uno in acqua. Controllare ogni PNG: piedi a terra, nessun alone viola, squadre distinguibili.

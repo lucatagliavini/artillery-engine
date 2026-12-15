@@ -44,9 +44,7 @@ public final class ParallaxBackground {
     public void draw(Renderer2D r, Camera2D mCamera) {
         Vector2D vPos = mCamera.getPosition();
         Placement p = this.placement(vPos.getX(), vPos.getY());
-        r.setImageSmoothing(true);
         r.drawTexture(this.mImage, p.x(), p.y(), p.w(), p.h());
-        r.setImageSmoothing(false);
     }
 
     private static double fraction(double fPos, double fSize) {

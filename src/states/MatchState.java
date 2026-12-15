@@ -283,9 +283,7 @@ public class MatchState extends GameState {
                 mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
         this.mLightMap.bake();
         this.mRenderer.updateTextureRegion(mTexture, 0, 0, mTexture.getWidth(), mTexture.getHeight());
-        this.mRenderer.setImageSmoothing(true);
         this.mRenderer.drawTexture(mTexture, 0, 0, this.mLightMap.drawWidth(), this.mLightMap.drawHeight());
-        this.mRenderer.setImageSmoothing(false);
     }
 
     /** Corpi appena creati: avvisa nel log quando si saranno fermati. */

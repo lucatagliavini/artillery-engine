@@ -18,13 +18,14 @@ Le foto e i nomi veri restano fuori dal repository.
 | Cartella in `resources/characters/` | Contenuto |
 |---|---|
 | `base/mannequin.png` | stampo, approvato il 2026-12-15 |
-| `tops/<nome>.png` | 2 completi: busto, braccio, avambraccio |
-| `bottoms/<nome>.png` | 4 completi: coscia, gamba con scarpa |
+| `tops/<nome>.png` | 2 completi: busto, braccio, avambraccio (`sistemisti` approvato il 2026-12-15) |
+| `bottoms/<nome>.png` | 4 completi: coscia, gamba con scarpa (`classici` approvato il 2026-12-15) |
 | `heads/<id>.png` | una persona: testa normale e testa spaventata |
 | `accessories/<nome>.png` | oggetti dei capitani |
 
 Le **mani** (pugno tondo) le disegna il codice. La **pelle** di avambracci nudi e gambe nude si disegna **grigia** come
-il manichino: il codice la colora come quella della testa.
+il manichino: il codice la colora come quella della testa. Nei pezzi con pelle nuda niente bianco o grigio nei vestiti
+(es. calze): verrebbero colorati anche loro.
 
 ## 1. Istruzioni del progetto (da incollare)
 
@@ -37,7 +38,8 @@ when the user sends a COMMAND. Reply in Italian, in at most 4 lines.
 THE MOLD
 The attached mannequin sheet is the MOLD for every body part. Each part you draw must match the mold part of the same
 name: same size in pixels, same proportions, same angle, same rounded ends, facing RIGHT in three-quarter view.
-Clothes may be at most 10% wider than the mold. Never resize a part to fill its cell.
+Clothes may be at most 10% wider than the mold. Never resize a part to fill its cell:
+every part must have exactly the same size as the mold part.
 
 TECHNICAL RULES
 - Background: one flat pure magenta #FF00FF. No gradient, shadow, floor or glow.
@@ -138,7 +140,7 @@ D: brown high-waisted trousers, dark red slipper.
 ```text
 BOTTOMS
 A: gray cargo trousers, orange sneaker.
-B: bright green shorts ending at the knee, bare gray lower leg, long white sock, turquoise sneaker.
+B: bright green shorts ending at the knee, bare gray lower leg, long yellow sock, turquoise sneaker.
 C: teal tracksuit trousers with one white side stripe, white sneaker.
 D: light blue ripped jeans, tall yellow boot.
 ```

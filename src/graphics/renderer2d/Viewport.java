@@ -14,6 +14,9 @@ import math.Vector2D;
  */
 public final class Viewport {
 
+    /** Tolleranza sugli errori di arrotondamento nei bordi a pixel interi. */
+    private static final double EDGE_EPS = 1e-6;
+
     private final int nVirtualWidth;
     private final int nVirtualHeight;
     private double fScale = 1.0;
@@ -58,6 +61,26 @@ public final class Viewport {
     public boolean isInsideGameArea(double fWindowX, double fWindowY) {
         return fWindowX >= this.fOffsetX && fWindowX <= this.fOffsetX + this.nVirtualWidth * this.fScale
                 && fWindowY >= this.fOffsetY && fWindowY <= this.fOffsetY + this.nVirtualHeight * this.fScale;
+    }
+
+    /** Primo pixel di finestra tutto dentro l'area di gioco, da sinistra. */
+    public int innerLeft() {
+        return (int) Math.ceil(this.fOffsetX - EDGE_EPS);
+    }
+
+    /** Fine (esclusa) dei pixel di finestra tutti dentro l'area di gioco, a destra. */
+    public int innerRight() {
+        return (int) Math.floor(this.fOffsetX + this.nVirtualWidth * this.fScale + EDGE_EPS);
+    }
+
+    /** Come innerLeft, dall'alto. */
+    public int innerTop() {
+        return (int) Math.ceil(this.fOffsetY - EDGE_EPS);
+    }
+
+    /** Come innerRight, in basso. */
+    public int innerBottom() {
+        return (int) Math.floor(this.fOffsetY + this.nVirtualHeight * this.fScale + EDGE_EPS);
     }
 
     public double getScale() {

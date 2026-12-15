@@ -14,6 +14,7 @@ public class ViewportTest {
         testFitTaller();
         testRoundTrip();
         testLetterboxClamp();
+        testWholePixelBounds();
         testClampExcludesUpperBound();
         testZeroSizeIgnored();
         testCameraRoundTrip();
@@ -54,6 +55,21 @@ public class ViewportTest {
         assertVector(mViewport.windowToVirtual(10, 10), 10.0 / 1.5, 0.0, EPS, "clamp nella banda alta");
         LogTest.assertTrue(!mViewport.isInsideGameArea(10, 10), "(10,10) fuori dall'area di gioco");
         LogTest.assertTrue(mViewport.isInsideGameArea(960, 600), "centro dentro l'area di gioco");
+    }
+
+    /** Bordi dell'area di gioco su pixel interi: i pixel coperti solo in parte vanno alle bande nere. */
+    private static void testWholePixelBounds() {
+        Viewport mViewport = new Viewport(1280, 720);
+        mViewport.resize(1100, 800);   // area di gioco da y=90.625 a y=709.375
+        LogTest.assertEquals(0, mViewport.innerLeft(), "1100x800: sinistra");
+        LogTest.assertEquals(1100, mViewport.innerRight(), "1100x800: destra");
+        LogTest.assertEquals(91, mViewport.innerTop(), "1100x800: alto");
+        LogTest.assertEquals(709, mViewport.innerBottom(), "1100x800: basso");
+        for (int nW = 320; nW <= 2600; nW += 7) {
+            // Larghezza piena: gli errori di arrotondamento non devono mangiare una colonna.
+            mViewport.resize(nW, 4000);
+            LogTest.assertTrue(mViewport.innerLeft() == 0 && mViewport.innerRight() == nW, "larghezza piena " + nW);
+        }
     }
 
     private static void testZeroSizeIgnored() {

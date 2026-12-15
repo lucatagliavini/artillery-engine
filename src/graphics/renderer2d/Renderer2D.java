@@ -98,7 +98,7 @@ public class Renderer2D {
         this.bFrameOpen = false;
     }
 
-    /** Termina il frame: rimuove trasformazione virtuale e clip. Se push/pop sono
+    /** Termina il frame: rimuove trasformazione virtuale e clip, rifinisce le bande nere. Se push/pop sono
      * sbilanciati (es. eccezione a meta' frame) ripristina lo stack invece di lanciare,
      * cosi' da non mascherare l'eccezione originale quando e' chiamato in un finally. */
     public void end() {
@@ -112,7 +112,23 @@ public class Renderer2D {
         if (this.bFrameOpen) {
             this.mGC.restore();
             this.bFrameOpen = false;
+            this.coverPartialEdges();
         }
+    }
+
+    /**
+     * Ridisegna le bande nere fino al primo pixel intero dell'area di gioco. Sui pixel di bordo coperti
+     * solo in parte il clip sfuma anche il buio della luce ambiente: resterebbe una riga chiara.
+     */
+    private void coverPartialEdges() {
+        double w = this.mGC.getCanvas().getWidth(), h = this.mGC.getCanvas().getHeight();
+        int x0 = this.mViewport.innerLeft(), x1 = this.mViewport.innerRight();
+        int y0 = this.mViewport.innerTop(), y1 = this.mViewport.innerBottom();
+        this.mGC.setFill(Color.BLACK);
+        if (x0 > 0) this.mGC.fillRect(0, 0, x0, h);
+        if (x1 < w) this.mGC.fillRect(x1, 0, w - x1, h);
+        if (y0 > 0) this.mGC.fillRect(0, 0, w, y0);
+        if (y1 < h) this.mGC.fillRect(0, y1, w, h - y1);
     }
 
     /** True se nessun frame e' aperto e lo stack di trasformazioni e' bilanciato. */

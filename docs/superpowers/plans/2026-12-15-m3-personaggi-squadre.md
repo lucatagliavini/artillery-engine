@@ -192,7 +192,7 @@ Non bastano → distanza dimezzata con WARN fino a 2r; ancora insufficienti → 
 
 ### Task 6: Ritaglio dei fogli
 
-**Files:** Create `src/graphics/puppet/{PartSheet,PuppetParts}.java`, `resources/characters/heads/sistemista_1.png`; Modify `src/resources/TextureLoader.java` (`loadCharacterSheet(String)` da `resources/characters/`, con cache); Test `src/tests/PartSheetTest.java`
+**Files:** Create `src/graphics/puppet/{PartSheet,PuppetParts}.java`; Modify `src/resources/TextureLoader.java` (`loadCharacterSheet(String)` da `resources/characters/`, con cache); Test `src/tests/PartSheetTest.java`
 
 **Interfaces**
 - Consumes: `CharacterSheet`, `Settings.kits()`.
@@ -210,7 +210,8 @@ Decisioni:
 - Pugno tondo aggiunto all'avambraccio. Pezzi dietro = scuriti (0.74, 0.74, 0.78).
 - **Livelli**: figura alta 48, 96 e 192 px, ridotti con media d'area, 1 px trasparente attorno. Si usa il più piccolo non inferiore all'altezza a schermo: ridurre al volo da 400 px sfarfalla.
 - Foglio assente o cella vuota → pezzo del manichino tinto: vestiti col colore della squadra, testa col colore della pelle.
-- `heads/sistemista_1.png`: 1536×1024, la testa di `sistemisti_1/parts.png` in entrambe le celle, finché l'utente non genera quella definitiva.
+- **Teste**: perno orizzontale al centro del collo (media delle colonne piene nelle ultime righe), non del pezzo: barba e capelli
+  lunghi sposterebbero il centro. Le due espressioni usano la scala di quella normale, così la testa non cambia misura.
 
 - [ ] **Step 1: test** (fogli finti costruiti in memoria, più i file veri):
   - `testKey`: magenta → alpha 0, colore pieno → alpha 255; nessun pixel con più colore che alpha.
@@ -218,7 +219,7 @@ Decisioni:
   - `testScaledToMold`: un pezzo disegnato più grande del 16% dà la stessa altezza in unità dello scheletro (± 1%).
   - `testSkinOnlyWhereListed`: avambraccio elencato → colore della pelle; scarpa bianca di `classici.B` → ancora bianca.
   - `testLevels`: 36 → 48 px, 72 → 96, 108 → 192, 400 → 192.
-  - `testRepositorySheets`: `sistemisti.1/.2` e `classici.A-D` danno tutti i pezzi senza ripiego.
+  - `testRepositorySheets`: `sistemisti.1/.2` e `classici.A-D`, `consulenti.1/.2` e la testa `sistemista_1` danno tutti i pezzi senza ripiego.
 - [ ] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
 - [ ] **Step 5:** commit `feat(puppet): pezzi dei personaggi dai fogli`.
 

@@ -20,7 +20,7 @@ Le foto e i nomi veri restano fuori dal repository.
 | `base/mannequin.png` | stampo, approvato il 2026-12-15 |
 | `tops/<nome>.png` | 2 completi: busto, braccio, avambraccio (`sistemisti` e `consulenti` approvati il 2026-12-15) |
 | `bottoms/<nome>.png` | 4 completi: coscia, gamba con scarpa (`classici` approvato il 2026-12-15) |
-| `heads/<id>.png` | una persona: testa normale e testa spaventata |
+| `heads/<id>.png` | una persona: testa normale e testa spaventata (`sistemista_1` approvata il 2026-12-15: allegarla come riferimento di stile) |
 | `accessories/<nome>.png` | oggetti dei capitani |
 
 Le **mani** (pugno tondo) le disegna il codice. La **pelle** di avambracci nudi e gambe nude si disegna **grigia** come
@@ -66,7 +66,7 @@ BOTTOMS
 HEAD
   1536x1024, 2 columns x 1 row. The same person twice, same angle, same size: left = normal expression,
   right = shocked (eyes wide open, eyebrows up, mouth open). Head with a short rounded neck, three-quarter view facing
-  right, no shoulders, no collar. Head about 700 pixels tall. Natural skin color.
+  right, no shoulders, no collar. Head about 700 pixels tall, at least 40 pixels of background on every side of each cell. Natural skin color.
   From the photos take ONLY 3-4 recognizable traits (hair, beard, glasses, face shape) and redraw them as a friendly,
   simple cartoon: never photorealistic, never mocking. Hair is one solid shape, clearly different from the skin, without
   single strokes. Ignore clothes, pose and background of the photos.

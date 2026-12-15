@@ -2,6 +2,7 @@ package tests;
 
 import core.Settings;
 import core.config.ConfigLoader;
+import core.config.ExplosionSettings;
 import core.config.GameSettings;
 import core.config.PhysicsSettings;
 import core.config.TerrainMaterial;
@@ -31,6 +32,7 @@ public class ConfigTest {
         testLiquidType();
         testPhysicsDefaults();
         testPhysicsInvalid();
+        testExplosionDefaults();
         testWaterSinkDefaults();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST CONFIG PASSATI");
@@ -164,6 +166,13 @@ public class ConfigTest {
         LogTest.assertEquals(9, Settings.physics().rayCount(), "rayCount fuori range -> default");
         LogTest.assertEquals(900.0, Settings.physics().gravity(), "gravity non numerica -> default");
         LogTest.assertEquals(10, Settings.physics().sleepSteps(), "sleepSteps letto");
+    }
+
+    private static void testExplosionDefaults() throws Exception {
+        Settings.load(Files.createTempDirectory("cfgtest"), null);
+        ExplosionSettings mExpected = new ExplosionSettings(2800.0, 2.5, 0.35, 1500.0, 14, 12.0, 0.05, 2, 5.0);
+        LogTest.assertEquals(mExpected, Settings.explosion(), "esplosioni: default da file vuoto");
+        LogTest.assertEquals(mExpected, ExplosionSettings.defaults(), "esplosioni: defaults()");
     }
 
     private static void testWaterSinkDefaults() throws Exception {

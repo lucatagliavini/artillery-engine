@@ -2,6 +2,7 @@ package core;
 
 import core.config.ConfigLoader;
 import core.config.CameraSettings;
+import core.config.ExplosionSettings;
 import core.config.GameSettings;
 import core.config.MapSettings;
 import core.config.PhysicsSettings;
@@ -30,6 +31,7 @@ public final class Settings {
     private static CameraSettings mCamera = null;
     private static WaterSettings mWater = null;
     private static PhysicsSettings mPhysics = null;
+    private static ExplosionSettings mExplosion = null;
 
 
     private Settings() {
@@ -69,6 +71,7 @@ public final class Settings {
 
         CameraSettings mCameraSettings = CameraSettings.from(mConfig);
         PhysicsSettings mPhysicsSettings = PhysicsSettings.from(mConfig);
+        ExplosionSettings mExplosionSettings = ExplosionSettings.from(mConfig);
         ConfigLoader mMapConfig = ConfigLoader.load(mConfigDir.resolve(MAP_CONFIG_FILE));
         MapSettings mMapSettings = MapSettings.from(mMapConfig);
         WaterSettings mWaterSettings = WaterSettings.from(mMapConfig);
@@ -83,6 +86,7 @@ public final class Settings {
         mCamera = mCameraSettings;
         mWater = mWaterSettings;
         mPhysics = mPhysicsSettings;
+        mExplosion = mExplosionSettings;
 
         mCurrent = mSettings;
         return mSettings;
@@ -120,6 +124,12 @@ public final class Settings {
         return mPhysics;
     }
 
+    /** Impostazioni delle esplosioni (game.properties). */
+    public static synchronized ExplosionSettings explosion() {
+        get();
+        return mExplosion;
+    }
+
     /** Azzera lo stato (solo per i test). */
     public static synchronized void resetForTests() {
         mCurrent = null;
@@ -127,5 +137,6 @@ public final class Settings {
         mCamera = null;
         mWater = null;
         mPhysics = null;
+        mExplosion = null;
     }
 }

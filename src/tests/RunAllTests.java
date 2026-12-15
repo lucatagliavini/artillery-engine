@@ -18,6 +18,7 @@ public class RunAllTests {
         TerrainCollisionTest.runAllTests();
         WaterSystemTest.runAllTests();
         BodiesTest.runAllTests();
+        ExplosionSystemTest.runAllTests();
         CameraControllerTest.runAllTests();
         ParallaxBackgroundTest.runAllTests();
         DebugScriptTest.runAllTests();

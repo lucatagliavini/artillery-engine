@@ -15,13 +15,12 @@ import ecs.components.SleepComponent;
 import ecs.components.TransformComponent;
 import ecs.components.VelocityComponent;
 import ecs.systems.MotionSystem;
+import ecs.systems.PhysicsEvents;
 import ecs.systems.PhysicsQueries;
 import ecs.systems.TerrainCollisionSystem;
 import math.Vector2D;
 import terrain.TerrainGenerator;
 import terrain.TerrainMask;
-import terrain.TerrainQuery;
-import terrain.TerrainQuery.Contact;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -57,6 +56,10 @@ public class TerrainCollisionTest {
         testIsSettled();
         testEveryBodySettlesOnHills();
         testWedgedBodySettles();
+        testNeverEntersThinSpikes();
+        testNeverEntersRealTerrain();
+        testTerrainGivesNoEnergy();
+        testWedgedBodyHasNoSpeed();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST TERRAINCOLLISION PASSATI");
     }
@@ -89,9 +92,14 @@ public class TerrainCollisionTest {
     }
 
     static World world(TerrainMask m, PhysicsSettings s) {
+        return world(m, s, new PhysicsEvents());
+    }
+
+    static World world(TerrainMask m, PhysicsSettings s, PhysicsEvents mEvents) {
         World w = new World();
+        w.registerSystem(mEvents);
         w.registerSystem(new MotionSystem(s, () -> 0.0));
-        w.registerSystem(new TerrainCollisionSystem(m, s));
+        w.registerSystem(new TerrainCollisionSystem(m, s, mEvents));
         return w;
     }
 
@@ -243,8 +251,7 @@ public class TerrainCollisionTest {
         Body b = body(w, 200, 253, 0, 0, 6, 0.3, 0.2, -1);
         run(w, 30 * DT, null);
         LogTest.assertTrue(b.y() <= 244.5, "uscita dal solido: y=" + b.y());
-        Contact c = TerrainQuery.fan(m, b.x(), b.y(), 6, 0, 1, 2 * Math.PI, 18, 0);
-        LogTest.assertTrue(c == null || c.minDist() >= 5.5, "non piu' compenetrata");
+        near(0, penetration(m, b.x(), b.y(), 6), 1e-6, "non piu' compenetrata");
     }
 
     private static void testNonFiniteBodyRemoved() {
@@ -365,6 +372,106 @@ public class TerrainCollisionTest {
             }
             run(w, 12, null);
             LogTest.assertEquals(0, PhysicsQueries.awakeCount(w), "corpi mai fermi, mappa " + nSeed);
+        }
+    }
+
+    /** Quanto il cerchio entra nella roccia, misurato su ogni cella (0 = non entra). */
+    static double penetration(TerrainMask m, double x, double y, double r) {
+        double fNearest = r;
+        for (int j = (int) Math.floor(y - r); j <= y + r; j++) {
+            for (int i = (int) Math.floor(x - r); i <= x + r; i++) {
+                if (!m.isSolid(i, j)) continue;
+                double dx = Math.max(0, Math.max(i - x, x - (i + 1))), dy = Math.max(0, Math.max(j - y, y - (j + 1)));
+                fNearest = Math.min(fNearest, Math.hypot(dx, dy));
+            }
+        }
+        return r - fNearest;
+    }
+
+    /** Punte larghe 1-4 px: con i soli raggi passavano tra uno e l'altro ed entravano fin quasi al centro. */
+    private static void testNeverEntersThinSpikes() {
+        for (double r : new double[]{2.5, 6, 11}) {
+            for (int nWidth = 1; nWidth <= 4; nWidth++) {
+                for (double fOffset = -0.95 * r; fOffset <= 0.95 * r; fOffset += 0.37) {
+                    TerrainMask m = floor();
+                    fill(m, 200, 150, 200 + nWidth, FLOOR, TerrainMask.DIRT);
+                    World w = world(m, PhysicsSettings.defaults());
+                    Body b = body(w, 200 + nWidth / 2.0 + fOffset, 60, 0, 0, r, 0.35, 1, -1, new SleepComponent());
+                    String mCase = "punta " + nWidth + " px, raggio " + r + ", scarto " + fOffset;
+                    run(w, 4, () -> near(0, penetration(m, b.x(), b.y(), r), 1e-6, mCase));
+                }
+            }
+        }
+    }
+
+    /** Scorrere attorno alle sporgenze non deve regalare quota: si misura in px di altezza equivalente. */
+    private static void testTerrainGivesNoEnergy() {
+        double g = PhysicsSettings.defaults().gravity();
+        TerrainMask m = TerrainGenerator.generate(3840, 1080, 1, MapSettings.from(ConfigLoader.load(Path.of("non-esiste", "map.properties"))));
+        Random mRandom = new Random(1);
+        for (int i = 0; i < 60; i++) m.carveCircle(mRandom.nextInt(3840), 300 + mRandom.nextInt(600), 20 + mRandom.nextInt(40));
+        World w = world(m, PhysicsSettings.defaults());
+        Entity[] mBodies = new Entity[150];
+        double[] fLast = new double[mBodies.length], fGained = new double[mBodies.length];
+        for (int i = 0; i < mBodies.length; i++) {
+            mBodies[i] = game.Bodies.dummy(w, 200 + mRandom.nextDouble() * 3400, 40);
+            w.getComponent(mBodies[i], VelocityComponent.class).vVelocity.set(mRandom.nextGaussian() * 500, 0);
+            fLast[i] = energy(w, mBodies[i], g);
+        }
+        for (int s = 0; s < 20 / DT; s++) {
+            w.update(DT);
+            for (int i = 0; i < mBodies.length; i++) {
+                if (!w.isAlive(mBodies[i])) continue;
+                double e = energy(w, mBodies[i], g);
+                if (e - fLast[i] > 0.05) fGained[i] += e - fLast[i];
+                fLast[i] = e;
+            }
+        }
+        for (int i = 0; i < mBodies.length; i++) LogTest.assertTrue(fGained[i] < 10, "corpo " + i + ": quota regalata " + fGained[i]);
+    }
+
+    /** Tra due pareti piu' strette del corpo: resta fermo, e fermo deve essere anche in velocita'. */
+    private static void testWedgedBodyHasNoSpeed() {
+        for (int nGap = 15; nGap <= 21; nGap++) {
+            TerrainMask m = new TerrainMask(W, H);
+            fill(m, 0, 150, 200, H, TerrainMask.DIRT);
+            fill(m, 200 + nGap, 150, W, H, TerrainMask.DIRT);
+            World w = world(m, PhysicsSettings.defaults());
+            Body b = body(w, 200 + nGap / 2.0, 100, 0, 0, 11, 0, 0, -1);
+            run(w, 2, null);
+            LogTest.assertTrue(b.y() < 152, "fessura " + nGap + ": incastrato, y=" + b.y());
+            double v = w.getComponent(b.e(), VelocityComponent.class).vVelocity.length();
+            LogTest.assertTrue(v < 20, "fessura " + nGap + ": velocita' accumulata " + v);
+        }
+    }
+
+    private static double energy(World w, Entity e, double g) {
+        double v = w.getComponent(e, VelocityComponent.class).vVelocity.length();
+        return v * v / 2 / g - w.getComponent(e, TransformComponent.class).vPosition.getY();
+    }
+
+    private static void testNeverEntersRealTerrain() {
+        MapSettings s = MapSettings.from(ConfigLoader.load(Path.of("non-esiste", "map.properties")));
+        for (long nSeed = 0; nSeed < 3; nSeed++) {
+            TerrainMask m = TerrainGenerator.generate(3840, 1080, nSeed, s);
+            Random r = new Random(nSeed);
+            for (int i = 0; i < 60; i++) m.carveCircle(300 + r.nextDouble() * 3200, 400 + r.nextDouble() * 500, 20 + r.nextDouble() * 25);
+            World w = world(m, PhysicsSettings.defaults());
+            List<Body> mBodies = new ArrayList<>();
+            List<Double> mRadii = new ArrayList<>();
+            for (int i = 0; i < 100; i++) {
+                double fRadius = 2 + r.nextDouble() * 9;
+                mBodies.add(body(w, 200 + r.nextDouble() * 3400, 60, r.nextGaussian() * 500, r.nextGaussian() * 300, fRadius, 0.35, 1, -1, new SleepComponent()));
+                mRadii.add(fRadius);
+            }
+            String mMap = "mappa " + nSeed;
+            run(w, 15, () -> {
+                for (int i = 0; i < mBodies.size(); i++) {
+                    Body b = mBodies.get(i);
+                    if (w.isAlive(b.e())) near(0, penetration(m, b.x(), b.y(), mRadii.get(i)), 1e-6, mMap + ", corpo " + i);
+                }
+            });
+            LogTest.assertEquals(0, PhysicsQueries.awakeCount(w), mMap + ": corpi mai fermi");
         }
     }
 

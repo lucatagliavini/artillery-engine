@@ -1,0 +1,68 @@
+package ecs.systems;
+
+import ecs.Entity;
+import ecs.GameSystem;
+import ecs.Stage;
+import ecs.World;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**********************************************************************************************
+ * Cio' che e' successo ai corpi nell'ultimo step, per le regole di gioco (design sez. 5.5): la fisica
+ * scrive, chi serve legge in POST_UPDATE o dopo World.update. La lista si svuota all'inizio dello step seguente.
+ */
+public final class PhysicsEvents implements GameSystem {
+
+    public sealed interface Event permits Impact, Removed {
+        Entity entity();
+    }
+
+    /**
+     * Corpo che tocca il terreno: all'inizio di ogni contatto, anche lento, e a ogni rimbalzo. Al massimo uno
+     * per corpo e per step, il piu' violento.
+     * @param x punto di contatto
+     * @param y punto di contatto
+     * @param nx normale unitaria, dal terreno verso il corpo
+     * @param ny come nx
+     * @param speed velocita' contro il terreno (px/s)
+     */
+    public record Impact(Entity entity, double x, double y, double nx, double ny, double speed) implements Event {
+    }
+
+    /** Corpo tolto dal mondo dalla fisica; l'entity e' gia' distrutta, resta valida come identita'. */
+    public record Removed(Entity entity, double x, double y, Cause cause) implements Event {
+    }
+
+    public enum Cause {
+        /** Rimasto nel liquido per water.sinkTime. */
+        SUNK,
+        /** Caduto sotto la mappa, o creato oltre i bordi. */
+        OUT_OF_MAP,
+        /** Posizione, velocita' o raggio non validi. */
+        INVALID
+    }
+
+    private final List<Event> mEvents = new ArrayList<>();
+
+
+    void add(Event e) {
+        this.mEvents.add(e);
+    }
+
+    /** Eventi dell'ultimo step, in ordine (sola lettura). */
+    public List<Event> all() {
+        return Collections.unmodifiableList(this.mEvents);
+    }
+
+    @Override
+    public Stage getStage() {
+        return Stage.PRE_UPDATE;
+    }
+
+    @Override
+    public void update(World mWorld, double fDeltaTime) {
+        this.mEvents.clear();
+    }
+}

@@ -33,6 +33,9 @@ public final class ExplosionSystem implements GameSystem {
     public record Explosion(double x, double y, double radius, double push) {
     }
 
+    /** Limite della spinta (px/s), molto oltre ogni maxSpeed: valori assurdi non diventano infiniti. */
+    private static final double MAX_PUSH_SPEED = 1e6;
+
     private final TerrainMask mMask;
     private final ExplosionSettings mSettings;
     private final Random mRandom;
@@ -110,7 +113,7 @@ public final class ExplosionSystem implements GameSystem {
     /** Spinge un corpo; ritorna la sua nuova velocita', 0 se fuori portata. */
     private double push(Explosion e, Vector2D vPos, Vector2D vVel, double fMass, double r) {
         double dx = vPos.getX() - e.x(), dy = vPos.getY() - e.y(), fCentre = Math.hypot(dx, dy);
-        double fDv = speedFor(Math.max(0.0, fCentre - r), e.radius() * this.mSettings.blastFactor(), e.push(), fMass);
+        double fDv = Math.min(MAX_PUSH_SPEED, speedFor(Math.max(0.0, fCentre - r), e.radius() * this.mSettings.blastFactor(), e.push(), fMass));
         if (!(fDv > 0.0)) return 0.0;
         double ux = 0.0, uy = -1.0;
         if (fCentre >= 1e-6) {

@@ -201,7 +201,8 @@ aggiornamento per-frame):
 | PRE_UPDATE | `InputSystem` | traduce input → azioni del personaggio attivo (via `ActionMap`; punto di aggancio futuro per l'AI: un "controller" per squadra) |
 | UPDATE | `CharacterControllerSystem` | camminata, salto, abbassarsi, mira, oscillazione mirino |
 | UPDATE | `WeaponSystem` | carica, sparo, creazione proiettili / hitscan / incursione |
-| PHYSICS | `MotionSystem` + `TerrainCollisionSystem` | integrazione (gravità, vento), sotto-passi, collisione ray-fan, rimbalzi, sonno |
+| PRE_UPDATE | `PhysicsEvents` | svuota gli eventi dello step precedente |
+| PHYSICS | `MotionSystem` + `TerrainCollisionSystem` | integrazione (gravità, vento), sotto-passi, contatto esatto, rimbalzi, sonno |
 | PHYSICS | `WaterSurface.step` | simulazione della superficie (sez. 5.11) |
 | PHYSICS | `WaterSystem` (M2) | attraversamento della superficie → splash; sott'acqua: galleggiamento parziale + attrito, affondamento, rimozione dopo `water.sinkTime` (morte per annegamento in M4) |
 | PHYSICS | `ParticleSystem.step` | gocce, bolle, anelli (sez. 5.12) |
@@ -221,14 +222,17 @@ Per ogni corpo dinamico (cerchio) e ogni step fisso (120 UPS):
 1. Integra velocità: gravità (`gravity × scala`) + vento (solo se `WindAffected`).
 2. **Sotto-passi**: numero di sotto-passi tale che lo spostamento per sotto-passo ≤ metà
    raggio del cerchio (anti-tunneling).
-3. In ogni sotto-passo: lancia **N raggi a ventaglio** dal centro sulla **semicirconferenza
-   rivolta verso la velocità**, lunghi il raggio (+ spostamento del sotto-passo). I raggi che
-   intersecano celle solide vengono mediati → **normale di contatto** (opposta alla media
-   delle direzioni colpite).
+3. In ogni sotto-passo il corpo avanza **fino al punto esatto di contatto** col terreno, mai oltre: ogni
+   cella vicina conta come un quadrato pieno, quindi il cerchio non entra mai nella roccia, nemmeno su
+   punte larghe 1 px (rivisto con l'utente, 2026-12-15: i soli raggi lasciavano buchi di circa 4 px).
+   La **normale di contatto** resta quella a raggi: opposta alla media delle direzioni colpite, su raggi
+   fissi e simmetrici tutto attorno; una punta che nessun raggio vede usa la direzione esatta.
+   Di striscio il corpo scorre attorno alle sporgenze e il dislivello si paga in velocità; incastrato tra
+   due sporgenze si ferma del tutto. Il terreno non regala mai energia.
 4. Risposta: componente normale riflessa × `bounciness`, componente tangenziale ridotta
    dall'attrito di Coulomb (`physics.friction` × impulso normale: indipendente da `loop.ups`; sotto
-   arctan(friction) i pendii trattengono il corpo); il corpo viene riportato fuori dal solido lungo la
-   normale e **prosegue con la nuova velocità per il tempo rimasto dello step**: un urto violento
+   arctan(friction) i pendii trattengono il corpo); il corpo
+   **prosegue con la nuova velocità per il tempo rimasto dello step**: un urto violento
    non deve sembrare "appiccicoso". Un contatto di striscio (velocità non diretta verso il solido)
    non frena l'avanzamento.
 5. Conteggio rimbalzi: al raggiungimento di `maxBounces` il detrito viene rimosso; un
@@ -236,6 +240,11 @@ Per ogni corpo dinamico (cerchio) e ogni step fisso (120 UPS):
 6. **Sonno**: se velocità < soglia per K step consecutivi a contatto → addormentato
    (velocità 0, non più simulato) finché un'esplosione vicina o il terreno sottostante
    rimosso non lo risveglia.
+
+**Eventi (`PhysicsEvents`)**: la fisica segnala per uno step `Impact` (inizio di ogni contatto e ogni
+rimbalzo: punto, normale, velocità) e `Removed` (motivo: affondato, fuori mappa, non valido). Li leggono le
+regole di gioco: granata che esplode al contatto, morte in acqua. Un corpo creato oltre i bordi viene rimosso
+con WARN.
 
 **`isSettled()`**: vero quando ogni corpo dinamico è addormentato o rimosso. Usato dalla
 macchina a stati (caduta iniziale, assestamento a fine turno). **Timeout di sicurezza**

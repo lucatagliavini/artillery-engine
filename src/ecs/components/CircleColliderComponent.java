@@ -6,6 +6,8 @@ import ecs.Component;
 public class CircleColliderComponent implements Component {
 
     public double fRadius;
+    /** A contatto col terreno nell'ultimo step simulato. */
+    public boolean bContact = false;
 
     public CircleColliderComponent(double fRadius) {
         this.fRadius = fRadius;

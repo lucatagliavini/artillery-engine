@@ -14,6 +14,7 @@ import ecs.systems.ExplosionSystem;
 import ecs.systems.ExplosionSystem.Explosion;
 import ecs.systems.LifetimeSystem;
 import ecs.systems.MotionSystem;
+import ecs.systems.PhysicsEvents;
 import ecs.systems.PhysicsQueries;
 import ecs.systems.TerrainCollisionSystem;
 import game.Bodies;
@@ -40,6 +41,7 @@ public class ExplosionSystemTest {
         testBodyAtCentreGoesUp();
         testBadExplosionIgnored();
         testManyExplosionsClamped();
+        testAbsurdPushStaysFinite();
         testChainedExplosionWaitsNextStep();
         testDebrisOnlyWhenCarved();
         testThrownDummyStaysInMapAndSettles();
@@ -67,7 +69,9 @@ public class ExplosionSystemTest {
             PhysicsSettings ps = TerrainCollisionTest.settings(fGravity, 256);
             this.x = new ExplosionSystem(this.m, settings(fLift, nDebris), new Random(7), () -> 0xFF884422, mOnExplosion);
             this.w.registerSystem(new MotionSystem(ps, () -> 0.0));
-            this.w.registerSystem(new TerrainCollisionSystem(this.m, ps));
+            PhysicsEvents mEvents = new PhysicsEvents();
+            this.w.registerSystem(mEvents);
+            this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, mEvents));
             this.w.registerSystem(this.x);
             this.w.registerSystem(new LifetimeSystem());
         }
@@ -175,6 +179,14 @@ public class ExplosionSystemTest {
         s.w.update(DT);
         double v = s.vel(e).length();
         LogTest.assertTrue(v > 1000 && v <= 1500 + 1e-6, "velocita' limitata: " + v);
+    }
+
+    private static void testAbsurdPushStaysFinite() {
+        Scene s = new Scene();
+        Entity e = Bodies.debris(s.w, 420, 200, 0, 0, 2, 5, 0);
+        s.x.explode(400, 200, 40, 1e308);
+        s.w.update(DT);
+        LogTest.assertTrue(s.vel(e).length() > 1000 && s.vel(e).length() <= 1500 + 1e-6, "velocita' limitata: " + s.vel(e).length());
     }
 
     private static void testChainedExplosionWaitsNextStep() {

@@ -60,7 +60,6 @@ public final class CameraController {
         this.fTargetZoom = this.clampZoom(fZoom);
     }
 
-    /** Porta subito la camera sull'obiettivo (limiti applicati). */
     /**
      * Inquadratura iniziale della partita: centrata in x e appoggiata al fondo della mappa,
      * cosi' l'acqua e' sempre in vista (il clamp porta la camera dentro i limiti). Immediata.
@@ -70,6 +69,7 @@ public final class CameraController {
         this.snap();
     }
 
+    /** Porta subito la camera sull'obiettivo (limiti applicati). */
     public void snap() {
         this.clampTarget();
         this.mCamera.setZoom(this.fTargetZoom);

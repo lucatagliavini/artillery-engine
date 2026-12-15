@@ -36,17 +36,19 @@ public final class WaterSystem implements GameSystem {
     private final TerrainMask mMask;
     private final WaterSettings mSettings;
     private final PhysicsSettings mPhysics;
+    private final PhysicsEvents mEvents;
     private final List<Entity> mSunk = new ArrayList<>();
     private int nSplashes = 0;
 
 
     public WaterSystem(WaterSurface mWater, ParticleSystem mParticles, TerrainMask mMask,
-                       WaterSettings mSettings, PhysicsSettings mPhysics) {
+                       WaterSettings mSettings, PhysicsSettings mPhysics, PhysicsEvents mEvents) {
         this.mWater = mWater;
         this.mParticles = mParticles;
         this.mMask = mMask;
         this.mSettings = mSettings;
         this.mPhysics = mPhysics;
+        this.mEvents = mEvents;
     }
 
     @Override
@@ -98,6 +100,7 @@ public final class WaterSystem implements GameSystem {
         if (mBody.fTimeUnderwater >= this.mSettings.sinkTime()) {
             Log.debug(LogCategory.WATER, "Affondato: " + mEntity);
             this.mSunk.add(mEntity);
+            this.mEvents.add(new PhysicsEvents.Removed(mEntity, vPos.getX(), vPos.getY(), PhysicsEvents.Cause.SUNK));
         }
     }
 

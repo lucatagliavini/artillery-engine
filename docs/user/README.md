@@ -29,18 +29,20 @@ mappa procedurale distruttibile circondata da acqua che si increspa, esplorabile
 
 | Tasto | Azione |
 |-------|--------|
-| Frecce | Spostano la camera |
+| I J K L | Spostano la camera |
 | Tasto centrale del mouse (trascina) | Sposta la camera |
-| Rotella | Zoom verso il punto sotto il cursore (fino alla mappa intera) |
+| Ctrl + rotella | Zoom verso il punto sotto il cursore (fino alla mappa intera) |
 | F3 | Overlay di debug: FPS, UPS, tempi CPU, seed, dimensioni mappa, zoom, cella sotto il cursore |
 | F11 | Schermo intero on/off |
+
+Frecce, WASD, spazio, click sinistro e rotella da sola sono liberi: serviranno ai personaggi.
 
 Solo con `debug=true` in `game.properties`:
 
 | Tasto | Azione |
 |-------|--------|
 | Click destro | Esplosione (cratere di raggio `debug.carveRadius`, spinta a raggera, fuoco, fumo e braci); i muri grigi sono indistruttibili |
-| Click sinistro | Splash di prova nell'acqua sotto il cursore ("granata"); con **Shift** "personaggio" |
+| F9 | Splash di prova nell'acqua sotto il cursore ("granata"); con **Shift** "personaggio" |
 | F6 | Fa cadere dall'alto `debug.spawnCount` sfere (una ogni 5 è un manichino bianco); con **Shift** un ventaglio di detriti dal cursore |
 | F7 / F8 | Vento verso sinistra / destra (passi di 0.1, da -1 a 1): cambia le onde |
 | F5 | Genera una nuova mappa con un seed casuale (scritto nel log) |
@@ -77,7 +79,7 @@ File `resources/config/game.properties` (commentato). Principali chiavi:
 
 | `camera.smoothing` | 10 | rapidità della camera nel raggiungere posizione e zoom |
 | `camera.zoomMax` / `camera.zoomStep` | 2.0 / 1.15 | zoom massimo, fattore per scatto di rotella |
-| `camera.keyPanSpeed` | 900 | velocità delle frecce (px schermo/s) |
+| `camera.keyPanSpeed` | 900 | velocità della camera con I J K L (px schermo/s) |
 | `debug.carveRadius` | 40 | raggio del cratere di debug |
 | `debug.spawnCount` | 20 | sfere create da F6 |
 | `explosion.push` | 2800 | spinta: px/s dati a un corpo di massa 1 a ridosso (personaggio = massa 4) |
@@ -86,7 +88,7 @@ File `resources/config/game.properties` (commentato). Principali chiavi:
 | `explosion.shake` / `explosion.hitStop` | 12 / 0.05 | tremolio della camera (px) e fermo immagine (s); 0 = spento |
 | `explosion.smolderPoints` / `explosion.smolderTime` | 2 / 5 | punti di brace per cratere, al massimo, e durata (s) |
 | `physics.gravity` | 900 | gravità dei corpi (px/s²) |
-| `physics.rayCount` / `physics.maxSubsteps` | 9 / 256 | raggi per la collisione, sotto-passi massimi per corpo |
+| `physics.rayCount` / `physics.maxSubsteps` | 9 / 256 | raggi (metà cerchio) per la normale di contatto, sotto-passi massimi per corpo |
 | `physics.sleepSpeed` / `physics.sleepSteps` | 12 / 30 | sotto questa velocità (px/s), o fermo sul posto, per tanti step il corpo si addormenta |
 | `physics.bounceMinSpeed` | 30 | sotto questa velocità d'urto (px/s) il corpo si appoggia senza rimbalzare |
 | `physics.friction` | 0.6 | attrito sul terreno: più basso = si scivola più lontano; i pendii fino a circa 31° trattengono i corpi (1 = 45°, 0 = ghiaccio) |

@@ -14,6 +14,9 @@ import ecs.components.VelocityComponent;
 import ecs.components.WaterBodyComponent;
 import ecs.systems.MotionSystem;
 import ecs.systems.PhysicsQueries;
+import ecs.systems.PhysicsEvents;
+import ecs.systems.PhysicsEvents.Cause;
+import ecs.systems.PhysicsEvents.Removed;
 import ecs.systems.TerrainCollisionSystem;
 import ecs.systems.WaterSystem;
 import effects.ParticleSystem;
@@ -34,6 +37,7 @@ public class WaterSystemTest {
         testSplashOnEntryOnce();
         testSinksSlowerThanFreeFall();
         testRemovedAfterSinkTime();
+        testSinkingIsReported();
         testNoSplashWhenEnteringUpwards();
         testSleepingBodyStillSinks();
         testBodyOnShoreSurvivesWaves();
@@ -52,6 +56,7 @@ public class WaterSystemTest {
         final ParticleSystem particles = new ParticleSystem(2000, 1);
         final WaterSurface water;
         final WaterSystem system;
+        final PhysicsEvents events = new PhysicsEvents();
         final TerrainMask mask = new TerrainMask(1280, 720);
 
         Scene(String mOverrides) throws Exception {
@@ -61,9 +66,10 @@ public class WaterSystemTest {
             TerrainMask m = this.mask;
             TerrainCollisionTest.fill(m, 0, 700, 1280, 720, TerrainMask.DIRT);
             this.water = new WaterSurface(1280, REST, ws, DT);
-            this.system = new WaterSystem(this.water, this.particles, m, ws, ps);
+            this.system = new WaterSystem(this.water, this.particles, m, ws, ps, this.events);
+            this.w.registerSystem(this.events);
             this.w.registerSystem(new MotionSystem(ps, () -> 0.0));
-            this.w.registerSystem(new TerrainCollisionSystem(m, ps));
+            this.w.registerSystem(new TerrainCollisionSystem(m, ps, this.events));
             this.w.registerSystem(this.system);
         }
 
@@ -127,6 +133,16 @@ public class WaterSystemTest {
         s.run(0.15);
         LogTest.assertTrue(!s.w.isAlive(e), "rimossa entro 1.05 s");
         LogTest.assertTrue(PhysicsQueries.isSettled(s.w), "mondo assestato dopo la rimozione");
+    }
+
+    private static void testSinkingIsReported() throws Exception {
+        Scene s = new Scene("water.sinkTime=1\n");
+        Entity e = s.ball(450, 0, true);
+        for (int i = 0; i < 1200 && s.w.isAlive(e); i++) s.w.update(DT);
+        Removed r = (Removed) s.events.all().getLast();
+        LogTest.assertEquals(e, r.entity(), "chi e' affondato");
+        LogTest.assertEquals(Cause.SUNK, r.cause(), "motivo");
+        LogTest.assertTrue(r.y() > REST, "punto sott'acqua");
     }
 
     private static void testNoSplashWhenEnteringUpwards() throws Exception {

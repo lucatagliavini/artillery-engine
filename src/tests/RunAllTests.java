@@ -16,6 +16,7 @@ public class RunAllTests {
         TerrainTileTest.runAllTests();
         MotionSystemTest.runAllTests();
         TerrainCollisionTest.runAllTests();
+        PhysicsEventsTest.runAllTests();
         WaterSystemTest.runAllTests();
         BodiesTest.runAllTests();
         ExplosionSystemTest.runAllTests();

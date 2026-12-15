@@ -12,8 +12,8 @@ una **fisica veloce e precisa contro un terreno a maschera di pixel**.
 La **v1.0-alpha** serve a dimostrare che il motore funziona: niente sprite, solo geometria
 placeholder (cerchi, rettangoli, linee) per personaggi, proiettili e detriti. Fanno eccezione, per
 scelta dell'utente (2026-12-15), terreno, sfondi e particelle di fuoco e fumo, che usano immagini.
-Le sprite dei personaggi arrivano dopo: spritesheet originali generati dall'utente con un modello di
-immagini, con animazioni e numero di frame scelti da lui (deciso il 2026-12-15).
+I personaggi sono **marionette** (deciso il 2026-12-15): pezzi ritagliati da immagini originali generate dall'utente,
+montati e animati dal codice, senza fogli di animazione (sez. 5.15).
 
 Il lavoro è diviso in **milestone** (sez. 9), ognuna testabile da sola, con log leggibili sia
 dall'utente sia da Claude per il debug.
@@ -33,8 +33,9 @@ dall'utente sia da Claude per il debug.
 - Tutto configurabile da file `.properties`; log su file.
 
 **Non-obiettivi v1.0-alpha** (dopo, ma l'architettura deve lasciare posto)
-- Sprite/animazioni da atlas, volti nell'HUD (in alpha: quadrati colorati).
-- AI avversaria (in alpha: hotseat, entrambe le squadre umane).
+- Volti nell'HUD (in alpha: quadrati colorati).
+- AI avversaria (in alpha: hotseat, entrambe le squadre umane) e robot AI come squadra nemica.
+- Capitani con abilità uniche e reclutamento del capitano sconfitto al posto di un componente.
 - Inventario con raccolta armi/bonus (in alpha: lista fissa per squadra).
 - Acqua che sale (sudden death), suoni, menu principale, rete.
 
@@ -185,7 +186,7 @@ aggiornamento per-frame):
 | `BounceComponent` | bounciness, attrito, rimbalzi max (−1 = infiniti) |
 | `SleepComponent` | flag addormentato, contatore step sotto soglia |
 | `LifetimeComponent` | durata residua (detriti, effetti) |
-| `CharacterComponent` | nome, squadra, stato (a terra/in volo/abbassato/morto), direzione, angolo mirino |
+| `CharacterComponent` | scheda, squadra, stato (a terra/in volo/sbalzato), abbassato, direzione, angolo mirino |
 | `HealthComponent` | HP correnti/massimi |
 | `TeamComponent` | indice squadra |
 | `ProjectileComponent` | arma di origine, esplode all'impatto, proprietario |
@@ -266,12 +267,15 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
 
 ### 5.6 Personaggi
 
-- Corpo: cerchio (placeholder: cerchio colorato del colore squadra + linea del mirino).
+- Corpo: cerchio di raggio 11 px per la fisica; disegno a marionetta alto `character.height` px (36), coi piedi sul
+  fondo del cerchio e la testa che sporge sopra.
+- **Fermo a terra = addormentato** per la fisica: cammina spostato dalla sua logica; lo svegliano esplosioni e
+  terreno che manca.
 - **Camminata** (←/→ o A/D): avanza lungo la superficie; sale gradini fino a
   `maxStepHeight` px; si ferma davanti a pendenze/muri più alti; cade se perde il terreno.
   Non usa il rimbalzo: logica a parte sulla stessa maschera.
-- **Direzione** *(scelta di Claude)*: il personaggio guarda verso l'**ultima direzione di
-  camminata**; il mirino è indipendente (si può camminare a destra e mirare a sinistra).
+- **Direzione** *(scelta di Claude, rivista per le marionette)*: camminando guarda dove cammina; da fermo si gira
+  verso il cursore, così il braccio non mira mai all'indietro. Il salto va dove guarda.
 - **Salto** (↑ o W): impulso fisso in avanti nella direzione in cui guarda il personaggio;
   in volo è un cerchio balistico (senza rimbalzo, o rimbalzo molto basso); all'atterraggio
   torna a camminare.
@@ -283,6 +287,9 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
   camminare. Contro pareti, soffitto e bordi della mappa **rimbalza** e resta nella mappa.
   **Nessun danno da urto, caduta o volo**: conta solo il danno dell'esplosione (deciso
   dall'utente, 2026-12-15).
+- **Caratteristiche** (deciso con l'utente, 2026-12-15), da 1 a 5, 3 = normale, uguali per giocatore e AI: **vita** (HP),
+  **passo** (velocità), **salto** (forza), **mano ferma** (oscillazione del mirino), **braccio** (gittata dei lanci, M4),
+  **stazza** (massa: quanto vola via). Valore = base × (1 + `character.statStep` × (n − 3)); per la mano ferma il segno è opposto.
 - **Morte**: HP ≤ 0 o contatto con l'acqua → morto (placeholder: lapide/croce o cerchio
   grigio); resta nell'HUD sbiadito; salta i turni.
 
@@ -377,9 +384,10 @@ caricati.
   `water.maxDisplacement`, `water.splashImpulse`, `water.ambientBubblesPerSecond`, colori
   `water.colorTop/Bottom/Back` in `#AARRGGBB`), `particles.max`, tipo di liquido `water.type`
   (`WATER`/`LAVA`/`ACID`, solo aspetto), tema `terrain.material`, `map.background`, `terrain.scorchWidth`.
-- `team1.properties`, `team2.properties`: nome, colore, percorso atlas (non usato in alpha),
-  personaggi (`name 1.1`…`name 1.4` / `name 2.1`…`name 2.4`) con HP massimi (default 100),
-  velocità camminata, forza salto.
+- `team1.properties`, `team2.properties`: nome, colore, elenco degli id dei personaggi.
+- `characters/<id>.properties`: la **scheda**, separata dalla squadra (un personaggio può cambiare squadra): nome, testa,
+  sopra, sotto, pelle, corporatura, sei caratteristiche.
+- `kits.properties`: quali pezzi dei vestiti mostrano pelle nuda, da colorare.
 - `weapons.properties`: parametri delle 3 armi (sez. 5.7).
 
 ### 5.11 Acqua dinamica (decisa con l'utente, prototipo approvato)
@@ -502,6 +510,18 @@ POST_UPDATE, in quest'ordine:
 - Smoothing delle immagini attivo solo per sfondo e particelle; terreno a pixel netti.
 - Immagine mancante → ERROR nel log e sfumature generate dal codice: il gioco prosegue.
 
+### 5.15 Marionette e squadre (deciso con l'utente, 2026-12-15)
+
+- Personaggio = **testa + sopra** (busto, braccio, avambraccio) **+ sotto** (coscia, gamba con scarpa), più colore della pelle e
+  corporatura. Uno scheletro unico per tutti; le animazioni sono angoli calcolati dal codice. Accessori: dopo M3.
+- Pezzi da fogli su magenta, riportati alla misura del manichino (`resources/characters/base/mannequin.png`), perché
+  le immagini generate escono fino al 16% più grandi. Formato e prompt: `docs/assets/PROMPT_PERSONAGGI.md`.
+- Pelle disegnata grigia e colorata dal codice; mani a pugno tondo disegnate dal codice; arti dietro = stessi pezzi, scuriti.
+- Foglio mancante → ERROR e pezzi del manichino col colore della squadra: il gioco prosegue.
+- Squadre: Consulenti, Sistemisti, Architetti, Operations, Developers, Mainframe. Operations è definita dal mestiere
+  (turno di notte, cuffie), non dalla nazionalità. Nella v1.0-alpha: **Consulenti contro Sistemisti**.
+- Personaggi ispirati a colleghi consenzienti: foto e nomi veri fuori dal repository.
+
 ## 6. Log e debug
 
 - **Logger custom** (`core.log.Log`, nessuna libreria): livelli `TRACE/DEBUG/INFO/WARN/ERROR`,
@@ -594,12 +614,13 @@ Buio regolabile per mappa e sorgenti di luce (sez. 5.14). Piano: `plans/2026-12-
 corpi vicini; 60 FPS.
 
 **M3 — Personaggi e squadre**
-Config squadre, spawn RANDOM/GROUPED con caduta, `CharacterControllerSystem` (camminata con
-gradini, salto, abbassarsi, mira col mouse con oscillazione), `ActionMap` tastiera+mouse
-(incl. rotella), passaggio manuale tra personaggi in debug.
+Schede e squadre da config, spawn RANDOM/GROUPED con caduta, `CharacterControllerSystem` (camminata con
+gradini, salto, abbassarsi, mira col mouse con oscillazione), comandi da tastiera e mouse (la rotella arriva con le
+armi, M4), passaggio manuale tra personaggi in debug, marionette animate (sez. 5.15).
+Piano: `plans/2026-12-15-m3-personaggi-squadre.md`.
 *Accettazione*: un personaggio sale una pendenza dolce e si ferma davanti a un muro alto
 (headless su mappa costruita a mano); salta sopra il muro; spawn rispetta distanza minima e
-non finisce in acqua (test headless su 100 seed).
+non finisce in acqua (test headless su 100 seed). Visivo: 8 marionette distinguibili a 36 px, 60 FPS.
 
 **M4 — Armi ed esplosioni**
 `WeaponSystem` (carica, rotella), granata, fucile (hitscan su maschera + personaggi),

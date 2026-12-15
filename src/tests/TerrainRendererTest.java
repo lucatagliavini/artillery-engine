@@ -22,6 +22,8 @@ public class TerrainRendererTest {
         Log.configure(LogLevel.INFO, Map.of(), null);
         testColorsAndCarve(s);
         testGrassOnSteepSides(s);
+        testScorch(s);
+        testScorchOutOfMap(s);
         System.out.println("TUTTI I TEST TERRAINRENDERER PASSATI");
     }
 
@@ -49,6 +51,45 @@ public class TerrainRendererTest {
         mTerrain.sync(mRenderer);
         LogTest.assertEquals(0, mTerrain.texture().getPixel(20, 30), "cratere trasparente");
         LogTest.assertEquals(mTerrain.edgeColorAt(35), mTerrain.texture().getPixel(20, 35), "erba sul nuovo bordo");
+    }
+
+    private static int sum(int c) {
+        return ((c >> 16) & 0xFF) + ((c >> 8) & 0xFF) + (c & 0xFF);
+    }
+
+    private static void testScorch(MapSettings s) {
+        LogTest.assertEquals(12, s.scorchWidth(), "larghezza predefinita");
+        TerrainMask mMask = new TerrainMask(100, 100);
+        TerrainCollisionTest.fill(mMask, 0, 0, 100, 100, TerrainMask.DIRT);
+        TerrainCollisionTest.fill(mMask, 64, 50, 66, 51, TerrainMask.BEDROCK);
+        mMask.consumeDirtyRect();
+        TerrainRenderer mTerrain = new TerrainRenderer(mMask, s);
+        Renderer2D mRenderer = new Renderer2D(new Canvas(100, 100).getGraphicsContext2D(), new Viewport(100, 100));
+        int iNear = mTerrain.colorAt(50, 64), iFar = mTerrain.colorAt(50, 80);
+        mMask.carveCircle(50, 50, 10);
+        mTerrain.scorch(50, 50, 10);
+        mTerrain.sync(mRenderer);
+        int iBurnt = mTerrain.texture().getPixel(50, 64);
+        LogTest.assertTrue(sum(iBurnt) < sum(iNear) && (iBurnt >>> 24) == 0xFF, "annerito vicino al cratere");
+        LogTest.assertEquals(iFar, mTerrain.texture().getPixel(50, 80), "lontano invariato");
+        LogTest.assertEquals(0, mTerrain.texture().getPixel(50, 50), "cratere trasparente");
+        LogTest.assertEquals(s.colorBedrock(), mTerrain.texture().getPixel(64, 50), "bedrock non si brucia");
+        mTerrain.scorch(50, 50, 10);
+        mTerrain.sync(mRenderer);
+        LogTest.assertEquals(iBurnt, mTerrain.texture().getPixel(50, 64), "bruciare due volte non cambia");
+    }
+
+    private static void testScorchOutOfMap(MapSettings s) {
+        TerrainMask mMask = new TerrainMask(40, 40);
+        TerrainCollisionTest.fill(mMask, 0, 0, 40, 40, TerrainMask.DIRT);
+        mMask.consumeDirtyRect();
+        TerrainRenderer mTerrain = new TerrainRenderer(mMask, s);
+        int iCorner = mTerrain.colorAt(0, 0);
+        mTerrain.scorch(-5, -5, 4);
+        LogTest.assertTrue(sum(mTerrain.colorAt(0, 0)) < sum(iCorner), "centro fuori mappa: angolo annerito");
+        mTerrain.scorch(-500, -500, 10);
+        mTerrain.scorch(Double.NaN, 5, 10);
+        mTerrain.scorch(5, 5, Double.POSITIVE_INFINITY);
     }
 
     /** Su una parete verticale l'erba copre il fianco (2 px), non solo la cima. */

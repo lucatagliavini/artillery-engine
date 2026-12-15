@@ -30,6 +30,7 @@ public record MapSettings(
         double edgeTone,
         OptionalInt colorGrass,
         int colorBedrock,
+        int scorchWidth,
         String background,
         int colorSky) {
 
@@ -75,6 +76,7 @@ public record MapSettings(
                 c.getDouble("terrain.edgeTone", 0.1, 0.0, 1.0),
                 c.getOptionalColor("terrain.colorGrass"),
                 c.getColor("terrain.colorBedrock", 0xFF6B6B75),
+                c.getInt("terrain.scorchWidth", 12, 0, 100),
                 backgroundFor(c.getString("map.background", ""), mMaterial),
                 c.getColor("map.colorSky", 0xFF1B2440));
     }

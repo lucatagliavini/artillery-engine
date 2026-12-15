@@ -16,11 +16,15 @@ import graphics.renderer2d.Renderer2D;
  */
 public final class TerrainRenderer {
 
+    private static final double MAX_SCORCH = 0.8;
+
     private final TerrainMask mMask;
     private final MapSettings mSettings;
     private final Texture mTile;
     private final int iTileEdge;
     private final Texture mTexture;
+    /** Annerimento per cella: 0 = intatta, 255 = nera. */
+    private final byte[] mScorch;
 
 
     public TerrainRenderer(TerrainMask mMask, MapSettings mSettings) {
@@ -34,6 +38,7 @@ public final class TerrainRenderer {
         this.mTile = mTile;
         this.iTileEdge = mTile == null ? 0 : TerrainTile.toneColor(mTile, mSettings.edgeTone());
         this.mTexture = new Texture(mMask.width(), mMask.height());
+        this.mScorch = new byte[mMask.width() * mMask.height()];
         this.refresh(new IntRect(0, 0, mMask.width(), mMask.height()));
     }
 
@@ -46,6 +51,29 @@ public final class TerrainRenderer {
         byte nCell = this.mMask.get(x, y);
         if (nCell == TerrainMask.EMPTY) return 0x00000000;
         if (nCell == TerrainMask.BEDROCK) return this.mSettings.colorBedrock();
+        int c = this.dirtColorAt(x, y), nScorch = this.mScorch[y * this.mMask.width() + x] & 0xFF;
+        return nScorch == 0 ? c : lerpColor(c, 0xFF000000, nScorch / 255.0);
+    }
+
+    /** Annerisce il terreno in una fascia di scorchWidth px attorno a un cratere: di piu' vicino al bordo. */
+    public void scorch(double cx, double cy, double fRadius) {
+        double fWidth = this.mSettings.scorchWidth(), fReach = fRadius + fWidth;
+        if (!Double.isFinite(cx) || !Double.isFinite(cy) || !Double.isFinite(fRadius) || fRadius < 0 || fWidth <= 0) return;
+        int nX = (int) Math.floor(cx - fReach), nY = (int) Math.floor(cy - fReach), nSize = (int) Math.ceil(2.0 * fReach) + 1;
+        IntRect mBox = new IntRect(nX, nY, nSize, nSize).clip(this.mMask.width(), this.mMask.height());
+        if (mBox == null) return;
+        for (int y = mBox.y(); y < mBox.y() + mBox.h(); y++) {
+            for (int x = mBox.x(); x < mBox.x() + mBox.w(); x++) {
+                double d = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+                if (d <= fRadius || d > fReach || this.mMask.get(x, y) != TerrainMask.DIRT) continue;
+                int i = y * this.mMask.width() + x, n = (int) Math.round(255 * MAX_SCORCH * (1.0 - (d - fRadius) / fWidth));
+                if (n > (this.mScorch[i] & 0xFF)) this.mScorch[i] = (byte) n;
+            }
+        }
+        this.mMask.markDirty(mBox);
+    }
+
+    private int dirtColorAt(int x, int y) {
         int g = this.mSettings.grassThickness();
         for (int k = 1; k <= g; k++) {
             if (y - k >= 0 && this.mMask.get(x, y - k) == TerrainMask.EMPTY) return this.edgeColorAt(y);

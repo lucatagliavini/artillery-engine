@@ -91,6 +91,12 @@ public final class TerrainMask {
         return mResult;
     }
 
+    /** Segna una regione da ridisegnare (limitata alla mappa). */
+    public void markDirty(IntRect mRect) {
+        IntRect mInside = mRect.clip(this.nWidth, this.nHeight);
+        if (mInside != null) this.mDirty = mInside.union(this.mDirty);
+    }
+
     public void markAllDirty() {
         this.mDirty = new IntRect(0, 0, this.nWidth, this.nHeight);
     }
@@ -114,10 +120,6 @@ public final class TerrainMask {
     }
 
     // ---------------------------------------------------------------
-
-    private void markDirty(IntRect mRect) {
-        this.mDirty = (this.mDirty == null) ? mRect : this.mDirty.union(mRect);
-    }
 
     private static long fnv(long nHash, int nValue) {
         for (int i = 0; i < 4; i++) {

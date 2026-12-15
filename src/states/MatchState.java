@@ -3,16 +3,21 @@ package states;
 import core.Settings;
 import core.debug.DebugOverlay;
 import core.debug.DebugScript;
+import core.config.ExplosionSettings;
 import core.config.PhysicsSettings;
 import core.config.TerrainMaterial;
 import core.config.WaterSettings;
 import core.debug.PngWriter;
+import effects.ExplosionEffects;
 import effects.ParticleRenderer;
 import effects.ParticleSprites;
 import effects.ParticleSystem;
+import effects.Smolder;
 import core.log.Log;
 import core.log.LogCategory;
 import ecs.World;
+import ecs.systems.ExplosionSystem;
+import ecs.systems.ExplosionSystem.Explosion;
 import ecs.systems.LifetimeSystem;
 import ecs.systems.MotionSystem;
 import ecs.systems.PhysicsQueries;
@@ -23,6 +28,7 @@ import game.Bodies;
 import graphics.Texture;
 import graphics.renderer2d.Camera2D;
 import graphics.renderer2d.CameraController;
+import graphics.renderer2d.CameraShake;
 import graphics.renderer2d.ParallaxBackground;
 import graphics.renderer2d.Renderer2D;
 import graphics.renderer2d.Viewport;
@@ -54,13 +60,16 @@ import java.util.Random;
 /**************************************************************************
  * Stato della partita. Mappa procedurale distruttibile, acqua dinamica
  * con particelle, corpi fisici (ECS), camera navigabile (frecce, trascinamento col tasto centrale,
- * rotella = zoom sul cursore). In debug: click destro scava un cratere, click
+ * rotella = zoom sul cursore). In debug: click destro = esplosione, click
  * sinistro = splash (Shift = pesante), F6 sfere (Shift = detriti), F7/F8 vento, F5 nuova mappa, F12 screenshot.
  */
 public class MatchState extends GameState {
 
     public static final String STATE_NAME = "MATCH_STATE";
     private static final int[] SPAWN_COLORS = {0xFFE4572E, 0xFFF3A712, 0xFF76B041, 0xFF2E86AB, 0xFF9B5DE5, 0xFFF15BB5};
+    /** Raggio del cratere a cui si riferisce explosion.push, e quello che da' il tremolio massimo (px). */
+    private static final double REFERENCE_RADIUS = 40.0;
+    private static final double FULL_SHAKE_RADIUS = 80.0;
     private static final String SMOKE_SHEET = "particles/smoke.png";
     private static final String FIRE_SHEET = "particles/fire.png";
     private static final String TERRAIN_ATLAS = "terrains/terrain_atlas.png";
@@ -92,6 +101,11 @@ public class MatchState extends GameState {
     protected double fWind = 0.0;
 
     protected WaterSystem mWaterSystem;
+    protected ExplosionSystem mExplosions;
+    protected Smolder mSmolder;
+    protected CameraShake mCameraShake;
+    /** Step di simulazione da saltare (fermo immagine). */
+    protected int nHitStopSteps = 0;
     protected Random mSpawnRandom;
     /** Tempo dallo spawn in attesa di assestamento; negativo = niente in attesa. */
     protected double fSettleTime = -1.0;
@@ -212,14 +226,35 @@ public class MatchState extends GameState {
     private void buildWorld() {
         PhysicsSettings mPhysics = Settings.physics();
         this.mWaterSystem = new WaterSystem(this.mWater, this.mParticles, this.mMask, Settings.water(), mPhysics);
+        ExplosionSettings mSettings = Settings.explosion();
+        // Generatori separati: gli effetti non cambiano la sequenza casuale della fisica.
+        this.mExplosions = new ExplosionSystem(this.mMask, mSettings, new Random(this.nSeed),
+                this.mTerrainRenderer::dustColor, this::onExplosion);
+        this.mSmolder = new Smolder(mSettings.smolderPoints(), mSettings.smolderTime(), new Random(this.nSeed));
+        this.mCameraShake = new CameraShake(mSettings.shake(), new Random(this.nSeed));
+        this.nHitStopSteps = 0;
         this.mWorld = new World();
         this.mWorld.registerSystem(new MotionSystem(mPhysics, () -> this.fWind));
         this.mWorld.registerSystem(new TerrainCollisionSystem(this.mMask, mPhysics));
         this.mWorld.registerSystem(this.mWaterSystem);
+        this.mWorld.registerSystem(this.mExplosions);
         this.mWorld.registerSystem(new LifetimeSystem());
         this.mWorld.registerSystem(new RenderSystem(this.mRenderer));
         this.mSpawnRandom = new Random(this.nSeed);
         this.fSettleTime = -1.0;
+    }
+
+    /** Effetti di un'esplosione gia' eseguita (cratere e spinta sono fatti). */
+    private void onExplosion(Explosion e, int nRemoved) {
+        if (nRemoved > 0) {
+            this.mTerrainRenderer.scorch(e.x(), e.y(), e.radius());
+            this.mSmolder.ignite(this.mMask, this.mWater, e.x(), e.y(), e.radius());
+            this.updateSolidPercent();
+        }
+        ExplosionEffects.emit(this.mParticles, this.mWater, e.x(), e.y(), e.radius(), nRemoved > 0);
+        this.mCameraShake.add(Math.min(1.0, e.radius() / FULL_SHAKE_RADIUS));
+        this.nHitStopSteps = (int) Math.round(Settings.explosion().hitStop() * Settings.get().ups());
+        this.fSettleTime = 0.0;
     }
 
     @Override
@@ -247,7 +282,7 @@ public class MatchState extends GameState {
         if (!Settings.get().debug()) return;
         if (this.mMouseInput.isButtonJustPressed(MouseButton.SECONDARY)) {
             Vector2D vWorld = this.mMouseInput.getWorldPosition(this.mCamera);
-            this.debugCarve(vWorld.getX(), vWorld.getY(), Settings.camera().debugCarveRadius());
+            this.debugExplode(vWorld.getX(), vWorld.getY(), Settings.camera().debugCarveRadius());
         }
         if (this.mMouseInput.isButtonJustPressed(MouseButton.PRIMARY)) {
             this.debugSplash(this.mMouseInput.getWorldPosition(this.mCamera).getX(), this.mHeavyModifier.isPressed());
@@ -280,8 +315,14 @@ public class MatchState extends GameState {
             }
         }
         this.mCameraController.update(fDeltaTime);
-        this.mWorld.update(fDeltaTime);
-        this.checkSettled(fDeltaTime);
+        this.mCameraShake.update(fDeltaTime);
+        if (this.nHitStopSteps > 0) {
+            this.nHitStopSteps--;
+        } else {
+            this.mWorld.update(fDeltaTime);
+            this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
+            this.checkSettled(fDeltaTime);
+        }
         this.fUpdateMs = ema(this.fUpdateMs, (System.nanoTime() - nStart) / 1e6);
     }
 
@@ -294,7 +335,10 @@ public class MatchState extends GameState {
     public void onRender(double fAlpha) {
         long nStart = System.nanoTime();
         this.mRenderer.begin(Settings.map().colorSky());
+        double fCameraX = this.mCamera.getPosition().getX(), fCameraY = this.mCamera.getPosition().getY();
         try {
+            // Tremolio solo in disegno: la posizione vera torna nel finally.
+            this.mCamera.translate(this.mCameraShake.offsetX() / this.mCamera.getZoom(), this.mCameraShake.offsetY() / this.mCamera.getZoom());
             Viewport mViewport = this.mRenderer.getViewport();
             Vector2D vTopLeft = this.mCamera.screenToWorld(0, 0, mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
             Vector2D vBottomRight = this.mCamera.screenToWorld(mViewport.getVirtualWidth(), mViewport.getVirtualHeight(),
@@ -318,6 +362,7 @@ public class MatchState extends GameState {
                 this.mDebugOverlay.draw(this.mRenderer, this.debugLines());
             }
         } finally {
+            this.mCamera.setPosition(fCameraX, fCameraY);
             this.mRenderer.end();
         }
         this.fRenderMs = ema(this.fRenderMs, (System.nanoTime() - nStart) / 1e6);
@@ -330,6 +375,11 @@ public class MatchState extends GameState {
     // ---------------------------------------------------------------
     // Debug: crateri, script di comandi, screenshot
     // ---------------------------------------------------------------
+
+    /** Esplosione di prova: spinta proporzionale al raggio (explosion.push vale per un cratere da 40 px). */
+    private void debugExplode(double fX, double fY, double fRadius) {
+        this.mExplosions.explode(fX, fY, fRadius, Settings.explosion().push() * fRadius / REFERENCE_RADIUS);
+    }
 
     private void debugCarve(double fX, double fY, double fRadius) {
         int nRemoved = this.mMask.carveCircle(fX, fY, fRadius);
@@ -411,6 +461,8 @@ public class MatchState extends GameState {
             switch (mCommand.name()) {
                 case "carve" -> this.debugCarve(Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)),
                         a.size() > 2 ? Double.parseDouble(a.get(2)) : Settings.camera().debugCarveRadius());
+                case "explode" -> this.debugExplode(Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)),
+                        a.size() > 2 ? Double.parseDouble(a.get(2)) : Settings.camera().debugCarveRadius());
                 case "zoom" -> this.mCameraController.setTargetZoom(Double.parseDouble(a.get(0)));
                 case "move" -> this.mCameraController.moveTo(Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)));
                 case "snap" -> this.mCameraController.snap();
@@ -481,7 +533,11 @@ public class MatchState extends GameState {
                         PhysicsQueries.awakeCount(this.mWorld), this.mWaterSystem.splashCount()),
                 String.format(Locale.ROOT, "particelle     gocce %d  bolle %d  anelli %d  scartate %d",
                         this.mParticles.count(ParticleSystem.Kind.DROP), this.mParticles.count(ParticleSystem.Kind.BUBBLE),
-                        this.mParticles.count(ParticleSystem.Kind.RING), this.mParticles.droppedCount()));
+                        this.mParticles.count(ParticleSystem.Kind.RING), this.mParticles.droppedCount()),
+                String.format(Locale.ROOT, "effetti        fuoco %d  fumo %d  scintille %d  braci %d",
+                        this.mParticles.count(ParticleSystem.Kind.FIRE),
+                        this.mParticles.count(ParticleSystem.Kind.SMOKE) + this.mParticles.count(ParticleSystem.Kind.DUST),
+                        this.mParticles.count(ParticleSystem.Kind.SPARK), this.mSmolder.count()));
     }
 
     private static String fmt(String mLabel, Vector2D vPos) {

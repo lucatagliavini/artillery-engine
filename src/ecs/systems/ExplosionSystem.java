@@ -19,8 +19,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
-import java.util.function.Consumer;
 import java.util.function.IntSupplier;
+import java.util.function.ObjIntConsumer;
 
 /**********************************************************************************************
  * Esplosioni (design sez. 5.13): le richieste si accodano e vengono eseguite in POST_UPDATE:
@@ -37,13 +37,14 @@ public final class ExplosionSystem implements GameSystem {
     private final ExplosionSettings mSettings;
     private final Random mRandom;
     private final IntSupplier mDebrisColor;
-    private final Consumer<Explosion> mOnExplosion;
+    private final ObjIntConsumer<Explosion> mOnExplosion;
     private List<Explosion> mQueue = new ArrayList<>();
     private List<Explosion> mRunning = new ArrayList<>();
 
 
+    /** @param mOnExplosion effetti: riceve l'esplosione e le celle di terreno rimosse */
     public ExplosionSystem(TerrainMask mMask, ExplosionSettings mSettings, Random mRandom,
-                           IntSupplier mDebrisColor, Consumer<Explosion> mOnExplosion) {
+                           IntSupplier mDebrisColor, ObjIntConsumer<Explosion> mOnExplosion) {
         this.mMask = mMask;
         this.mSettings = mSettings;
         this.mRandom = mRandom;
@@ -100,7 +101,7 @@ public final class ExplosionSystem implements GameSystem {
             mSleep.nCalmSteps = 0;
         });
         if (nRemoved > 0) this.spawnDebris(mWorld, e);
-        this.mOnExplosion.accept(e);
+        this.mOnExplosion.accept(e, nRemoved);
         Log.info(LogCategory.PHYSICS, String.format(Locale.ROOT,
                 "Esplosione in (%.0f, %.0f) raggio %.0f: %d celle, %d corpi spinti, velocita' massima %.0f",
                 e.x(), e.y(), e.radius(), nRemoved, mPushed[0], mFastest[0]));

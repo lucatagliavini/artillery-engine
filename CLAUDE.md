@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M2a (fisica contro il terreno) completata → prossima M2b (esplosioni, fuoco, fumo)
+- **Stato:** M2 (fisica contro il terreno, esplosioni) completata → prossima M2c (luce ambiente), poi M3
 
 ## Ambiente
 
@@ -41,19 +41,19 @@ Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()
 src/
 ├── Main.java                 # Settings.load(config, logs/) poi Application.launch(GameContainer)
 ├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), GameContainer (F11), GameWindow, GameCanvas, Settings
-│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings, PhysicsSettings (record), TerrainMaterial (temi: tile + sfondo), LiquidType (acqua/lava/acido)
+│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings, PhysicsSettings, ExplosionSettings (record), TerrainMaterial (temi: tile + sfondo), LiquidType (acqua/lava/acido)
 │   ├── log/                  # Log (console + logs/engine.log), LogLevel, LogCategory
 │   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)
 ├── states/                   # GameState, GameStateManager, MatchState (mappa + camera; debug: crateri, F5, script)
 ├── game/                     # Bodies (crea sfere, manichini e detriti componendo le entity)
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
-├── effects/                  # ParticleSystem (gocce, bolle, anelli; array paralleli a capacità fissa), ParticleRenderer
+├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleRenderer, ParticleSprites (sprite premoltiplicati), ExplosionEffects, Smolder (braci)
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi e ventagli), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
-├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), ParallaxBackground, Viewport
+├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), CameraShake, ParallaxBackground, Viewport
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
-│                             #   components/ (dati) e systems/ (Motion, TerrainCollision, Water, Lifetime, Render, PhysicsQueries)
+│                             #   components/ (dati) e systems/ (Motion, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries)
 ├── math/                     # Vector2D/2i, MathUtils, noise/PerlinNoise, shape/, collision/, physics/ (mantenuti integralmente)
 ├── resources/TextureLoader.java
 └── tests/                    # test manuali headless + RunAllTests
@@ -67,13 +67,18 @@ src/
   usare `MouseInput.getMousePosition()` (virtuale) o `getWorldPosition(camera)`.
 - Asse Y verso il **basso**.
 
+## Disegno delle particelle
+
+- Sempre `SRC_OVER` con sprite premoltiplicati (alpha 0 + colore = luce additiva). Mai `setBlendMode` per
+  particella: ogni disegno passerebbe da un buffer temporaneo (1000 particelle ≈ +45 ms per frame).
+
 ## Configurazione e log
 
 - Verifica visiva senza schermo (es. sessione bloccata): `-Dengine.debugScript=<file>` con comandi a
   tempo e `shot <nome>` → PNG in `logs/shots/` leggibili con Read.
 - `resources/config/game.properties` + `map.properties`: chiave mancante → default + WARN, valore non valido →
   default + ERROR. Tutti i valori effettivi sono loggati all'avvio. Accesso solo via
-  `Settings.get()/map()/camera()/water()/physics()`.
+  `Settings.get()/map()/camera()/water()/physics()/explosion()`.
 - Log: `logs/engine.log` (precedente in `engine.prev.log`), formato
   `2026-12-14T10:15:02.113 [INFO ] [MATCH  ] t=12.350s messaggio` (`t=` tempo di gioco).
   Livello per categoria con `log.level.<CATEGORIA>=DEBUG`. Filtrare con

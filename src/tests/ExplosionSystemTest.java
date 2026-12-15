@@ -22,7 +22,7 @@ import terrain.TerrainMask;
 
 import java.util.Map;
 import java.util.Random;
-import java.util.function.Consumer;
+import java.util.function.ObjIntConsumer;
 
 /** Test headless delle esplosioni: cratere, spinta a raggera, detriti, casi limite. */
 public class ExplosionSystemTest {
@@ -62,7 +62,7 @@ public class ExplosionSystemTest {
         final World w = new World();
         final ExplosionSystem x;
 
-        Scene(double fGravity, double fLift, int nDebris, Consumer<Explosion> mOnExplosion) {
+        Scene(double fGravity, double fLift, int nDebris, ObjIntConsumer<Explosion> mOnExplosion) {
             TerrainCollisionTest.fill(this.m, 0, FLOOR, W, H, TerrainMask.DIRT);
             PhysicsSettings ps = TerrainCollisionTest.settings(fGravity, 256);
             this.x = new ExplosionSystem(this.m, settings(fLift, nDebris), new Random(7), () -> 0xFF884422, mOnExplosion);
@@ -73,7 +73,7 @@ public class ExplosionSystemTest {
         }
 
         Scene() {
-            this(900, 0.35, 0, e -> { });
+            this(900, 0.35, 0, (e, n) -> { });
         }
 
         Vector2D pos(Entity e) {
@@ -102,7 +102,7 @@ public class ExplosionSystemTest {
     }
 
     private static void testRadialPush() {
-        Scene s = new Scene(0, 0, 0, e -> { });
+        Scene s = new Scene(0, 0, 0, (e, n) -> { });
         double[][] mDirs = {{1, 0}, {-1, 0}, {0, -1}, {0, 1}};
         Entity[] mBodies = new Entity[4];
         for (int i = 0; i < 4; i++) {
@@ -145,7 +145,7 @@ public class ExplosionSystemTest {
     }
 
     private static void testBodyAtCentreGoesUp() {
-        Scene s = new Scene(0, 0.35, 0, e -> { });
+        Scene s = new Scene(0, 0.35, 0, (e, n) -> { });
         Entity e = Bodies.dummy(s.w, 400, 150);
         s.x.explode(400, 150, 40, PUSH);
         s.w.update(DT);
@@ -180,7 +180,7 @@ public class ExplosionSystemTest {
     private static void testChainedExplosionWaitsNextStep() {
         int[] mCount = {0};
         ExplosionSystem[] mSystem = new ExplosionSystem[1];
-        Scene s = new Scene(900, 0.35, 0, e -> {
+        Scene s = new Scene(900, 0.35, 0, (e, n) -> {
             mCount[0]++;
             mSystem[0].explode(e.x(), e.y(), e.radius(), e.push());
         });
@@ -199,14 +199,18 @@ public class ExplosionSystemTest {
     }
 
     private static void testDebrisOnlyWhenCarved() {
-        Scene mGround = new Scene(900, 0.35, 14, e -> { });
+        int[] mRemoved = {-1};
+        Scene mGround = new Scene(900, 0.35, 14, (e, n) -> mRemoved[0] = n);
+        int nBefore = mGround.m.solidCount();
         mGround.x.explode(400, 300, 40, PUSH);
         mGround.w.update(DT);
         LogTest.assertEquals(14, debrisCount(mGround.w), "detriti dal terreno");
-        Scene mAir = new Scene(900, 0.35, 14, e -> { });
+        LogTest.assertEquals(nBefore - mGround.m.solidCount(), mRemoved[0], "celle rimosse comunicate");
+        Scene mAir = new Scene(900, 0.35, 14, (e, n) -> mRemoved[0] = n);
         mAir.x.explode(400, 100, 40, PUSH);
         mAir.w.update(DT);
         LogTest.assertEquals(0, debrisCount(mAir.w), "nessun detrito in aria");
+        LogTest.assertEquals(0, mRemoved[0], "in aria nessuna cella");
     }
 
     private static void testThrownDummyStaysInMapAndSettles() {
@@ -223,7 +227,7 @@ public class ExplosionSystemTest {
     private static void testDeterministic() {
         double[][] mEnd = new double[2][];
         for (int k = 0; k < 2; k++) {
-            Scene s = new Scene(900, 0.35, 14, e -> { });
+            Scene s = new Scene(900, 0.35, 14, (e, n) -> { });
             Entity e = Bodies.dummy(s.w, 440, 289);
             s.x.explode(400, 295, 40, PUSH);
             TerrainCollisionTest.run(s.w, 1, null);

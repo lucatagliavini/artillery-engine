@@ -1,7 +1,7 @@
 # Documentazione Utente
 
 Game engine 2D in Java/JavaFX per un gioco di artiglieria a turni su terreno distruttibile
-(genere "Worms-like"). Stato: milestone **M2a** completata (terreno, acqua dinamica, corpi fisici) — all'avvio viene generata una
+(genere "Worms-like"). Stato: milestone **M2** completata (terreno, acqua dinamica, corpi fisici, esplosioni) — all'avvio viene generata una
 mappa procedurale distruttibile circondata da acqua che si increspa, esplorabile con la camera.
 
 ## Requisiti
@@ -39,7 +39,7 @@ Solo con `debug=true` in `game.properties`:
 
 | Tasto | Azione |
 |-------|--------|
-| Click destro | Scava un cratere (raggio `debug.carveRadius`); i muri grigi sono indistruttibili |
+| Click destro | Esplosione (cratere di raggio `debug.carveRadius`, spinta a raggera, fuoco, fumo e braci); i muri grigi sono indistruttibili |
 | Click sinistro | Splash di prova nell'acqua sotto il cursore ("granata"); con **Shift** "personaggio" |
 | F6 | Fa cadere dall'alto `debug.spawnCount` sfere (una ogni 5 è un manichino bianco); con **Shift** un ventaglio di detriti dal cursore |
 | F7 / F8 | Vento verso sinistra / destra (passi di 0.1, da -1 a 1): cambia le onde |
@@ -50,7 +50,7 @@ Solo con `debug=true` in `game.properties`:
 
 Per riprodurre una sequenza di azioni senza tastiera:
 `-Dengine.debugScript=<file>`. Una riga per comando, `<secondi> <comando> [argomenti]`
-(`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]`, `zoom z`, `move x y`,
+(`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]` (solo cratere), `explode x y [raggio]`, `zoom z`, `move x y`,
 `snap`, `overlay`, `splash x [heavy]`, `spawn [n]`, `debris x y [n]`, `dummy x y`, `wind w`, `shot [nome]` (PNG in `logs/shots/`), `quit`.
 
 ```
@@ -80,6 +80,11 @@ File `resources/config/game.properties` (commentato). Principali chiavi:
 | `camera.keyPanSpeed` | 900 | velocità delle frecce (px schermo/s) |
 | `debug.carveRadius` | 40 | raggio del cratere di debug |
 | `debug.spawnCount` | 20 | sfere create da F6 |
+| `explosion.push` | 2800 | spinta: px/s dati a un corpo di massa 1 a ridosso (personaggio = massa 4) |
+| `explosion.blastFactor` / `explosion.lift` | 2.5 / 0.35 | raggio dell'urto in multipli del cratere; quanto solleva da terra |
+| `explosion.maxSpeed` / `explosion.debrisCount` | 1500 / 14 | velocità massima di un corpo spinto; detriti per esplosione |
+| `explosion.shake` / `explosion.hitStop` | 12 / 0.05 | tremolio della camera (px) e fermo immagine (s); 0 = spento |
+| `explosion.smolderPoints` / `explosion.smolderTime` | 2 / 5 | punti di brace per cratere, al massimo, e durata (s) |
 | `physics.gravity` | 900 | gravità dei corpi (px/s²) |
 | `physics.rayCount` / `physics.maxSubsteps` | 9 / 256 | raggi per la collisione, sotto-passi massimi per corpo |
 | `physics.sleepSpeed` / `physics.sleepSteps` | 12 / 30 | sotto questa velocità (px/s), o fermo sul posto, per tanti step il corpo si addormenta |
@@ -101,6 +106,7 @@ File `resources/config/map.properties` (mappa e terreno, commentato):
 | `terrain.material` | DIRT | tema della mappa: `DIRT`, `SAND`, `ROCK`, `MOSS`, `ICE`, `LAVA`, `SANDSTONE`, `CRYSTAL`, `CLAY` (atlas `resources/textures/terrains/terrain_atlas.png`) o `PLAIN` (solo colori) |
 | `terrain.depthShade` | 0.45 | quanto il materiale si scurisce verso il fondo (0–1) |
 | `terrain.edgeTone` | 0.1 | bordo esposto calcolato dalla texture: 0 = pixel più scuri, 0.5 = mediana, 1 = più chiari |
+| `terrain.scorchWidth` | 12 | fascia annerita attorno ai crateri delle esplosioni (px; 0 = nessuna) |
 | `terrain.colorGrass` | vuoto | colore fisso del bordo; vuoto = calcolato |
 | `map.background` | vuoto | immagine in `resources/backgrounds/`; vuoto = quella del materiale, `none` = solo `map.colorSky` |
 | `terrain.grassThickness` e colori `terrain.color*`, `map.colorSky` | 4, … | aspetto; colori `#AARRGGBB` o `#RRGGBB` (la terra è sempre opaca: usare colori opachi anche per erba e roccia) |

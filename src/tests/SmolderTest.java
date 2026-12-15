@@ -15,6 +15,7 @@ public class SmolderTest {
 
     public static void runAllTests() throws Exception {
         testIgniteOnCraterFloor();
+        testEmbersStayOnCraterSurface();
         testNoIgnition();
         testExtinguish();
         testCapOnLivePoints();
@@ -59,6 +60,34 @@ public class SmolderTest {
         s.run(2.5);
         LogTest.assertTrue(s.p.count(Kind.WISP) > 0, "fuma ancora a 3.5 s");
         LogTest.assertEquals(0, s.p.count(Kind.FLAME), "fiamme finite oltre meta' durata");
+    }
+
+    /** Fiammelle e fumo nascono sulla superficie del cratere, mai dentro la roccia, anche sulle pareti inclinate. */
+    private static void testEmbersStayOnCraterSurface() throws Exception {
+        int nFlames = 0;
+        for (int nCrater = 0; nCrater < 30; nCrater++) {
+            Scene s = new Scene(580);
+            Smolder mEmbers = new Smolder(2, 5.0, new Random(nCrater));
+            double fRadius = nCrater % 2 == 0 ? 40 : 25;
+            s.m.carveCircle(400, 400, fRadius);
+            mEmbers.ignite(s.m, s.w, 400, 400, fRadius);
+            for (int i = 0; i < 240; i++) {
+                int nBefore = s.p.count();
+                mEmbers.step(DT, s.p, s.m, s.w);
+                for (int k = nBefore; k < s.p.count(); k++) {
+                    if (s.p.kind(k) != Kind.FLAME && s.p.kind(k) != Kind.WISP) continue;
+                    int x = (int) Math.floor(s.p.x(k)), y = (int) Math.floor(s.p.y(k));
+                    LogTest.assertTrue(Math.hypot(s.p.x(k) - 400, s.p.y(k) - 400) < fRadius + 4, s.p.kind(k) + " lontana dal cratere " + nCrater);
+                    LogTest.assertTrue(!s.m.isSolid(x, y - 1), s.p.kind(k) + " dentro la roccia in " + x + "," + y + ", cratere " + nCrater);
+                    if (s.p.kind(k) == Kind.FLAME) {
+                        LogTest.assertTrue(s.m.isSolid(x, y), "fiammella sospesa in " + x + "," + y + ", cratere " + nCrater);
+                        nFlames++;
+                    }
+                }
+                s.p.step(DT, s.w, s.m, 900);
+            }
+        }
+        LogTest.assertTrue(nFlames > 300, "fiammelle controllate: " + nFlames);
     }
 
     private static void testNoIgnition() throws Exception {

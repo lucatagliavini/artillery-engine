@@ -23,6 +23,9 @@ public final class Smolder {
     private static final double MAX_ANGLE = Math.toRadians(150);
     private static final double MIN_SPREAD = Math.toRadians(25);
 
+    /** Dislivello massimo tra la brace e una sua fiammella (px). */
+    private static final int MAX_STEP = 10;
+
     private static final class Point {
         final int x;
         final int y;
@@ -89,16 +92,30 @@ public final class Smolder {
             double k = 1.0 - b.fAge / this.fDuration;
             b.fSmoke += 9.0 * k * fDt;
             for (; b.fSmoke >= 1.0; b.fSmoke--) {
-                p.emitEffect(Kind.WISP, b.x + r.nextDouble() * 4.0 - 2.0, b.y - 2.0, 0, -30, 5.0 + r.nextDouble() * 4.0, 1.4 + r.nextDouble());
+                double x = b.x + r.nextDouble() * 4.0 - 2.0;
+                int y = surfaceNear(m, x, b.y);
+                p.emitEffect(Kind.WISP, y < 0 ? b.x : x, (y < 0 ? b.y : y) - 1.0, 0, -30, 5.0 + r.nextDouble() * 4.0, 1.4 + r.nextDouble());
             }
             if (k <= 0.5) continue;
             b.fFire += 10.0 * fDt;
             for (; b.fFire >= 1.0; b.fFire--) {
-                p.emitEffect(Kind.FLAME, b.x + r.nextDouble() * 6.0 - 3.0, b.y + 1.0, 0, 0, 4.0 + r.nextDouble() * 3.0, 0.25 + r.nextDouble() * 0.15);
+                double x = b.x + r.nextDouble() * 6.0 - 3.0;
+                int y = surfaceNear(m, x, b.y);
+                p.emitEffect(Kind.FLAME, y < 0 ? b.x : x, y < 0 ? b.y : y, 0, 0, 4.0 + r.nextDouble() * 3.0, 0.25 + r.nextDouble() * 0.15);
             }
             b.fGlow += 5.0 * fDt;
             for (; b.fGlow >= 1.0; b.fGlow--) p.emitEffect(Kind.GLOW, b.x, b.y, 0, 0, 35.0, 0.4);
         }
+    }
+
+    /** Superficie (cella piena con il vuoto sopra) nella colonna x entro MAX_STEP da y; -1 se non c'e'. */
+    private static int surfaceNear(TerrainMask m, double fX, int y) {
+        int x = (int) Math.floor(fX);
+        for (int d = 0; d <= MAX_STEP; d++) {
+            if (m.isSolid(x, y - d) && !m.isSolid(x, y - d - 1)) return y - d;
+            if (m.isSolid(x, y + d) && !m.isSolid(x, y + d - 1)) return y + d;
+        }
+        return -1;
     }
 
     /** Punti accesi. */

@@ -41,9 +41,9 @@ public final class Bodies {
         return body(w, x, y, 0, 0, CHARACTER_RADIUS, 0xFFFFFFFF, RenderLayer.CHARACTER, CHARACTER_MASS, new BounceComponent(0.35, 1.0, -1));
     }
 
-    /** Detrito: leggero, mosso dal vento, sparisce al terzo rimbalzo o a fine vita (secondi). */
+    /** Detrito: leggero, mosso dal vento, vivace nei rimbalzi, sparisce al quinto o a fine vita (secondi). */
     public static Entity debris(World w, double x, double y, double vx, double vy, double r, double fLifetime, int argb) {
-        Entity e = body(w, x, y, vx, vy, r, argb, RenderLayer.DEBRIS, DEBRIS_MASS, new BounceComponent(0.5, 1.0, 3));
+        Entity e = body(w, x, y, vx, vy, r, argb, RenderLayer.DEBRIS, DEBRIS_MASS, new BounceComponent(0.7, 0.5, 5));
         w.addComponent(e, new WindAffectedComponent(0.5));
         w.addComponent(e, new LifetimeComponent(fLifetime));
         w.addComponent(e, new DebrisComponent());

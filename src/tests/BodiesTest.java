@@ -69,7 +69,11 @@ public class BodiesTest {
         World w = new World();
         Entity e = Bodies.debris(w, 10, 20, 30, -40, 2, 6, 0xFFAABBCC);
         has(w, e, List.of(DebrisComponent.class, WindAffectedComponent.class, WaterBodyComponent.class, SleepComponent.class));
-        LogTest.assertEquals(3, w.getComponent(e, BounceComponent.class).nMaxBounces, "tre rimbalzi");
+        BounceComponent b = w.getComponent(e, BounceComponent.class);
+        BounceComponent mCharacter = w.getComponent(Bodies.dummy(w, 0, 0), BounceComponent.class);
+        LogTest.assertEquals(5, b.nMaxBounces, "cinque rimbalzi");
+        LogTest.assertTrue(b.fBounciness >= 2 * mCharacter.fBounciness, "rimbalza almeno il doppio di un personaggio");
+        LogTest.assertTrue(b.fFriction < mCharacter.fFriction, "scivola piu' di un personaggio");
         LogTest.assertEquals(6.0, w.getComponent(e, LifetimeComponent.class).fRemaining, "vita");
         LogTest.assertEquals(0.3, w.getComponent(e, MassComponent.class).fMass, "massa");
         LogTest.assertEquals(-40.0, w.getComponent(e, VelocityComponent.class).vVelocity.getY(), "velocita'");

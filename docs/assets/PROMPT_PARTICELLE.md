@@ -9,7 +9,7 @@ File in `resources/textures/particles/`. Basta sostituire il PNG con lo stesso n
 
 | File | Uso | Stato |
 |---|---|---|
-| `fire.png` | palla di fuoco delle esplosioni | foglio originale, da rifare |
+| `fire.png` | palla di fuoco delle esplosioni | generato dall'utente (2026-12-15), resa da ritoccare più avanti |
 | `flame.png` | fiammella di braci e lava | provvisorio, generato dal codice |
 | `smoke_haze.png` | velo di fumo sfilacciato | provvisorio, generato dal codice |
 | `smoke_wisp.png` | filo di fumo delle braci | provvisorio, generato dal codice |

@@ -43,6 +43,8 @@ public final class ParticleSprites {
 
     /** Lato di uno sprite (px). */
     public static final int SIZE = 128;
+    /** Quota della base nelle forme dritte (fiammelle, fili di fumo), dall'alto: frazione del lato. */
+    public static final double BASE = 0.88;
     /** Varianti per lato del foglio. */
     public static final int GRID = 3;
     private static final int MIN_SHEET = 48;
@@ -61,8 +63,12 @@ public final class ParticleSprites {
             return mSprites;
         }
         boolean bDust = a == Art.DUST;
-        return fromSheet(TextureLoader.loadTexture("particles/" + a.mSheet),
+        Texture[] mSprites = fromSheet(TextureLoader.loadTexture("particles/" + a.mSheet),
                 bDust ? iDustColor : a.iLow, bDust ? iDustColor : a.iHigh, a.fOpacity);
+        if (a == Art.FLAME || a == Art.WISP) {
+            for (int i = 0; i < mSprites.length; i++) mSprites[i] = alignBase(mSprites[i]);
+        }
+        return mSprites;
     }
 
     /**
@@ -129,6 +135,22 @@ public final class ParticleSprites {
             }
         }
         return t;
+    }
+
+    /** Sposta la forma in verticale finche' la sua base (ultima riga con almeno 1/4 dell'alpha massimo) arriva a BASE. */
+    private static Texture alignBase(Texture t) {
+        int nPeak = 0, nBase = 0;
+        for (int c : t.getPixels()) nPeak = Math.max(nPeak, c >>> 24);
+        for (int y = 0; y < SIZE; y++) {
+            for (int x = 0; x < SIZE; x++) if ((t.getPixel(x, y) >>> 24) * 4 >= nPeak) nBase = y + 1;
+        }
+        int nShift = (int) Math.round(BASE * SIZE) - nBase;
+        Texture mOut = new Texture(SIZE, SIZE);
+        for (int y = 0; y < SIZE; y++) {
+            int v = y - nShift;
+            for (int x = 0; x < SIZE; x++) mOut.setPixel(x, y, v < 0 || v >= SIZE ? 0 : t.getPixel(x, v));
+        }
+        return mOut;
     }
 
     private static double mix(double a, double b, double w) {

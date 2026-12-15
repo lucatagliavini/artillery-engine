@@ -20,6 +20,7 @@ public class ParticleSpritesTest {
         testTint();
         testHeatRamp();
         testEverySpriteLoads();
+        testUprightSpritesShareBase();
         testRadial();
         testBadSheetFallsBack();
         testRealSheets();
@@ -74,6 +75,21 @@ public class ParticleSpritesTest {
             Texture[] mSprites = ParticleSprites.load(a, 0x806040);
             LogTest.assertEquals(ParticleSystem.VARIANTS, mSprites.length, a + ": una texture per variante");
             for (Texture t : mSprites) LogTest.assertTrue(t != null, a + ": texture presente");
+        }
+    }
+
+    /** Fiammelle e fili di fumo poggiano tutti alla stessa quota, anche se nel foglio le basi sono sfalsate. */
+    private static void testUprightSpritesShareBase() {
+        for (ParticleSprites.Art a : new ParticleSprites.Art[]{ParticleSprites.Art.FLAME, ParticleSprites.Art.WISP}) {
+            Texture[] mSprites = ParticleSprites.load(a, 0);
+            for (int k = 0; k < mSprites.length; k++) {
+                int nPeak = 0, nBase = 0;
+                for (int c : mSprites[k].getPixels()) nPeak = Math.max(nPeak, channel(c, 24));
+                for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) {
+                    if (channel(mSprites[k].getPixel(x, y), 24) * 4 >= nPeak) nBase = y;
+                }
+                TerrainCollisionTest.near(ParticleSprites.BASE * N, nBase + 1, 1, a + " " + k + ": base");
+            }
         }
     }
 

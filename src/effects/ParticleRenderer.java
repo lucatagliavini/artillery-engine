@@ -16,9 +16,6 @@ import java.util.Map;
  */
 public final class ParticleRenderer {
 
-    /** Quota della base negli sprite dritti, dall'alto (frazione del lato). */
-    private static final double BASE = 0.88;
-
     private final WaterSettings mSettings;
     private final Map<Art, Texture[]> mSprites;
 
@@ -85,7 +82,7 @@ public final class ParticleRenderer {
             r.translate(p.x(i), p.y(i));
             r.rotate(p.rotation(i));
             r.setAlpha(s.opacity(f));
-            r.drawTexture(this.mSprites.get(s.art())[p.variant(i)], -fR, s.upright() ? -2.0 * BASE * fR : -fR, 2.0 * fR, 2.0 * fR);
+            r.drawTexture(this.mSprites.get(s.art())[p.variant(i)], -fR, s.upright() ? -2.0 * ParticleSprites.BASE * fR : -fR, 2.0 * fR, 2.0 * fR);
             r.popTransform();
         }
     }

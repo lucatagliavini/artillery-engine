@@ -17,9 +17,9 @@ public final class ParticleSprites {
 
     /** Immagini disponibili. Il foglio da' solo la forma: il colore va da iLow (parti scure) a iHigh (parti chiare). */
     public enum Art {
-        SMOKE("smoke.png", 0x1A1818, 0x1A1818, 1.0),
+        SMOKE("smoke.png", 0x3A3735, 0x827B74, 1.0),
         HAZE("smoke_haze.png", 0x3A3634, 0x6A625C, 0.9),
-        WISP("smoke_wisp.png", 0x2A2726, 0x4A4542, 1.0),
+        WISP("smoke_wisp.png", 0x6A645F, 0xA8A098, 1.0),
         /** Colore del terreno, scelto al caricamento. */
         DUST("smoke.png", 0, 0, 1.0),
         FIREBALL("fire.png", 0xFFA000, 0xFFDC38, 0.6),

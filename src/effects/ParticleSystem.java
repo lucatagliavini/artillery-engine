@@ -21,12 +21,12 @@ public final class ParticleSystem {
     public enum Kind {
         DROP(null), BUBBLE(null), RING(null),
         //                           sprite    liv dritta cresc. opac. entra pot.  attr. sale vento grav. urta   luce
-        /** Fumo denso e scuro delle esplosioni. */
+        /** Fumo denso delle esplosioni. */
         SMOKE(new ParticleStyle(Art.SMOKE,     0, false, 0.9, 0.75, 0.15, 1.0, 2.0, 40.0, 60.0, 0.0, false, 0.0, 0.0)),
         /** Velo chiaro e sfilacciato: sale piu' in fretta e si allarga di piu'. */
         HAZE(new ParticleStyle(Art.HAZE,       0, false, 1.5, 0.55, 0.25, 1.0, 1.5, 60.0, 90.0, 0.0, false, 0.0, 0.0)),
         /** Filo di fumo delle braci. */
-        WISP(new ParticleStyle(Art.WISP,       0, true,  1.2, 0.60, 0.20, 1.0, 2.0, 40.0, 60.0, 0.0, false, 0.0, 0.0)),
+        WISP(new ParticleStyle(Art.WISP,       0, true,  1.2, 1.00, 0.20, 2.0, 2.0, 40.0, 60.0, 0.0, false, 0.0, 0.0)),
         DUST(new ParticleStyle(Art.DUST,       0, false, 0.9, 0.75, 0.15, 1.0, 2.0, 40.0, 60.0, 0.0, false, 0.0, 0.0)),
         /** Palla di fuoco delle esplosioni: molte sovrapposte si sommano in giallo pieno. */
         FIRE(new ParticleStyle(Art.FIREBALL,   1, false, 0.9, 1.00, 0.00, 2.0, 4.0, 0.0,  0.0,  0.0, false, 3.0, 0.35)),

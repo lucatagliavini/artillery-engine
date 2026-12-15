@@ -25,7 +25,7 @@ File in `resources/textures/particles/`. Basta sostituire il PNG con lo stesso n
 
 ## 3. `smoke_haze.png`: velo di fumo
 
-> Sprite sheet for a 2D game, 1024x1024, strict 3x3 grid of 9 different thin torn smoke veils, one centered in each cell. Grayscale only, on a pure black #000000 background. Light, airy, dissipating smoke: stretched translucent sheets, curling filaments, gaps and holes where the black shows through, very soft edges fading to black. Mostly mid gray, with only a few brighter folds. Not dense, not cotton-like, no round cauliflower puffs. Irregular asymmetric silhouettes, all clearly different. Each veil fills about 80% of its cell, with empty black margin on every side. No grid lines, no borders, no text, no fire, no color.
+> Sprite sheet for a 2D game, 1024x1024, strict 3x3 grid of 9 different torn smoke clouds, one centered in each cell. Grayscale only, on a pure black #000000 background. BRIGHT, clearly visible light gray smoke, well exposed, not dark, not faint. Each cloud has a broad, soft, light gray body (about 60-75% brightness) covering the center of its cell, fading smoothly to black at the edges. Dissipating smoke torn by the wind: ragged stretched outline, one or two soft irregular gaps where the black shows through, never at the center of the cell. Large, blurry, soft shapes that stay readable when scaled down to 128 pixels. No thin lines, no filaments, no sharp folds, no fabric or veil look, no round cauliflower puffs. Irregular asymmetric silhouettes, all clearly different. Each cloud fills about 80% of its cell, with empty black margin on every side. No grid lines, no borders, no text, no fire, no color.
 
 ## 4. `smoke_wisp.png`: filo di fumo
 

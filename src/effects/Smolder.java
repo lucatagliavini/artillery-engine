@@ -94,7 +94,7 @@ public final class Smolder {
             for (; b.fSmoke >= 1.0; b.fSmoke--) {
                 double x = b.x + r.nextDouble() * 4.0 - 2.0;
                 int y = surfaceNear(m, x, b.y);
-                p.emitEffect(Kind.WISP, y < 0 ? b.x : x, (y < 0 ? b.y : y) - 1.0, 0, -30, 5.0 + r.nextDouble() * 4.0, 1.4 + r.nextDouble());
+                p.emitEffect(Kind.WISP, y < 0 ? b.x : x, (y < 0 ? b.y : y) - 1.0, 0, -30, 11.0 + r.nextDouble() * 7.0, 1.4 + r.nextDouble());
             }
             if (k <= 0.5) continue;
             b.fFire += 10.0 * fDt;

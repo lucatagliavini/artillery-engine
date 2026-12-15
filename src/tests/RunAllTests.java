@@ -26,6 +26,7 @@ public class RunAllTests {
         ParticleSystemTest.runAllTests();
         ParticleSpritesTest.runAllTests();
         SmolderTest.runAllTests();
+        LightMapTest.runAllTests();
         CameraShakeTest.runAllTests();
         GameActionTest.runAllTests();
         MouseInputTest.runAllTests();

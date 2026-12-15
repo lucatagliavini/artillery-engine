@@ -470,6 +470,12 @@ POST_UPDATE, in quest'ordine:
 - **Ordine di disegno**: fumo → fuoco → scintille → lampo, sopra corpi e liquido, sotto l'HUD.
 - **Vita**: il fuoco svanisce in mezzo secondo crescendo; il fumo sale, cresce, segue il vento e
   dura 1-2 secondi. Rotazione casuale per variare le 9 forme.
+- **Aloni (M2b)**: ogni esplosione emette anche un alone additivo largo e tenue che schiarisce ciò che ha
+  intorno; le braci ne hanno uno piccolo.
+- **Luce ambiente (M2c, deciso con l'utente)**: `light.ambient` per mappa (1 = giorno pieno). Un'immagine di
+  buio e luci a bassa risoluzione (circa 320×180), ricalcolata a ogni frame, stesa una volta in `SRC_OVER`
+  sotto l'HUD: alpha = buio, colore = luce. Esplosioni, braci e lava "bucano" il buio. Nessuna ombra
+  proiettata. Costo da misurare prima di adottarla; piano separato dopo M2b.
 - Smoothing delle immagini attivo solo per sfondo e particelle; terreno a pixel netti.
 - Immagine mancante → ERROR nel log e sfumature generate dal codice: il gioco prosegue.
 
@@ -558,6 +564,11 @@ diventa un'esplosione.
 proporzionale alla massa; un corpo a terra viene sollevato; un corpo sbalzato contro il bordo resta
 nella mappa; esplosione nel liquido senza fuoco. Visivo: fuoco e fumo leggibili su sfondi chiari e
 scuri, 60 FPS con più esplosioni ravvicinate.
+
+**M2c — Luce ambiente** (tag `m2c`)
+Buio regolabile per mappa e sorgenti di luce (sez. 5.14). Piano da scrivere dopo M2b.
+*Accettazione*: con `light.ambient=1` immagine identica a M2b; con 0.5 un'esplosione illumina terreno e
+corpi vicini; 60 FPS.
 
 **M3 — Personaggi e squadre**
 Config squadre, spawn RANDOM/GROUPED con caduta, `CharacterControllerSystem` (camminata con

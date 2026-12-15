@@ -479,20 +479,20 @@ Il passo ≤ r/2 evita che il centro superi un muro sottile anche proseguendo do
       `m` = massimo dei canali (0 se < 4); colore = quello dell'immagine, oppure `tint · m/255`; alpha = `m · opacity`
       (`opacity` 1 = opaco, 0 = luce additiva). `sheet` null o lato < 48 → ERROR RENDER e 9 copie di `radial`.
     - `static Texture radial(int argb, double opacity)`: sfumatura radiale, peso `(1−d)²·(1+2d)`, zero al bordo.
-  - `ParticleSystem.Kind` + `SMOKE, DUST, FIRE, SPARK, FLASH`; nuovo `boolean emitEffect(Kind k, double x, double y, double vx, double vy, double radius, double life)`
+  - `ParticleSystem.Kind` + `SMOKE, DUST, FIRE, SPARK, FLASH, GLOW`; nuovo `boolean emitEffect(Kind k, double x, double y, double vx, double vy, double radius, double life)`
     che assegna anche rotazione, verso di rotazione (±1.5 rad/s) e variante 0–8 da `random()`; accessori
     `lifeFraction(i)` (0–1), `rotation(i)`, `variant(i)`. Passo per tipo (nessuna collisione tranne SPARK):
     - FIRE: velocità × `exp(−4·dt)`. SMOKE e DUST: velocità × `exp(−2·dt)`, salita 40 px/s, vento 60 px/s².
-    - SPARK: gravità delle gocce × 0.6; muore su terreno o nel liquido, senza impulso. FLASH: ferma.
+    - SPARK: gravità delle gocce × 0.6; muore su terreno o nel liquido, senza impulso. FLASH e GLOW: ferme.
     - Tutte muoiono a `lifeFraction ≥ 1`.
   - `ExplosionEffects.emit(ParticleSystem p, WaterSurface w, double x, double y, double radius, boolean dust)`. Con `s = radius / 40`:
-    - fuori dal liquido: 1 FLASH (raggio `2.2·radius`, vita 0.12); 16 FIRE (entro `0.6·radius`, raggio 22–34 · s, vita 0.35–0.6, verso
+    - fuori dal liquido: 1 FLASH (raggio `2.2·radius`, vita 0.12); 1 GLOW (raggio `5·radius`, vita 0.5); 16 FIRE (entro `0.6·radius`, raggio 22–34 · s, vita 0.35–0.6, verso
       l'esterno 40–160 px/s); 18 SMOKE (entro `0.8·radius`, raggio 26–42 · s, vita 1.2–2.2); 22 SPARK (200–700 px/s, raggio 1.5–3,
       vita 0.4–0.9); se `dust` 8 DUST ai lati.
     - nel liquido (`w.isUnderwater(x, y)`): `Splashes.splash(w, p, x, 700, 4, radius)` e 20 BUBBLE entro il raggio; niente fuoco.
   - `ParticleRenderer(WaterSettings ws, Texture[] smoke, Texture[] dust, Texture[] fire, Texture spark, Texture flash)`;
-    nuovo `drawExplosions(Renderer2D r, ParticleSystem p)`: ordine SMOKE e DUST → FIRE → SPARK → FLASH. Raggio disegnato
-    `radius · (1 + 0.9·f)` con `f = lifeFraction`. Opacità: FIRE `1 − f²`; SMOKE e DUST `0.75 · min(1, f/0.15) · (1 − f)`; SPARK `1 − f`; FLASH `1 − f`.
+    nuovo `drawExplosions(Renderer2D r, ParticleSystem p)`: ordine SMOKE e DUST → FIRE → SPARK → GLOW → FLASH (GLOW usa lo sprite `flash`). Raggio disegnato
+    `radius · (1 + 0.9·f)` con `f = lifeFraction`. Opacità: FIRE `1 − f²`; SMOKE e DUST `0.75 · min(1, f/0.15) · (1 − f)`; SPARK `1 − f`; FLASH `1 − f`; GLOW `0.35 · (1 − f)`.
   - `Renderer2D.setImageSmoothing(boolean)`; attivo solo dentro `ParallaxBackground.draw` e `drawExplosions`, poi di nuovo spento.
     Alla fine di `drawExplosions` l'alpha globale torna a 1.
 
@@ -533,7 +533,7 @@ Il passo ≤ r/2 evita che il centro superi un muro sottile anche proseguendo do
       tra `radius − 2` e `radius + 4` lungo la direzione; scartato se non c'è o se è nel liquido. Al massimo 24 punti vivi:
       oltre, si toglie il più vecchio.
     - `void step(double dt, ParticleSystem p, TerrainMask m, WaterSurface w)`: con `k` = vita residua / durata, emette SMOKE a `9·k` al secondo
-      (raggio 5–9, vita 1.4–2.4, vy −30) e, finché `k > 0.5`, FIRE a 10 al secondo (raggio 4–7, vita 0.25–0.4, vy −25). Punto rimosso a
+      (raggio 5–9, vita 1.4–2.4, vy −30) e, finché `k > 0.5`, FIRE a 10 al secondo (raggio 4–7, vita 0.25–0.4, vy −25) e GLOW a 5 al secondo (raggio 35, vita 0.4). Punto rimosso a
       fine durata, se la sua cella non è più DIRT o se è nel liquido.
     - `int count()`.
 - [ ] **Step 1: test che falliscono**:

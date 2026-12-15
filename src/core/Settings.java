@@ -4,6 +4,7 @@ import core.config.ConfigLoader;
 import core.config.CameraSettings;
 import core.config.GameSettings;
 import core.config.MapSettings;
+import core.config.PhysicsSettings;
 import core.config.WaterSettings;
 import core.log.Log;
 import core.log.LogCategory;
@@ -28,6 +29,7 @@ public final class Settings {
     private static MapSettings mMap = null;
     private static CameraSettings mCamera = null;
     private static WaterSettings mWater = null;
+    private static PhysicsSettings mPhysics = null;
 
 
     private Settings() {
@@ -66,6 +68,7 @@ public final class Settings {
         );
 
         CameraSettings mCameraSettings = CameraSettings.from(mConfig);
+        PhysicsSettings mPhysicsSettings = PhysicsSettings.from(mConfig);
         ConfigLoader mMapConfig = ConfigLoader.load(mConfigDir.resolve(MAP_CONFIG_FILE));
         MapSettings mMapSettings = MapSettings.from(mMapConfig);
         WaterSettings mWaterSettings = WaterSettings.from(mMapConfig);
@@ -79,6 +82,7 @@ public final class Settings {
         mMap = mMapSettings;
         mCamera = mCameraSettings;
         mWater = mWaterSettings;
+        mPhysics = mPhysicsSettings;
 
         mCurrent = mSettings;
         return mSettings;
@@ -110,11 +114,18 @@ public final class Settings {
         return mWater;
     }
 
+    /** Impostazioni della fisica dei corpi (game.properties). */
+    public static synchronized PhysicsSettings physics() {
+        get();
+        return mPhysics;
+    }
+
     /** Azzera lo stato (solo per i test). */
     public static synchronized void resetForTests() {
         mCurrent = null;
         mMap = null;
         mCamera = null;
         mWater = null;
+        mPhysics = null;
     }
 }

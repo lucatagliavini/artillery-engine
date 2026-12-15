@@ -3,6 +3,7 @@ package tests;
 import core.Settings;
 import core.config.ConfigLoader;
 import core.config.GameSettings;
+import core.config.PhysicsSettings;
 import core.config.TerrainMaterial;
 import core.log.Log;
 import core.log.LogCategory;
@@ -28,6 +29,9 @@ public class ConfigTest {
         testTerrainMaterial();
         testWaterDefaults();
         testLiquidType();
+        testPhysicsDefaults();
+        testPhysicsInvalid();
+        testWaterSinkDefaults();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST CONFIG PASSATI");
     }
@@ -146,6 +150,28 @@ public class ConfigTest {
         Path mDir = Files.createTempDirectory("cfgtest");
         Files.writeString(mDir.resolve("map.properties"), mContent);
         return mDir;
+    }
+
+    private static void testPhysicsDefaults() throws Exception {
+        Settings.load(Files.createTempDirectory("cfgtest"), null);
+        PhysicsSettings mExpected = new PhysicsSettings(900.0, 9, 256, 12.0, 30, 30.0, 60.0, 20);
+        LogTest.assertEquals(mExpected, Settings.physics(), "fisica: default da file vuoto");
+        LogTest.assertEquals(mExpected, PhysicsSettings.defaults(), "fisica: defaults()");
+    }
+
+    private static void testPhysicsInvalid() throws Exception {
+        Settings.load(writeConfig("physics.rayCount=2\nphysics.gravity=abc\nphysics.sleepSteps=10\n"), null);
+        LogTest.assertEquals(9, Settings.physics().rayCount(), "rayCount fuori range -> default");
+        LogTest.assertEquals(900.0, Settings.physics().gravity(), "gravity non numerica -> default");
+        LogTest.assertEquals(10, Settings.physics().sleepSteps(), "sleepSteps letto");
+    }
+
+    private static void testWaterSinkDefaults() throws Exception {
+        Settings.load(Files.createTempDirectory("cfgtest"), null);
+        LogTest.assertEquals(3.0, Settings.water().sinkTime(), "sinkTime default");
+        LogTest.assertEquals(4.0, Settings.water().drag(), "drag default");
+        LogTest.assertEquals(0.7, Settings.water().buoyancy(), "buoyancy default");
+        LogTest.assertEquals(6.0, Settings.water().sinkBubblesPerSecond(), "sinkBubblesPerSecond default");
     }
 
     private static void testLiquidType() throws Exception {

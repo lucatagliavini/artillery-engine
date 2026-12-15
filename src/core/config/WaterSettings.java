@@ -26,6 +26,10 @@ package core.config;
  * @param bubbleMaxRadius raggio massimo delle bolle spontanee (px)
  * @param bubbleSpeed moltiplicatore della velocita' di salita delle bolle
  * @param bubblesOnTop bolle nello strato anteriore, davanti al terreno (liquidi opachi)
+ * @param sinkTime secondi sott'acqua prima che un corpo venga rimosso
+ * @param drag attrito dell'acqua sui corpi (1/s)
+ * @param buoyancy galleggiamento come frazione della gravita' (1 = sospeso)
+ * @param sinkBubblesPerSecond bolle emesse da un corpo che affonda
  */
 public record WaterSettings(
         double level,
@@ -51,7 +55,11 @@ public record WaterSettings(
         double bubbleMinRadius,
         double bubbleMaxRadius,
         double bubbleSpeed,
-        boolean bubblesOnTop) {
+        boolean bubblesOnTop,
+        double sinkTime,
+        double drag,
+        double buoyancy,
+        double sinkBubblesPerSecond) {
 
     public static WaterSettings from(ConfigLoader c) {
         LiquidType t = c.getEnum("water.type", LiquidType.class, LiquidType.WATER);
@@ -81,6 +89,10 @@ public record WaterSettings(
                 Math.min(fMinRadius, fMaxRadius),
                 Math.max(fMinRadius, fMaxRadius),
                 c.getDoubleOrAuto("water.bubbleSpeed", t.fBubbleSpeed, 0.05, 10.0),
-                c.getBooleanOrAuto("water.bubblesOnTop", t.bBubblesOnTop));
+                c.getBooleanOrAuto("water.bubblesOnTop", t.bBubblesOnTop),
+                c.getDouble("water.sinkTime", 3.0, 0.1, 60.0),
+                c.getDouble("water.drag", 4.0, 0.0, 50.0),
+                c.getDouble("water.buoyancy", 0.7, 0.0, 1.5),
+                c.getDouble("water.sinkBubblesPerSecond", 6.0, 0.0, 100.0));
     }
 }

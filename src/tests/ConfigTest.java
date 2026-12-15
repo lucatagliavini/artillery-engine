@@ -211,8 +211,16 @@ public class ConfigTest {
         LogTest.assertEquals(2.0, Settings.water().bubbleMinRadius(), "raggi invertiti: minimo");
         LogTest.assertEquals(8.0, Settings.water().bubbleMaxRadius(), "raggi invertiti: massimo");
         LogTest.assertEquals(160.0, Settings.water().lightReach(), "lava: portata della luce");
+        LogTest.assertEquals(true, Settings.water().bubbleFlames(), "lava: fiammelle");
+        LogTest.assertEquals(8.0, Settings.water().damping(), "lava: onde smorzate");
+        LogTest.assertEquals(90.0, Settings.water().waveSpeed(), "lava: onde lente");
+        LogTest.assertEquals(0.3, Settings.water().ambientSpeed(), "lava: sottofondo lento");
         Settings.load(writeMapConfig("water.type=birra\n"), null);
         LogTest.assertEquals(0xB846AADC, Settings.water().colorTop(), "tipo non valido -> WATER");
+        LogTest.assertEquals(false, Settings.water().bubbleFlames(), "acqua: niente fiammelle");
+        LogTest.assertEquals(1.6, Settings.water().damping(), "acqua: smorzamento");
+        LogTest.assertEquals(220.0, Settings.water().waveSpeed(), "acqua: velocita' delle onde");
+        LogTest.assertEquals(1.0, Settings.water().ambientSpeed(), "acqua: sottofondo");
     }
 
     private static void testWaterDefaults() throws Exception {

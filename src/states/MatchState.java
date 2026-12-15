@@ -54,8 +54,10 @@ import water.WaterSurface;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.OptionalLong;
 import java.util.Random;
 
@@ -72,8 +74,6 @@ public class MatchState extends GameState {
     /** Raggio del cratere a cui si riferisce explosion.push, e quello che da' il tremolio massimo (px). */
     private static final double REFERENCE_RADIUS = 40.0;
     private static final double FULL_SHAKE_RADIUS = 80.0;
-    private static final String SMOKE_SHEET = "particles/smoke.png";
-    private static final String FIRE_SHEET = "particles/fire.png";
     private static final String TERRAIN_ATLAS = "terrains/terrain_atlas.png";
 
     protected Renderer2D mRenderer;
@@ -94,12 +94,8 @@ public class MatchState extends GameState {
     protected WaterRenderer mWaterRenderer;
     protected ParticleSystem mParticles;
     protected ParticleRenderer mParticleRenderer;
-    protected Texture[] mSmokeSprites;
-    protected Texture[] mFireSprites;
-    /** Fumo del colore del terreno: il materiale non cambia tra una mappa e l'altra, si calcola una volta. */
-    protected Texture[] mDustSprites;
-    protected Texture mSparkSprite;
-    protected Texture mFlashSprite;
+    /** Sprite delle particelle; la polvere ha il colore del terreno, uguale per tutte le mappe. */
+    protected final Map<ParticleSprites.Art, Texture[]> mSprites = new EnumMap<>(ParticleSprites.Art.class);
     /** Buio e luci dello schermo; null = giorno pieno (light.ambient=1), nessun calcolo. */
     protected LightMap mLightMap;
     protected double fWind = 0.0;
@@ -179,10 +175,6 @@ public class MatchState extends GameState {
         if (!Settings.map().background().isEmpty()) {
             this.mBackgroundImage = TextureLoader.loadBackground(Settings.map().background());
         }
-        this.mSmokeSprites = ParticleSprites.fromSheet(TextureLoader.loadTexture(SMOKE_SHEET), 0x1A1818, 1.0);
-        this.mFireSprites = ParticleSprites.fromSheet(TextureLoader.loadTexture(FIRE_SHEET), null, 1.0);
-        this.mSparkSprite = ParticleSprites.radial(0xFFFFB040, 0.0);
-        this.mFlashSprite = ParticleSprites.radial(0xFFFFE0A0, 0.0);
         this.generateMap(TerrainGenerator.resolveSeed(Settings.map().seed()));
         this.setPhase(StatePhase.LOADED);
     }
@@ -215,11 +207,11 @@ public class MatchState extends GameState {
         this.mWater = new WaterSurface(nWidth, nHeight - mWaterSettings.level(), mWaterSettings, 1.0 / Settings.get().ups());
         this.mWater.setWind(this.fWind);
         this.mWaterRenderer = new WaterRenderer(this.mWater, mWaterSettings, nHeight);
-        if (this.mDustSprites == null) {
-            this.mDustSprites = ParticleSprites.fromSheet(TextureLoader.loadTexture(SMOKE_SHEET), this.mTerrainRenderer.dustColor() & 0xFFFFFF, 1.0);
+        if (this.mSprites.isEmpty()) {
+            int iDust = this.mTerrainRenderer.dustColor() & 0xFFFFFF;
+            for (ParticleSprites.Art a : ParticleSprites.Art.values()) this.mSprites.put(a, ParticleSprites.load(a, iDust));
         }
-        this.mParticleRenderer = new ParticleRenderer(mWaterSettings, this.mSmokeSprites, this.mDustSprites,
-                this.mFireSprites, this.mSparkSprite, this.mFlashSprite);
+        this.mParticleRenderer = new ParticleRenderer(mWaterSettings, this.mSprites);
         this.mParticles = new ParticleSystem(mWaterSettings.particlesMax(), nNewSeed);
         this.buildWorld();
         this.mCameraController.setWorldBounds(nWidth, nHeight);

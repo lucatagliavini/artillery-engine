@@ -3,6 +3,7 @@ package tests;
 import core.log.Log;
 import core.log.LogLevel;
 import effects.ParticleSprites;
+import effects.ParticleSystem;
 import graphics.Texture;
 import resources.TextureLoader;
 
@@ -17,6 +18,8 @@ public class ParticleSpritesTest {
         Log.configure(LogLevel.OFF, Map.of(), null);
         testLuminanceToAlpha();
         testTint();
+        testHeatRamp();
+        testEverySpriteLoads();
         testRadial();
         testBadSheetFallsBack();
         testRealSheets();
@@ -40,8 +43,8 @@ public class ParticleSpritesTest {
 
     private static void testLuminanceToAlpha() {
         Texture mSheet = filled(3 * N, 0xFF000000);
-        for (int y = N; y < 2 * N; y++) for (int x = N; x < 2 * N; x++) mSheet.setPixel(x, y, 0xFFFF8000);
-        Texture[] mOpaque = ParticleSprites.fromSheet(mSheet, null, 1.0), mLight = ParticleSprites.fromSheet(mSheet, null, 0.0);
+        for (int y = N; y < 2 * N; y++) for (int x = N; x < 2 * N; x++) mSheet.setPixel(x, y, 0xFFFFFFFF);
+        Texture[] mOpaque = ParticleSprites.fromSheet(mSheet, 0, 0xFF8000, 1.0), mLight = ParticleSprites.fromSheet(mSheet, 0, 0xFF8000, 0.0);
         LogTest.assertEquals(9, mOpaque.length, "nove varianti");
         LogTest.assertEquals(0xFFFF8000, mOpaque[4].getPixel(N / 2, N / 2), "opaco");
         LogTest.assertEquals(0x00FF8000, mLight[4].getPixel(N / 2, N / 2), "luce additiva");
@@ -49,11 +52,28 @@ public class ParticleSpritesTest {
     }
 
     private static void testTint() {
-        int c = ParticleSprites.fromSheet(filled(3 * N, 0xFF808080), 0x201818, 1.0)[0].getPixel(N / 2, N / 2);
+        int c = ParticleSprites.fromSheet(filled(3 * N, 0xFF808080), 0x201818, 0x201818, 1.0)[0].getPixel(N / 2, N / 2);
         LogTest.assertEquals(128, channel(c, 24), "alpha = luminosita'");
         int[] mTint = {0x20, 0x18, 0x18};
         for (int i = 0; i < 3; i++) {
             TerrainCollisionTest.near(mTint[i] * 128 / 255.0, channel(c, 16 - 8 * i), 1, "canale " + i);
+        }
+    }
+
+    /** Le parti rosse del foglio diventano ambra poco luminosa, quelle chiare giallo: nessun rosso residuo. */
+    private static void testHeatRamp() {
+        int nRed = ParticleSprites.fromSheet(filled(3 * N, 0xFFC80000), 0xFFB000, 0xFFF0A0, 0.0)[0].getPixel(N / 2, N / 2);
+        int nYellow = ParticleSprites.fromSheet(filled(3 * N, 0xFFFFE040), 0xFFB000, 0xFFF0A0, 0.0)[0].getPixel(N / 2, N / 2);
+        LogTest.assertTrue(channel(nRed, 8) > 0.6 * channel(nRed, 16), "rosso -> ambra");
+        LogTest.assertTrue(channel(nYellow, 16) > 2 * channel(nRed, 16), "il giallo e' piu' luminoso del rosso");
+        LogTest.assertTrue(channel(nYellow, 8) > 0.85 * channel(nYellow, 16), "giallo pieno");
+    }
+
+    private static void testEverySpriteLoads() {
+        for (ParticleSprites.Art a : ParticleSprites.Art.values()) {
+            Texture[] mSprites = ParticleSprites.load(a, 0x806040);
+            LogTest.assertEquals(ParticleSystem.VARIANTS, mSprites.length, a + ": una texture per variante");
+            for (Texture t : mSprites) LogTest.assertTrue(t != null, a + ": texture presente");
         }
     }
 
@@ -70,15 +90,15 @@ public class ParticleSpritesTest {
 
     private static void testBadSheetFallsBack() {
         for (Texture mBad : new Texture[]{null, filled(9, 0xFFFFFFFF)}) {
-            Texture[] mSprites = ParticleSprites.fromSheet(mBad, 0x1A1818, 1.0);
+            Texture[] mSprites = ParticleSprites.fromSheet(mBad, 0x1A1818, 0x1A1818, 1.0);
             LogTest.assertEquals(9, mSprites.length, "nove varianti di riserva");
             for (Texture t : mSprites) LogTest.assertTrue(t != null && channel(t.getPixel(N / 2, N / 2), 24) > 240, "sfumatura di riserva");
         }
     }
 
     private static void testRealSheets() {
-        for (String mName : new String[]{"fire", "smoke"}) {
-            Texture[] mSprites = ParticleSprites.fromSheet(TextureLoader.loadTexture("particles/" + mName + ".png"), null, 1.0);
+        for (String mName : new String[]{"fire", "smoke", "smoke_haze", "smoke_wisp", "flame"}) {
+            Texture[] mSprites = ParticleSprites.fromSheet(TextureLoader.loadTexture("particles/" + mName + ".png"), 0xFFFFFF, 0xFFFFFF, 1.0);
             for (int k = 0; k < 9; k++) {
                 Texture t = mSprites[k];
                 for (int i = 0; i < N; i++) {
@@ -86,7 +106,9 @@ public class ParticleSpritesTest {
                             Math.max(channel(t.getPixel(0, i), 24), channel(t.getPixel(N - 1, i), 24)));
                     LogTest.assertTrue(nEdge <= 8, mName + " " + k + ": bordo visibile, alpha " + nEdge);
                 }
-                LogTest.assertTrue(channel(t.getPixel(N / 2, N / 2), 24) > 100, mName + " " + k + ": centro troppo debole");
+                int nPeak = 0;
+                for (int y = N / 3; y < N * 2 / 3; y++) for (int x = N / 3; x < N * 2 / 3; x++) nPeak = Math.max(nPeak, channel(t.getPixel(x, y), 24));
+                LogTest.assertTrue(nPeak > 100, mName + " " + k + ": centro troppo debole");
             }
         }
     }

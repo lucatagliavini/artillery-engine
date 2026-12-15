@@ -31,6 +31,8 @@ package core.config;
  * @param buoyancy galleggiamento come frazione della gravita' (1 = sospeso)
  * @param sinkBubblesPerSecond bolle emesse da un corpo che affonda
  * @param lightReach portata della luce del liquido sopra la superficie (px, 0 = non fa luce)
+ * @param bubbleFlames le bolle che scoppiano in superficie lasciano una fiammella
+ * @param ambientSpeed moltiplicatore della velocita' delle onde di sottofondo
  */
 public record WaterSettings(
         double level,
@@ -61,7 +63,9 @@ public record WaterSettings(
         double drag,
         double buoyancy,
         double sinkBubblesPerSecond,
-        double lightReach) {
+        double lightReach,
+        boolean bubbleFlames,
+        double ambientSpeed) {
 
     public static WaterSettings from(ConfigLoader c) {
         LiquidType t = c.getEnum("water.type", LiquidType.class, LiquidType.WATER);
@@ -71,8 +75,8 @@ public record WaterSettings(
                 c.getDouble("water.level", 140.0, 0.0, 10000.0),
                 c.getDouble("water.columnSpacing", 4.0, 1.0, 64.0),
                 c.getDouble("water.stiffness", 14.0, 0.0, 500.0),
-                c.getDouble("water.damping", 1.6, 0.0, 50.0),
-                c.getDouble("water.waveSpeed", 220.0, 0.0, 5000.0),
+                c.getDoubleOrAuto("water.damping", t.fDamping, 0.0, 50.0),
+                c.getDoubleOrAuto("water.waveSpeed", t.fWaveSpeed, 0.0, 5000.0),
                 c.getDouble("water.ambientAmplitude", 4.0, 0.0, 100.0),
                 c.getDouble("water.windAmplitudeFactor", 1.5, 0.0, 10.0),
                 c.getDouble("water.maxDisplacement", 90.0, 1.0, 1000.0),
@@ -96,6 +100,8 @@ public record WaterSettings(
                 c.getDouble("water.drag", 4.0, 0.0, 50.0),
                 c.getDouble("water.buoyancy", 0.7, 0.0, 1.5),
                 c.getDouble("water.sinkBubblesPerSecond", 6.0, 0.0, 100.0),
-                c.getDoubleOrAuto("water.lightReach", t.fLightReach, 0.0, 2000.0));
+                c.getDoubleOrAuto("water.lightReach", t.fLightReach, 0.0, 2000.0),
+                c.getBooleanOrAuto("water.bubbleFlames", t.bBubbleFlames),
+                c.getDoubleOrAuto("water.ambientSpeed", t.fAmbientSpeed, 0.0, 10.0));
     }
 }

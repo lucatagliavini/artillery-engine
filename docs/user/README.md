@@ -118,7 +118,10 @@ Acqua e particelle, sempre in `map.properties`:
 | Chiave | Default | Significato |
 |--------|---------|-------------|
 | `water.level` | 140 | altezza dell'acqua dal fondo della mappa |
-| `water.stiffness` / `water.damping` / `water.waveSpeed` | 14 / 1.6 / 220 | rigidità, smorzamento e velocità delle onde |
+| `water.stiffness` | 14 | rigidità delle onde |
+| `water.damping` / `water.waveSpeed` | vuoto | smorzamento e velocità delle onde (lava 8 / 90, acqua e acido 1.6 / 220) |
+| `water.ambientSpeed` | vuoto | velocità delle onde di sottofondo (lava 0.3, acqua e acido 1) |
+| `water.bubbleFlames` | vuoto | fiammella quando una bolla scoppia (vero solo per la lava) |
 | `water.columnSpacing` | 4 | finezza della superficie (px tra le molle) |
 | `water.ambientAmplitude` / `water.windAmplitudeFactor` | 4 / 1.5 | onde di sottofondo e quanto crescono col vento |
 | `water.maxDisplacement` / `water.splashImpulse` | 90 / 0.35 | escursione massima, forza degli splash |

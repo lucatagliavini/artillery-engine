@@ -55,10 +55,10 @@ public class SmolderTest {
         LogTest.assertTrue(n == 1 || n == 2, "uno o due punti: " + n);
         LogTest.assertEquals(n, s.s.count(), "punti vivi");
         s.run(1);
-        LogTest.assertTrue(s.p.count(Kind.SMOKE) > 0 && s.p.count(Kind.FIRE) > 0 && s.p.count(Kind.GLOW) > 0, "fumo, fiamme e alone");
+        LogTest.assertTrue(s.p.count(Kind.WISP) > 0 && s.p.count(Kind.FLAME) > 0 && s.p.count(Kind.GLOW) > 0, "fumo, fiamme e alone");
         s.run(2.5);
-        LogTest.assertTrue(s.p.count(Kind.SMOKE) > 0, "fuma ancora a 3.5 s");
-        LogTest.assertEquals(0, s.p.count(Kind.FIRE), "fiamme finite oltre meta' durata");
+        LogTest.assertTrue(s.p.count(Kind.WISP) > 0, "fuma ancora a 3.5 s");
+        LogTest.assertEquals(0, s.p.count(Kind.FLAME), "fiamme finite oltre meta' durata");
     }
 
     private static void testNoIgnition() throws Exception {

@@ -24,6 +24,9 @@ public class ParticleSystemTest {
         testSplashIgnoresBadInput();
         testAmbientBubblesOnlyUnderwater();
         testBubblesOnTopIgnoreTerrain();
+        testLavaBubblePopsIntoFlame();
+        testLavaBubbleIsSlow();
+        testFlameStandsStill();
         testEffectsExpire();
         testSmokeRisesAndFollowsWind();
         testSparkDiesOnTerrain();
@@ -60,7 +63,7 @@ public class ParticleSystemTest {
         WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
         ParticleSystem p = new ParticleSystem(2000, 1);
         ExplosionEffects.emit(p, w, 600, 300, 40, true);
-        for (Kind k : new Kind[]{Kind.FIRE, Kind.SMOKE, Kind.DUST, Kind.SPARK, Kind.FLASH, Kind.GLOW}) {
+        for (Kind k : new Kind[]{Kind.FIRE, Kind.SMOKE, Kind.HAZE, Kind.DUST, Kind.SPARK, Kind.FLASH, Kind.GLOW}) {
             LogTest.assertTrue(p.count(k) > 0, "presente " + k);
         }
         run(3.0, w, p, floor(), () -> {
@@ -95,7 +98,7 @@ public class ParticleSystemTest {
         WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
         ParticleSystem p = new ParticleSystem(2000, 1);
         ExplosionEffects.emit(p, w, 600, 560, 40, true);
-        LogTest.assertEquals(0, p.count(Kind.FIRE) + p.count(Kind.SMOKE) + p.count(Kind.SPARK), "niente fuoco sott'acqua");
+        LogTest.assertEquals(0, p.count(Kind.FIRE) + p.count(Kind.SMOKE) + p.count(Kind.HAZE) + p.count(Kind.SPARK), "niente fuoco sott'acqua");
         LogTest.assertTrue(p.count(Kind.BUBBLE) > 0, "bolle");
         LogTest.assertTrue(w.energy() > 0, "superficie mossa");
     }
@@ -140,6 +143,44 @@ public class ParticleSystemTest {
         LogTest.assertEquals(1, mMaxRings[0], "un anello in superficie");
         LogTest.assertTrue(mMinOffset[0] < 0, "lo scoppio solleva la superficie");
         LogTest.assertEquals(0, p.count(Kind.RING), "anello svanito");
+    }
+
+    private static void testLavaBubblePopsIntoFlame() throws Exception {
+        for (String mType : new String[]{"lava", "water", "acid"}) {
+            WaterSurface w = new WaterSurface(1280, 500,
+                    WaterSurfaceTest.settings("water.ambientBubblesPerSecond=0\nwater.type=" + mType + "\n"), DT);
+            ParticleSystem p = new ParticleSystem(100, 1);
+            p.emit(Kind.BUBBLE, 640, 515, 0, 0, 5);
+            int[] mMax = {0};
+            run(6.0, w, p, floor(), () -> mMax[0] = Math.max(mMax[0], p.count(Kind.FLAME)));
+            LogTest.assertEquals(mType.equals("lava"), mMax[0] > 0, mType + ": fiammella allo scoppio");
+            LogTest.assertEquals(0, p.count(), mType + ": tutto svanito");
+        }
+    }
+
+    private static void testLavaBubbleIsSlow() throws Exception {
+        double[] mRise = new double[2];
+        for (int i = 0; i < 2; i++) {
+            WaterSurface w = new WaterSurface(1280, 300,
+                    WaterSurfaceTest.settings("water.ambientBubblesPerSecond=0\nwater.type=" + (i == 0 ? "water" : "lava") + "\n"), DT);
+            ParticleSystem p = new ParticleSystem(10, 1);
+            p.emit(Kind.BUBBLE, 640, 600, 0, 0, 5);
+            run(1.0, w, p, floor(), null);
+            mRise[i] = 600 - p.y(0);
+        }
+        LogTest.assertTrue(mRise[1] > 0 && mRise[1] < 0.25 * mRise[0], "lava: salita lenta, " + mRise[1] + " contro " + mRise[0]);
+    }
+
+    /** La fiammella resta dritta e ferma alla base, anche col vento. */
+    private static void testFlameStandsStill() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
+        w.setWind(1.0);
+        ParticleSystem p = new ParticleSystem(10, 1);
+        p.emitEffect(Kind.FLAME, 600, 300, 0, 0, 10, 2.0);
+        run(1.0, w, p, floor(), null);
+        LogTest.assertEquals(0.0, p.rotation(0), "nessuna rotazione");
+        LogTest.assertEquals(600.0, p.x(0), "x ferma");
+        LogTest.assertEquals(300.0, p.y(0), "y ferma");
     }
 
     private static void testCapacity() throws Exception {

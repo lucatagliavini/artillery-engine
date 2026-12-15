@@ -30,6 +30,7 @@ public final class WaterSurface {
     private final double[] mV;
     private final double[] mLap;
     private double fRestY;
+    /** Tempo delle onde di sottofondo: scorre piano nei liquidi densi. */
     private double fTime = 0.0;
     private double fWind = 0.0;
 
@@ -84,7 +85,7 @@ public final class WaterSurface {
             this.mV[i] = clamp((this.mV[i] + a * fDt) / fDampingDivisor, MAX_VELOCITY);
             this.mH[i] = clamp(this.mH[i] + this.mV[i] * fDt, fMaxH);
         }
-        this.fTime += fDt;
+        this.fTime += fDt * this.mSettings.ambientSpeed();
     }
 
     public void setWind(double fWind) {

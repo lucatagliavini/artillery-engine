@@ -17,6 +17,8 @@ public class LightSourcesTest {
         testGlowLights();
         testFollowsCamera();
         testFades();
+        testSparkLights();
+        testFireKindsLight();
         testDarkKinds();
         testLavaGlows();
         System.out.println("TUTTI I TEST LIGHTSOURCES PASSATI");
@@ -71,11 +73,28 @@ public class LightSourcesTest {
         LogTest.assertTrue(alpha(light(p, w, c), 160, 90) > nStart + 50, "la luce si spegne con la vita");
     }
 
+    /** Una scintilla resta visibile anche lontano dall'esplosione, ma rischiara solo attorno a se'. */
+    private static void testSparkLights() throws Exception {
+        ParticleSystem p = new ParticleSystem(10, 1);
+        p.emitEffect(Kind.SPARK, 642, 362, 0, 0, 2, 1.0);
+        LightMap l = light(p, water(5000, ""), new Camera2D(640, 360, 1.0));
+        LogTest.assertTrue(alpha(l, 160, 90) < 0x40, "scintilla: si vede nel buio");
+        LogTest.assertEquals(0x80, alpha(l, 170, 90), "scintilla: buio a 40 px");
+    }
+
+    private static void testFireKindsLight() throws Exception {
+        for (Kind k : new Kind[]{Kind.FLASH, Kind.FIRE, Kind.FLAME}) {
+            LightMap l = light(one(k, 0.5), water(5000, ""), new Camera2D(640, 360, 1.0));
+            LogTest.assertTrue(alpha(l, 160, 90) < 0x70, k + ": fa luce");
+            LogTest.assertEquals(0x80, alpha(l, 10, 10), k + ": buio lontano");
+        }
+    }
+
     private static void testDarkKinds() throws Exception {
         ParticleSystem p = new ParticleSystem(10, 1);
-        for (Kind k : new Kind[]{Kind.SMOKE, Kind.DUST, Kind.SPARK}) p.emitEffect(k, 640, 360, 0, 0, 40, 1.0);
+        for (Kind k : new Kind[]{Kind.SMOKE, Kind.HAZE, Kind.WISP, Kind.DUST}) p.emitEffect(k, 640, 360, 0, 0, 40, 1.0);
         p.emit(Kind.DROP, 640, 360, 0, 0, 40);
-        LightMapTest.assertUniform(light(p, water(5000, ""), new Camera2D(640, 360, 1.0)), "fumo, scintille e gocce non fanno luce");
+        LightMapTest.assertUniform(light(p, water(5000, ""), new Camera2D(640, 360, 1.0)), "fumo e gocce non fanno luce");
     }
 
     private static void testLavaGlows() throws Exception {

@@ -47,7 +47,7 @@ src/
 ├── states/                   # GameState, GameStateManager, MatchState (mappa + camera; debug: crateri, F5, script)
 ├── game/                     # Bodies (crea sfere, manichini e detriti componendo le entity)
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
-├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleRenderer, ParticleSprites (sprite premoltiplicati), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
+├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi e ventagli), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
 ├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), CameraShake, ParallaxBackground, Viewport
@@ -71,6 +71,7 @@ src/
 
 - Sempre `SRC_OVER` con sprite premoltiplicati (alpha 0 + colore = luce additiva). Mai `setBlendMode` per
   particella: ogni disegno passerebbe da un buffer temporaneo (1000 particelle ≈ +45 ms per frame).
+- Tipo nuovo = una riga in `ParticleSystem.Kind`; immagine e colori in `ParticleSprites.Art`; prompt in `docs/assets/PROMPT_PARTICELLE.md`.
 
 ## Configurazione e log
 

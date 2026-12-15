@@ -420,6 +420,12 @@ prototipo nel browser approvato con i parametri di default qui sotto.
   superficie scoppia: impulso verso l'alto + **anello**), **anello** (effetto di 0.45 s).
   Bollicine ambientali dal fondale sommerso (`water.ambientBubblesPerSecond`).
 - Tipi in M2b (esplosioni, sez. 5.14): **fuoco**, **fumo**, **scintilla**, **lampo**.
+- **Tabella dei tipi** (deciso con l'utente, 2026-12-15): ogni tipo con sprite è una riga di `ParticleSystem.Kind` con il
+  suo `ParticleStyle` (immagine, livello, dritta o ruotata, crescita, dissolvenza, moto, luce). Un tipo nuovo =
+  una riga, più un'immagine in `ParticleSprites.Art` se serve. Aggiunti **velo di fumo**, **filo di fumo** (braci) e
+  **fiammella** (braci e lava: dritta, ferma alla base).
+- **Lava densa**: bolle lente (0.15), onde smorzate (8) e lente (90 px/s), sottofondo a 0.3; ogni bolla che scoppia lascia una
+  fiammella (`water.bubbleFlames`). Valori del tipo di liquido, sostituibili dalle chiavi `water.*`.
 - In M6 lo stesso sistema ospita le particelle del vento.
 
 ### 5.13 Esplosioni (deciso con l'utente, 2026-12-15)
@@ -468,6 +474,9 @@ POST_UPDATE, in quest'ordine:
   1024×1024, griglia 3×3 di varianti su **nero puro**. `ParticleSprites` ricava l'alpha dalla
   luminosità (massimo dei canali), riduce a 128 px e colora il fumo: scuro per le esplosioni, colore
   del terreno per la polvere. Lampo e scintille sono sfumature radiali generate dal codice.
+- **Colore dal codice** (2026-12-15): dei fogli conta solo la luminosità percepita, che sceglie il colore nella scala
+  dell'immagine. Fuoco delle esplosioni da ambra a giallo intenso, senza rossi. Prompt: `docs/assets/PROMPT_PARTICELLE.md`.
+- **Scintille**: ognuna porta una piccola luce, così resta visibile anche fuori dall'alone dell'esplosione.
 - **Ordine di disegno**: fumo → fuoco → scintille → lampo, sopra corpi e liquido, sotto l'HUD.
 - **Vita**: il fuoco svanisce in mezzo secondo crescendo; il fumo sale, cresce, segue il vento e
   dura 1-2 secondi. Rotazione casuale per variare le 9 forme.

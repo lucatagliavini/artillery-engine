@@ -1,5 +1,6 @@
 package effects;
 
+import effects.ParticleSprites.Art;
 import terrain.TerrainMask;
 import water.WaterSurface;
 
@@ -11,12 +12,42 @@ import java.util.Random;
  *  - DROP: goccia con gravita' e vento; ricadendo in acqua muore e da' un piccolo impulso.
  *  - BUBBLE: sale oscillando; in superficie scoppia (impulso verso l'alto + anello).
  *  - RING: anello di scoppio, vive RING_LIFE secondi.
+ *  - gli altri tipi hanno uno sprite e seguono il proprio ParticleStyle.
  * Bollicine ambientali nascono dal fondale sommerso; con bubblesOnTop (liquidi opachi) le
  * bolle stanno davanti al terreno: lo ignorano e nascono dal fondo della mappa.
  */
 public final class ParticleSystem {
 
-    public enum Kind { DROP, BUBBLE, RING, SMOKE, DUST, FIRE, SPARK, FLASH, GLOW }
+    public enum Kind {
+        DROP(null), BUBBLE(null), RING(null),
+        //                           sprite    liv dritta cresc. opac. entra pot.  attr. sale vento grav. urta   luce
+        /** Fumo denso e scuro delle esplosioni. */
+        SMOKE(new ParticleStyle(Art.SMOKE,     0, false, 0.9, 0.75, 0.15, 1.0, 2.0, 40.0, 60.0, 0.0, false, 0.0, 0.0)),
+        /** Velo chiaro e sfilacciato: sale piu' in fretta e si allarga di piu'. */
+        HAZE(new ParticleStyle(Art.HAZE,       0, false, 1.5, 0.55, 0.25, 1.0, 1.5, 60.0, 90.0, 0.0, false, 0.0, 0.0)),
+        /** Filo di fumo delle braci. */
+        WISP(new ParticleStyle(Art.WISP,       0, true,  1.2, 0.60, 0.20, 1.0, 2.0, 40.0, 60.0, 0.0, false, 0.0, 0.0)),
+        DUST(new ParticleStyle(Art.DUST,       0, false, 0.9, 0.75, 0.15, 1.0, 2.0, 40.0, 60.0, 0.0, false, 0.0, 0.0)),
+        /** Palla di fuoco delle esplosioni: molte sovrapposte si sommano in giallo pieno. */
+        FIRE(new ParticleStyle(Art.FIREBALL,   1, false, 0.9, 1.00, 0.00, 2.0, 4.0, 0.0,  0.0,  0.0, false, 3.0, 0.35)),
+        /** Fiammella di braci e lava: ferma alla base. */
+        FLAME(new ParticleStyle(Art.FLAME,     1, true,  0.3, 1.00, 0.15, 2.0, 4.0, 0.0,  0.0,  0.0, false, 3.0, 0.35)),
+        /** La luce e' larga rispetto alla scintilla, altrimenti nel buio non si vedrebbe. */
+        SPARK(new ParticleStyle(Art.SPARK,     2, false, 0.9, 1.00, 0.00, 1.0, 0.0, 0.0,  0.0,  0.6, true,  9.0, 0.90)),
+        GLOW(new ParticleStyle(Art.FLASH,      3, false, 0.9, 0.35, 0.00, 1.0, 0.0, 0.0,  0.0,  0.0, false, 1.6, 1.00)),
+        FLASH(new ParticleStyle(Art.FLASH,     4, false, 0.9, 1.00, 0.00, 1.0, 0.0, 0.0,  0.0,  0.0, false, 2.5, 1.00));
+
+        private final ParticleStyle mStyle;
+
+        Kind(ParticleStyle mStyle) {
+            this.mStyle = mStyle;
+        }
+
+        /** Aspetto e movimento; null per i tipi disegnati come forme (gocce, bolle, anelli). */
+        public ParticleStyle style() {
+            return this.mStyle;
+        }
+    }
 
     /** Varianti di sprite per gli effetti. */
     public static final int VARIANTS = 9;
@@ -24,9 +55,6 @@ public final class ParticleSystem {
     public static final double RING_LIFE = 0.45;
     private static final double MIN_AMBIENT_DEPTH = 20.0;
     private static final double MAX_SPIN = 1.5;
-    /** Salita del fumo (px/s) e spinta del vento al massimo (px/s^2). */
-    private static final double SMOKE_RISE = 40.0;
-    private static final double SMOKE_WIND = 60.0;
 
     private final int nCapacity;
     private final Kind[] mKind;
@@ -86,6 +114,10 @@ public final class ParticleSystem {
         this.mMaxLife[i] = fLife;
         this.mSpin[i] = (this.mRandom.nextDouble() * 2.0 - 1.0) * MAX_SPIN;
         this.mVariant[i] = (byte) this.mRandom.nextInt(VARIANTS);
+        if (k.style().upright()) {
+            this.mPhase[i] = 0.0;
+            this.mSpin[i] = 0.0;
+        }
         return true;
     }
 
@@ -97,7 +129,7 @@ public final class ParticleSystem {
                 case DROP -> this.stepDrop(i, fDt, mWater, mTerrain, fGravity, fWind);
                 case BUBBLE -> this.stepBubble(i, fDt, mWater, mTerrain);
                 case RING -> (this.mLife[i] += fDt) < RING_LIFE;
-                case SMOKE, DUST, FIRE, SPARK, FLASH, GLOW -> this.stepEffect(i, fDt, mWater, mTerrain, fGravity, fWind);
+                default -> this.stepEffect(i, fDt, mWater, mTerrain, fGravity, fWind);
             };
             if (bAlive) {
                 i++;
@@ -125,33 +157,26 @@ public final class ParticleSystem {
         this.mLife[i] += fDt;
         if (this.mLife[i] >= this.mMaxLife[i]) return false;
         this.mPhase[i] += this.mSpin[i] * fDt;
-        switch (this.mKind[i]) {
-            case FIRE -> this.slow(i, Math.exp(-4.0 * fDt));
-            case SMOKE, DUST -> {
-                this.slow(i, Math.exp(-2.0 * fDt));
-                this.mVx[i] += fWind * SMOKE_WIND * fDt;
-                this.mY[i] -= SMOKE_RISE * fDt;
-            }
-            case SPARK -> this.mVy[i] += 0.6 * fGravity * fDt;
-            default -> {
-                return true;
-            }
+        ParticleStyle s = this.mKind[i].style();
+        if (s.drag() > 0) {
+            double fKeep = Math.exp(-s.drag() * fDt);
+            this.mVx[i] *= fKeep;
+            this.mVy[i] *= fKeep;
         }
+        this.mVx[i] += fWind * s.wind() * fDt;
+        this.mVy[i] += s.gravity() * fGravity * fDt;
         this.mX[i] += this.mVx[i] * fDt;
-        this.mY[i] += this.mVy[i] * fDt;
-        return this.mKind[i] != Kind.SPARK || !mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]))
+        this.mY[i] += (this.mVy[i] - s.rise()) * fDt;
+        return !s.collides() || !mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]))
                 && !mWater.isUnderwater(this.mX[i], this.mY[i]);
     }
 
-    private void slow(int i, double fKeep) {
-        this.mVx[i] *= fKeep;
-        this.mVy[i] *= fKeep;
-    }
-
     private boolean stepBubble(int i, double fDt, WaterSurface mWater, TerrainMask mTerrain) {
-        this.mPhase[i] += 6.0 * fDt;
-        this.mX[i] += Math.sin(this.mPhase[i]) * 18.0 * fDt;
-        this.mY[i] += this.mVy[i] * mWater.settings().bubbleSpeed() * fDt;
+        // In un liquido denso rallenta tutto il moto, oscillazione compresa.
+        double fStep = mWater.settings().bubbleSpeed() * fDt;
+        this.mPhase[i] += 6.0 * fStep;
+        this.mX[i] += Math.sin(this.mPhase[i]) * 18.0 * fStep;
+        this.mY[i] += this.mVy[i] * fStep;
         // Prima il terreno: una bolla dentro la roccia sparisce senza effetti.
         if (!mWater.settings().bubblesOnTop()
                 && mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]))) return false;
@@ -159,6 +184,7 @@ public final class ParticleSystem {
         if (this.mY[i] - this.mR[i] < fSurface) {
             mWater.impulse(this.mX[i], -10.0 * this.mR[i], 6.0);
             this.emitRingLater(this.mX[i], fSurface, this.mR[i]);
+            if (mWater.settings().bubbleFlames()) this.emitPopFlame(this.mX[i], fSurface, this.mR[i]);
             return false;
         }
         return true;
@@ -167,6 +193,12 @@ public final class ParticleSystem {
     /** L'anello prende il posto in coda: viene aggiornato da questo stesso step (vita +dt). */
     private void emitRingLater(double fX, double fY, double fR) {
         this.emit(Kind.RING, fX, fY, 0, 0, fR);
+    }
+
+    /** Fiammella dello scoppio: due lingue di durata diversa, cosi' guizza. */
+    private void emitPopFlame(double fX, double fY, double fR) {
+        this.emitEffect(Kind.FLAME, fX, fY + 1.0, 0, 0, 3.0 * fR, 0.7 + 0.4 * this.mRandom.nextDouble());
+        this.emitEffect(Kind.FLAME, fX + (this.mRandom.nextDouble() - 0.5) * fR, fY + 1.0, 0, 0, 2.0 * fR, 0.3 + 0.2 * this.mRandom.nextDouble());
     }
 
     private void spawnAmbientBubbles(double fDt, WaterSurface mWater, TerrainMask mTerrain) {

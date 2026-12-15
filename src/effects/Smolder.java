@@ -89,12 +89,12 @@ public final class Smolder {
             double k = 1.0 - b.fAge / this.fDuration;
             b.fSmoke += 9.0 * k * fDt;
             for (; b.fSmoke >= 1.0; b.fSmoke--) {
-                p.emitEffect(Kind.SMOKE, b.x + r.nextDouble() * 4.0 - 2.0, b.y - 2.0, 0, -30, 5.0 + r.nextDouble() * 4.0, 1.4 + r.nextDouble());
+                p.emitEffect(Kind.WISP, b.x + r.nextDouble() * 4.0 - 2.0, b.y - 2.0, 0, -30, 5.0 + r.nextDouble() * 4.0, 1.4 + r.nextDouble());
             }
             if (k <= 0.5) continue;
             b.fFire += 10.0 * fDt;
             for (; b.fFire >= 1.0; b.fFire--) {
-                p.emitEffect(Kind.FIRE, b.x + r.nextDouble() * 6.0 - 3.0, b.y - 2.0, 0, -25, 4.0 + r.nextDouble() * 3.0, 0.25 + r.nextDouble() * 0.15);
+                p.emitEffect(Kind.FLAME, b.x + r.nextDouble() * 6.0 - 3.0, b.y + 1.0, 0, 0, 4.0 + r.nextDouble() * 3.0, 0.25 + r.nextDouble() * 0.15);
             }
             b.fGlow += 5.0 * fDt;
             for (; b.fGlow >= 1.0; b.fGlow--) p.emitEffect(Kind.GLOW, b.x, b.y, 0, 0, 35.0, 0.4);

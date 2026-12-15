@@ -1,5 +1,7 @@
 package tests;
 
+import core.config.ConfigLoader;
+import core.config.MapSettings;
 import core.config.PhysicsSettings;
 import core.log.Log;
 import core.log.LogLevel;
@@ -16,10 +18,12 @@ import ecs.systems.MotionSystem;
 import ecs.systems.PhysicsQueries;
 import ecs.systems.TerrainCollisionSystem;
 import math.Vector2D;
+import terrain.TerrainGenerator;
 import terrain.TerrainMask;
 import terrain.TerrainQuery;
 import terrain.TerrainQuery.Contact;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +42,8 @@ public class TerrainCollisionTest {
         testMaxBouncesRemovesDebris();
         testFrictionSlowsSliding();
         testSlidesAlongFloor();
+        testSlideDistanceIndependentOfStep();
+        testSlopes();
         testFastBounceKeepsMoving();
         testBordersKeepBodyInside();
         testSpawnInsideSolidGetsOut();
@@ -50,6 +56,7 @@ public class TerrainCollisionTest {
         testHugeSpeedDoesNotFreeze();
         testIsSettled();
         testEveryBodySettlesOnHills();
+        testWedgedBodySettles();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST TERRAINCOLLISION PASSATI");
     }
@@ -91,7 +98,7 @@ public class TerrainCollisionTest {
     static PhysicsSettings settings(double fGravity, int nMaxSubsteps) {
         PhysicsSettings d = PhysicsSettings.defaults();
         return new PhysicsSettings(fGravity, d.rayCount(), nMaxSubsteps, d.sleepSpeed(), d.sleepSteps(),
-                d.bounceMinSpeed(), d.windAcceleration(), d.debugSpawnCount());
+                d.bounceMinSpeed(), d.friction(), d.windAcceleration(), d.debugSpawnCount());
     }
 
     static Body body(World w, double x, double y, double vx, double vy, double r,
@@ -158,6 +165,38 @@ public class TerrainCollisionTest {
         run(w, 2, null);
         LogTest.assertTrue(Math.abs(mRough.v().vVelocity.getX()) < 20, "attrito frena: " + mRough.v().vVelocity.getX());
         LogTest.assertTrue(mIce.v().vVelocity.getX() > 150, "senza attrito scivola: " + mIce.v().vVelocity.getX());
+    }
+
+    /** Attrito di Coulomb: spazio di arresto v^2 / (2 mu g), uguale a ogni frequenza di aggiornamento. */
+    private static void testSlideDistanceIndependentOfStep() {
+        TerrainMask m = new TerrainMask(2000, H);
+        fill(m, 0, FLOOR, 2000, H, TerrainMask.DIRT);
+        double fExpected = 700.0 * 700.0 / (2.0 * 0.6 * 900.0);
+        for (int nUps : new int[]{60, 120, 240}) {
+            World w = world(m, PhysicsSettings.defaults());
+            Body b = body(w, 100, 239, 700, 0, 11, 0.35, 1, -1);
+            for (int i = 0; i < 3 * nUps; i++) w.update(1.0 / nUps);
+            near(fExpected, b.x() - 100, fExpected * 0.1, "spazio di arresto a " + nUps + " UPS");
+        }
+    }
+
+    /** Con attrito 0.6 (circa 31 gradi) un pendio dolce trattiene il corpo, uno ripido lo fa scivolare via. */
+    private static void testSlopes() {
+        for (int nDegrees : new int[]{15, 50}) {
+            double fSlope = Math.tan(Math.toRadians(nDegrees));
+            TerrainMask m = new TerrainMask(1000, 1400);
+            for (int x = 0; x < 1000; x++) fill(m, x, (int) (100 + x * fSlope), x + 1, 1400, TerrainMask.DIRT);
+            World w = world(m, PhysicsSettings.defaults());
+            SleepComponent mSleep = new SleepComponent();
+            double r = 11, x0 = 100;
+            Body b = body(w, x0, 100 + x0 * fSlope - r / Math.cos(Math.toRadians(nDegrees)) - 1, 0, 0, r, 0.35, 1, -1, mSleep);
+            run(w, 1.5, null);
+            if (nDegrees == 15) {
+                LogTest.assertTrue(mSleep.bAsleep && b.x() - x0 < 15, "pendio dolce: fermo, spostato di " + (b.x() - x0));
+            } else {
+                LogTest.assertTrue(b.x() - x0 > 100, "pendio ripido: scivola, spostato di " + (b.x() - x0));
+            }
+        }
     }
 
     private static void testSlidesAlongFloor() {
@@ -311,6 +350,21 @@ public class TerrainCollisionTest {
             double fMs = (System.nanoTime() - nStart) / 1e6;
             LogTest.assertTrue(fMs < 100, "5 step a " + v + " px/s: " + fMs + " ms");
             LogTest.assertTrue(b.x() >= 0 && b.x() <= 3840, "resta in mappa: x=" + b.x());
+        }
+    }
+
+    /** Fessure reali tra parete e roccia in cui il corpo oscillava per sempre di poco piu' di 1 px. */
+    private static void testWedgedBodySettles() {
+        MapSettings s = MapSettings.from(ConfigLoader.load(Path.of("non-esiste", "map.properties")));
+        for (long nSeed : new long[]{7, 32}) {
+            World w = world(TerrainGenerator.generate(3840, 1080, nSeed, s), PhysicsSettings.defaults());
+            Random r = new Random(nSeed);
+            for (int i = 0; i < 150; i++) {
+                double x = 50 + r.nextDouble() * 3700, fRadius = 3 + r.nextDouble() * 8, vx = (r.nextDouble() - 0.5) * 2000;
+                body(w, x, 30, vx, 0, fRadius, 0.35, 1, -1, new SleepComponent());
+            }
+            run(w, 12, null);
+            LogTest.assertEquals(0, PhysicsQueries.awakeCount(w), "corpi mai fermi, mappa " + nSeed);
         }
     }
 

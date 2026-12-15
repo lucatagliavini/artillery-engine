@@ -89,6 +89,7 @@ File `resources/config/game.properties` (commentato). Principali chiavi:
 | `physics.rayCount` / `physics.maxSubsteps` | 9 / 256 | raggi per la collisione, sotto-passi massimi per corpo |
 | `physics.sleepSpeed` / `physics.sleepSteps` | 12 / 30 | sotto questa velocità (px/s), o fermo sul posto, per tanti step il corpo si addormenta |
 | `physics.bounceMinSpeed` | 30 | sotto questa velocità d'urto (px/s) il corpo si appoggia senza rimbalzare |
+| `physics.friction` | 0.6 | attrito sul terreno: più basso = si scivola più lontano; i pendii fino a circa 31° trattengono i corpi (1 = 45°, 0 = ghiaccio) |
 | `physics.windAcceleration` | 60 | spinta del vento al massimo sui corpi leggeri (px/s²) |
 
 File `resources/config/map.properties` (mappa e terreno, commentato):

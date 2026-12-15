@@ -8,6 +8,7 @@ package core.config;
  * @param sleepSpeed velocita' sotto cui un corpo a contatto e' considerato calmo (px/s)
  * @param sleepSteps step calmi consecutivi prima di addormentarsi
  * @param bounceMinSpeed velocita' d'urto minima per rimbalzare: sotto, il corpo si appoggia (px/s)
+ * @param friction attrito sul terreno (coefficiente di Coulomb): trattiene i corpi sui pendii fino ad arctan(friction)
  * @param windAcceleration accelerazione col vento al massimo (px/s^2)
  * @param debugSpawnCount sfere create dal tasto di debug F6
  */
@@ -18,6 +19,7 @@ public record PhysicsSettings(
         double sleepSpeed,
         int sleepSteps,
         double bounceMinSpeed,
+        double friction,
         double windAcceleration,
         int debugSpawnCount) {
 
@@ -29,12 +31,13 @@ public record PhysicsSettings(
                 c.getDouble("physics.sleepSpeed", 12.0, 0.0, 500.0),
                 c.getInt("physics.sleepSteps", 30, 1, 1200),
                 c.getDouble("physics.bounceMinSpeed", 30.0, 0.0, 2000.0),
+                c.getDouble("physics.friction", 0.6, 0.0, 10.0),
                 c.getDouble("physics.windAcceleration", 60.0, 0.0, 2000.0),
                 c.getInt("debug.spawnCount", 20, 1, 500));
     }
 
     /** Valori di default (gli stessi di from() su un file vuoto). */
     public static PhysicsSettings defaults() {
-        return new PhysicsSettings(900.0, 9, 256, 12.0, 30, 30.0, 60.0, 20);
+        return new PhysicsSettings(900.0, 9, 256, 12.0, 30, 30.0, 0.6, 60.0, 20);
     }
 }

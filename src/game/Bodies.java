@@ -33,17 +33,17 @@ public final class Bodies {
     /** Sfera ferma che rimbalza, affonda e si addormenta; massa proporzionale all'area. */
     public static Entity sphere(World w, double x, double y, double r, int argb) {
         double fRatio = r / CHARACTER_RADIUS;
-        return body(w, x, y, 0, 0, r, argb, RenderLayer.PROJECTILE, CHARACTER_MASS * fRatio * fRatio, new BounceComponent(0.35, 0.25, -1));
+        return body(w, x, y, 0, 0, r, argb, RenderLayer.PROJECTILE, CHARACTER_MASS * fRatio * fRatio, new BounceComponent(0.35, 1.0, -1));
     }
 
     /** Manichino: fa le veci di un personaggio fino a M3. */
     public static Entity dummy(World w, double x, double y) {
-        return body(w, x, y, 0, 0, CHARACTER_RADIUS, 0xFFFFFFFF, RenderLayer.CHARACTER, CHARACTER_MASS, new BounceComponent(0.35, 0.25, -1));
+        return body(w, x, y, 0, 0, CHARACTER_RADIUS, 0xFFFFFFFF, RenderLayer.CHARACTER, CHARACTER_MASS, new BounceComponent(0.35, 1.0, -1));
     }
 
     /** Detrito: leggero, mosso dal vento, sparisce al terzo rimbalzo o a fine vita (secondi). */
     public static Entity debris(World w, double x, double y, double vx, double vy, double r, double fLifetime, int argb) {
-        Entity e = body(w, x, y, vx, vy, r, argb, RenderLayer.DEBRIS, DEBRIS_MASS, new BounceComponent(0.5, 0.3, 3));
+        Entity e = body(w, x, y, vx, vy, r, argb, RenderLayer.DEBRIS, DEBRIS_MASS, new BounceComponent(0.5, 1.0, 3));
         w.addComponent(e, new WindAffectedComponent(0.5));
         w.addComponent(e, new LifetimeComponent(fLifetime));
         w.addComponent(e, new DebrisComponent());

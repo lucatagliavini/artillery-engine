@@ -226,7 +226,8 @@ Per ogni corpo dinamico (cerchio) e ogni step fisso (120 UPS):
    intersecano celle solide vengono mediati → **normale di contatto** (opposta alla media
    delle direzioni colpite).
 4. Risposta: componente normale riflessa × `bounciness`, componente tangenziale ridotta
-   dall'`attrito` (una sola volta per step); il corpo viene riportato fuori dal solido lungo la
+   dall'attrito di Coulomb (`physics.friction` × impulso normale: indipendente da `loop.ups`; sotto
+   arctan(friction) i pendii trattengono il corpo); il corpo viene riportato fuori dal solido lungo la
    normale e **prosegue con la nuova velocità per il tempo rimasto dello step**: un urto violento
    non deve sembrare "appiccicoso". Un contatto di striscio (velocità non diretta verso il solido)
    non frena l'avanzamento.

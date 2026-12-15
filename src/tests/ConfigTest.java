@@ -156,7 +156,7 @@ public class ConfigTest {
 
     private static void testPhysicsDefaults() throws Exception {
         Settings.load(Files.createTempDirectory("cfgtest"), null);
-        PhysicsSettings mExpected = new PhysicsSettings(900.0, 9, 256, 12.0, 30, 30.0, 60.0, 20);
+        PhysicsSettings mExpected = new PhysicsSettings(900.0, 9, 256, 12.0, 30, 30.0, 0.6, 60.0, 20);
         LogTest.assertEquals(mExpected, Settings.physics(), "fisica: default da file vuoto");
         LogTest.assertEquals(mExpected, PhysicsSettings.defaults(), "fisica: defaults()");
     }

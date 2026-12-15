@@ -36,7 +36,7 @@ public final class TerrainCollisionSystem implements GameSystem {
     /** Distanza oltre il raggio entro cui il terreno conta per la normale di contatto (px). */
     private static final double CONTACT_RANGE = 1.0;
     /** Spostamento entro cui un corpo che trema conta come fermo (px). */
-    private static final double STILL_RANGE = 1.0;
+    private static final double STILL_RANGE = 2.0;
 
     private final TerrainMask mMask;
     private final PhysicsSettings mSettings;
@@ -84,7 +84,7 @@ public final class TerrainCollisionSystem implements GameSystem {
             return false;
         }
         double fBounciness = mBounce == null ? 0.0 : mBounce.fBounciness;
-        double fFriction = mBounce == null ? 0.0 : mBounce.fFriction;
+        double fFriction = mBounce == null ? 0.0 : mBounce.fFriction * this.mSettings.friction();
 
         double fWanted = Math.max(1.0, Math.ceil(fSpeed * fDt / (r / 2.0)));
         int n = (int) Math.min(fWanted, this.mSettings.maxSubsteps());
@@ -93,7 +93,7 @@ public final class TerrainCollisionSystem implements GameSystem {
         }
         // Oltre il limite il corpo percorre meno strada del dovuto, ma mai piu' di mezzo raggio per sotto-passo.
         double fSlice = fDt / n, fLeft = fDt, fMaxMove = r / 2.0;
-        boolean bContact = false, bFrictionDone = false;
+        boolean bContact = false;
         for (int i = 0; i < n + EXTRA_ITERATIONS && fLeft > 1e-9; i++) {
             double q = Math.min(fSlice, fLeft);
             double vx = vVel.getX(), vy = vVel.getY(), v = vVel.length(), fMove = Math.min(v * q, fMaxMove);
@@ -125,13 +125,14 @@ public final class TerrainCollisionSystem implements GameSystem {
                 this.expel(vPos, r);
                 continue;
             }
-            double fKeep = bFrictionDone ? 1.0 : 1.0 - fFriction;
-            bFrictionDone = true;
             // Sotto bounceMinSpeed l'urto e' un appoggio: rimbalzare terrebbe sveglio il corpo per sempre.
             boolean bBounce = mBounce != null && -vn > this.mSettings.bounceMinSpeed();
             double fReturn = bBounce ? -vn * fBounciness : 0.0;
-            vVel.set((vx - vn * c.nx()) * fKeep + c.nx() * fReturn,
-                    (vy - vn * c.ny()) * fKeep + c.ny() * fReturn);
+            // Coulomb: la velocita' tolta lungo il terreno e' proporzionale all'impulso contro il terreno,
+            // non al numero di step, quindi non dipende da loop.ups.
+            double tx = vx - vn * c.nx(), ty = vy - vn * c.ny(), fSlide = Math.hypot(tx, ty);
+            double fKeep = fSlide < 1e-9 ? 0.0 : Math.max(0.0, 1.0 - fFriction * (fReturn - vn) / fSlide);
+            vVel.set(tx * fKeep + c.nx() * fReturn, ty * fKeep + c.ny() * fReturn);
             if (bBounce) {
                 mBounce.nBounces++;
                 Log.debug(LogCategory.PHYSICS, "Rimbalzo " + mBounce.nBounces + " di " + mEntity);

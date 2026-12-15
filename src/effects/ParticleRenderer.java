@@ -1,17 +1,31 @@
 package effects;
 
+import core.config.WaterSettings;
 import effects.ParticleSystem.Kind;
 import graphics.renderer2d.Renderer2D;
 
 /**********************************************************************************************
  * Disegno delle particelle in coordinate mondo:
- *  - bolle (sotto lo strato anteriore dell'acqua): cerchio chiaro + punto di luce;
+ *  - bolle (sotto lo strato anteriore, o sopra se il liquido e' opaco): cerchio + punto di luce;
  *  - effetti di superficie (sopra l'acqua): anelli che si allargano e svaniscono, gocce.
  */
 public final class ParticleRenderer {
 
+    private final WaterSettings mSettings;
+
+
+    public ParticleRenderer(WaterSettings mSettings) {
+        this.mSettings = mSettings;
+    }
+
     public void drawBubbles(Renderer2D r, ParticleSystem p) {
-        r.setStrokeColor(0xBFDCF0FF);
+        if ((this.mSettings.colorBubbleFill() >>> 24) != 0) {
+            r.setFillColor(this.mSettings.colorBubbleFill());
+            for (int i = 0; i < p.count(); i++) {
+                if (p.kind(i) == Kind.BUBBLE) r.fillCircle(p.x(i), p.y(i), p.radius(i));
+            }
+        }
+        r.setStrokeColor(this.mSettings.colorBubble());
         r.setStrokeWidth(1.0);
         for (int i = 0; i < p.count(); i++) {
             if (p.kind(i) == Kind.BUBBLE) r.strokeCircle(p.x(i), p.y(i), p.radius(i));
@@ -31,11 +45,11 @@ public final class ParticleRenderer {
             if (p.kind(i) != Kind.RING) continue;
             double k = Math.min(1.0, p.life(i) / ParticleSystem.RING_LIFE);
             int nAlpha = (int) Math.round(255 * 0.7 * (1.0 - k));
-            r.setStrokeColor((nAlpha << 24) | 0xE6F5FF);
+            r.setStrokeColor((nAlpha << 24) | (this.mSettings.colorCrest() & 0xFFFFFF));
             double fRx = p.radius(i) + k * 10.0, fRy = fRx * 0.3;
             r.strokeOval(p.x(i) - fRx, p.y(i) - fRy, fRx * 2.0, fRy * 2.0);
         }
-        r.setFillColor(0xE6BEE6FF);
+        r.setFillColor(this.mSettings.colorDrop());
         for (int i = 0; i < p.count(); i++) {
             if (p.kind(i) != Kind.DROP) continue;
             double fR = p.radius(i);

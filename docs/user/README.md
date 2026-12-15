@@ -91,6 +91,11 @@ File `resources/config/map.properties` (mappa e terreno, commentato):
 | `terrain.edgeFalloff` | 0.08 | quanto la costa scende verso i muri |
 | `terrain.caveScale` / `terrain.caveThreshold` / `terrain.caveMinDepth` | 0.006 / 0.30 / 40 | cavità (soglia 1 = nessuna) |
 | `terrain.minChunkPixels` | 150 | pezzi isolati più piccoli vengono rimossi |
+| `terrain.material` | DIRT | tema della mappa: `DIRT`, `SAND`, `ROCK`, `MOSS`, `ICE`, `LAVA`, `SANDSTONE`, `CRYSTAL`, `CLAY` (atlas `resources/textures/terrains/terrain_atlas.png`) o `PLAIN` (solo colori) |
+| `terrain.depthShade` | 0.45 | quanto il materiale si scurisce verso il fondo (0–1) |
+| `terrain.edgeTone` | 0.1 | bordo esposto calcolato dalla texture: 0 = pixel più scuri, 0.5 = mediana, 1 = più chiari |
+| `terrain.colorGrass` | vuoto | colore fisso del bordo; vuoto = calcolato |
+| `map.background` | vuoto | immagine in `resources/backgrounds/`; vuoto = quella del materiale, `none` = solo `map.colorSky` |
 | `terrain.grassThickness` e colori `terrain.color*`, `map.colorSky` | 4, … | aspetto; colori `#AARRGGBB` o `#RRGGBB` (la terra è sempre opaca: usare colori opachi anche per erba e roccia) |
 
 Acqua e particelle, sempre in `map.properties`:
@@ -102,8 +107,13 @@ Acqua e particelle, sempre in `map.properties`:
 | `water.columnSpacing` | 4 | finezza della superficie (px tra le molle) |
 | `water.ambientAmplitude` / `water.windAmplitudeFactor` | 4 / 1.5 | onde di sottofondo e quanto crescono col vento |
 | `water.maxDisplacement` / `water.splashImpulse` | 90 / 0.35 | escursione massima, forza degli splash |
-| `water.ambientBubblesPerSecond` | 1.5 | bollicine spontanee dal fondale |
-| `water.colorTop` / `colorBottom` / `colorBack` | `#B846AADC` / `#EB081E46` / `#E61E4678` | colori (semitrasparenti) |
+| `water.type` | WATER | `WATER`, `LAVA` o `ACID`: fornisce colori e bolle per le chiavi qui sotto lasciate vuote |
+| `water.ambientBubblesPerSecond` | vuoto | bolle spontanee su tutta la mappa (acqua 1.5, lava 14, acido 22) |
+| `water.bubbleMinRadius` / `bubbleMaxRadius` / `bubbleSpeed` | vuoto | raggio (px) e velocità di salita delle bolle |
+| `water.bubblesOnTop` | vuoto | bolle in primo piano, anche davanti alla roccia (vero per lava e acido); altrimenti solo dal fondale libero |
+| `water.colorTop` / `colorBottom` / `colorBack` | vuoto | superficie, fondo e strato posteriore (`#AARRGGBB`) |
+| `water.colorCrest` / `colorHighlight` / `colorDrop` | vuoto | cresta e anelli, riflesso, gocce |
+| `water.colorBubble` / `colorBubbleFill` | vuoto | contorno e interno delle bolle |
 | `particles.gravity` / `particles.max` | 900 / 2000 | gravità delle gocce, numero massimo di particelle |
 
 Valori mancanti o non validi vengono sostituiti dai default e segnalati nel log.

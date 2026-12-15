@@ -3,6 +3,7 @@ package tests;
 import core.Settings;
 import core.config.ConfigLoader;
 import core.config.GameSettings;
+import core.config.TerrainMaterial;
 import core.log.Log;
 import core.log.LogCategory;
 import core.log.LogLevel;
@@ -24,7 +25,9 @@ public class ConfigTest {
         testMapDefaults();
         testMapValues();
         testMapInvalid();
+        testTerrainMaterial();
         testWaterDefaults();
+        testLiquidType();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST CONFIG PASSATI");
     }
@@ -110,7 +113,7 @@ public class ConfigTest {
         Path mDir = writeMapConfig("map.seed=12345\nterrain.colorGrass=#80112233\nterrain.colorDirt=#445566\n");
         Settings.load(mDir, null);
         LogTest.assertEquals(12345L, Settings.map().seed().getAsLong(), "seed letto");
-        LogTest.assertEquals(0x80112233, Settings.map().colorGrass(), "colore con alpha");
+        LogTest.assertEquals(0x80112233, Settings.map().colorGrass().getAsInt(), "colore con alpha");
         LogTest.assertEquals(0xFF445566, Settings.map().colorDirt(), "colore senza alpha");
     }
 
@@ -118,14 +121,48 @@ public class ConfigTest {
         Path mDir = writeMapConfig("map.seed=abc\nterrain.colorGrass=verde\nterrain.octaves=0\n");
         Settings.load(mDir, null);
         LogTest.assertTrue(Settings.map().seed().isEmpty(), "seed non valido -> vuoto");
-        LogTest.assertEquals(0xFF5FAE4A, Settings.map().colorGrass(), "colore non valido -> default");
+        LogTest.assertTrue(Settings.map().colorGrass().isEmpty(), "colore non valido -> calcolato");
         LogTest.assertEquals(5, Settings.map().octaves(), "ottave non valide -> default");
+    }
+
+    private static void testTerrainMaterial() throws Exception {
+        Settings.load(Files.createTempDirectory("cfgtest"), null);
+        LogTest.assertEquals(TerrainMaterial.DIRT, Settings.map().material(), "materiale default");
+        Settings.load(writeMapConfig("terrain.material=ice\nterrain.colorGrass=\n"), null);
+        LogTest.assertEquals(TerrainMaterial.ICE, Settings.map().material(), "materiale letto");
+        LogTest.assertTrue(Settings.map().colorGrass().isEmpty(), "bordo vuoto -> calcolato");
+        LogTest.assertEquals("05_ice.png", Settings.map().background(), "sfondo del tema");
+        Settings.load(writeMapConfig("map.background=none\n"), null);
+        LogTest.assertEquals("", Settings.map().background(), "nessuno sfondo");
+        Settings.load(writeMapConfig("map.background=mio.png\n"), null);
+        LogTest.assertEquals("mio.png", Settings.map().background(), "sfondo esplicito");
+        Settings.load(writeMapConfig("terrain.material=ice\nterrain.colorGrass=#112233\n"), null);
+        LogTest.assertEquals(0xFF112233, Settings.map().colorGrass().getAsInt(), "bordo esplicito vince sul tema");
+        Settings.load(writeMapConfig("terrain.material=formaggio\n"), null);
+        LogTest.assertEquals(TerrainMaterial.DIRT, Settings.map().material(), "materiale non valido -> default");
     }
 
     private static Path writeMapConfig(String mContent) throws Exception {
         Path mDir = Files.createTempDirectory("cfgtest");
         Files.writeString(mDir.resolve("map.properties"), mContent);
         return mDir;
+    }
+
+    private static void testLiquidType() throws Exception {
+        Settings.load(writeMapConfig("""
+                water.type=lava
+                water.colorTop=
+                water.colorDrop=#FF010203
+                water.bubbleMinRadius=8
+                water.bubbleMaxRadius=2
+                """), null);
+        LogTest.assertEquals(0xF2FF8A1E, Settings.water().colorTop(), "chiave vuota -> valore del tipo");
+        LogTest.assertEquals(0xFF010203, Settings.water().colorDrop(), "chiave esplicita vince");
+        LogTest.assertEquals(true, Settings.water().bubblesOnTop(), "lava: bolle sopra");
+        LogTest.assertEquals(2.0, Settings.water().bubbleMinRadius(), "raggi invertiti: minimo");
+        LogTest.assertEquals(8.0, Settings.water().bubbleMaxRadius(), "raggi invertiti: massimo");
+        Settings.load(writeMapConfig("water.type=birra\n"), null);
+        LogTest.assertEquals(0xB846AADC, Settings.water().colorTop(), "tipo non valido -> WATER");
     }
 
     private static void testWaterDefaults() throws Exception {

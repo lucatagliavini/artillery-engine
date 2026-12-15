@@ -37,9 +37,9 @@ public class TerrainRendererTest {
         TerrainRenderer mTerrain = new TerrainRenderer(mMask, s);
 
         LogTest.assertEquals(0, mTerrain.colorAt(10, 10), "cielo trasparente");
-        LogTest.assertEquals(s.colorGrass(), mTerrain.colorAt(10, 20), "erba sul bordo superiore");
+        LogTest.assertEquals(mTerrain.edgeColorAt(20), mTerrain.colorAt(10, 20), "erba sul bordo superiore");
         int iDeep = mTerrain.colorAt(10, 39);
-        LogTest.assertTrue(iDeep != s.colorGrass() && (iDeep >>> 24) == 0xFF, "terra profonda opaca");
+        LogTest.assertTrue(iDeep != mTerrain.edgeColorAt(39) && (iDeep >>> 24) == 0xFF, "terra profonda opaca");
         LogTest.assertEquals(s.colorBedrock(), mTerrain.colorAt(0, 30), "bedrock");
         LogTest.assertEquals(mTerrain.colorAt(10, 39), mTerrain.texture().getPixel(10, 39), "texture riempita");
 
@@ -47,7 +47,7 @@ public class TerrainRendererTest {
         Renderer2D mRenderer = new Renderer2D(new Canvas(40, 40).getGraphicsContext2D(), new Viewport(40, 40));
         mTerrain.sync(mRenderer);
         LogTest.assertEquals(0, mTerrain.texture().getPixel(20, 30), "cratere trasparente");
-        LogTest.assertEquals(s.colorGrass(), mTerrain.texture().getPixel(20, 35), "erba sul nuovo bordo");
+        LogTest.assertEquals(mTerrain.edgeColorAt(35), mTerrain.texture().getPixel(20, 35), "erba sul nuovo bordo");
     }
 
     /** Su una parete verticale l'erba copre il fianco (2 px), non solo la cima. */
@@ -56,8 +56,8 @@ public class TerrainRendererTest {
         for (int y = 5; y < 40; y++) for (int x = 20; x < 40; x++) mMask.set(x, y, TerrainMask.DIRT);
         mMask.consumeDirtyRect();
         TerrainRenderer mTerrain = new TerrainRenderer(mMask, s);
-        LogTest.assertEquals(s.colorGrass(), mTerrain.colorAt(20, 30), "fianco: colonna esterna");
-        LogTest.assertEquals(s.colorGrass(), mTerrain.colorAt(21, 30), "fianco: seconda colonna");
-        LogTest.assertTrue(mTerrain.colorAt(22, 30) != s.colorGrass(), "fianco: interno senza erba");
+        LogTest.assertEquals(mTerrain.edgeColorAt(30), mTerrain.colorAt(20, 30), "fianco: colonna esterna");
+        LogTest.assertEquals(mTerrain.edgeColorAt(30), mTerrain.colorAt(21, 30), "fianco: seconda colonna");
+        LogTest.assertTrue(mTerrain.colorAt(22, 30) != mTerrain.edgeColorAt(30), "fianco: interno senza erba");
     }
 }

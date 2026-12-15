@@ -12,7 +12,9 @@ public class RunAllTests {
         TerrainMaskTest.runAllTests();
         TerrainGeneratorTest.runAllTests();
         TerrainRendererTest.runAllTests();
+        TerrainTileTest.runAllTests();
         CameraControllerTest.runAllTests();
+        ParallaxBackgroundTest.runAllTests();
         DebugScriptTest.runAllTests();
         WaterSurfaceTest.runAllTests();
         ParticleSystemTest.runAllTests();

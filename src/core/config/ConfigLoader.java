@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 import java.util.Properties;
 import java.util.TreeMap;
@@ -119,6 +120,43 @@ public final class ConfigLoader {
         }
         this.mEffective.put(mKey, formatColor(iValue));
         return iValue;
+    }
+
+    /** Come getColor, ma un valore vuoto usa il default senza ERROR. */
+    public int getColorOrAuto(String mKey, int iDefaultArgb) {
+        if (!this.isBlank(mKey)) return this.getColor(mKey, iDefaultArgb);
+        this.mEffective.put(mKey, formatColor(iDefaultArgb));
+        return iDefaultArgb;
+    }
+
+    /** Come getDouble, ma un valore vuoto usa il default senza ERROR. */
+    public double getDoubleOrAuto(String mKey, double fDefault, double fMin, double fMax) {
+        return this.isBlank(mKey) ? this.remember(mKey, fDefault) : this.getDouble(mKey, fDefault, fMin, fMax);
+    }
+
+    /** Come getBoolean, ma un valore vuoto usa il default senza ERROR. */
+    public boolean getBooleanOrAuto(String mKey, boolean bDefault) {
+        return this.isBlank(mKey) ? this.remember(mKey, bDefault) : this.getBoolean(mKey, bDefault);
+    }
+
+    /** Colore opzionale: assente o vuoto = empty senza WARN; non valido = ERROR + empty. */
+    public OptionalInt getOptionalColor(String mKey) {
+        String mRaw = this.mProperties.getProperty(mKey);
+        Integer iParsed = null;
+        if (mRaw != null && !mRaw.isBlank()) {
+            iParsed = parseColor(mRaw.trim());
+            if (iParsed == null) {
+                Log.error(LogCategory.CONFIG, "Valore non valido '" + mKey + "'='" + mRaw.trim() + "', uso il valore automatico");
+            }
+        }
+        this.mEffective.put(mKey, iParsed == null ? "(automatico)" : formatColor(iParsed));
+        return iParsed == null ? OptionalInt.empty() : OptionalInt.of(iParsed);
+    }
+
+    /** True se la chiave e' presente ma vuota. */
+    private boolean isBlank(String mKey) {
+        String mRaw = this.mProperties.getProperty(mKey);
+        return mRaw != null && mRaw.isBlank();
     }
 
     /** Long opzionale: assente o vuoto = empty senza WARN; non numerico = ERROR + empty. */

@@ -3,6 +3,7 @@ package states;
 import core.Settings;
 import core.debug.DebugOverlay;
 import core.debug.DebugScript;
+import core.config.TerrainMaterial;
 import core.config.WaterSettings;
 import core.debug.PngWriter;
 import effects.ParticleRenderer;
@@ -10,8 +11,10 @@ import effects.ParticleSystem;
 import core.log.Log;
 import core.log.LogCategory;
 import ecs.World;
+import graphics.Texture;
 import graphics.renderer2d.Camera2D;
 import graphics.renderer2d.CameraController;
+import graphics.renderer2d.ParallaxBackground;
 import graphics.renderer2d.Renderer2D;
 import graphics.renderer2d.Viewport;
 import inputs.GameAction;
@@ -22,9 +25,11 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.MouseButton;
 import math.Vector2D;
+import resources.TextureLoader;
 import terrain.TerrainGenerator;
 import terrain.TerrainMask;
 import terrain.TerrainRenderer;
+import terrain.TerrainTile;
 import water.Splashes;
 import water.WaterRenderer;
 import water.WaterSurface;
@@ -45,6 +50,7 @@ import java.util.OptionalLong;
 public class MatchState extends GameState {
 
     public static final String STATE_NAME = "MATCH_STATE";
+    private static final String TERRAIN_ATLAS = "terrains/terrain_atlas.png";
 
     protected Renderer2D mRenderer;
     protected Camera2D mCamera;
@@ -54,13 +60,16 @@ public class MatchState extends GameState {
 
     protected TerrainMask mMask;
     protected TerrainRenderer mTerrainRenderer;
+    protected Texture mTerrainTile;
+    protected Texture mBackgroundImage;
+    protected ParallaxBackground mBackground;
     protected long nSeed;
     protected double fSolidPercent;
 
     protected WaterSurface mWater;
     protected WaterRenderer mWaterRenderer;
     protected ParticleSystem mParticles;
-    protected final ParticleRenderer mParticleRenderer = new ParticleRenderer();
+    protected ParticleRenderer mParticleRenderer;
     protected double fWind = 0.0;
 
     protected GameAction mToggleOverlay;
@@ -120,8 +129,23 @@ public class MatchState extends GameState {
             this.mDebugScript = DebugScript.load(Path.of(mScriptPath));
         }
 
+        this.mTerrainTile = this.loadTerrainTile(Settings.map().material());
+        // Se manca il file resta il colore del cielo (l'errore e' gia' nel log).
+        if (!Settings.map().background().isEmpty()) {
+            this.mBackgroundImage = TextureLoader.loadBackground(Settings.map().background());
+        }
         this.generateMap(TerrainGenerator.resolveSeed(Settings.map().seed()));
         this.setPhase(StatePhase.LOADED);
+    }
+
+    /** Tile del materiale scelto; null (colori di configurazione) se non usa l'atlas o l'atlas manca. */
+    private Texture loadTerrainTile(TerrainMaterial mMaterial) {
+        if (!mMaterial.hasTile()) return null;
+        Texture mTile = TerrainTile.fromAtlas(TextureLoader.loadTexture(TERRAIN_ATLAS), mMaterial);
+        if (mTile != null) {
+            Log.info(LogCategory.TERRAIN, "Materiale " + mMaterial + ": tile " + mTile.getWidth() + "x" + mTile.getHeight());
+        }
+        return mTile;
     }
 
     /** Genera una nuova mappa e centra la camera. */
@@ -134,12 +158,15 @@ public class MatchState extends GameState {
         }
         this.nSeed = nNewSeed;
         this.mMask = TerrainGenerator.generate(nWidth, nHeight, nNewSeed, Settings.map());
-        this.mTerrainRenderer = new TerrainRenderer(this.mMask, Settings.map());
+        this.mTerrainRenderer = new TerrainRenderer(this.mMask, Settings.map(), this.mTerrainTile);
+        this.mBackground = this.mBackgroundImage == null ? null : new ParallaxBackground(this.mBackgroundImage,
+                mViewport.getVirtualWidth(), mViewport.getVirtualHeight(), nWidth, nHeight);
         this.updateSolidPercent();
         WaterSettings mWaterSettings = Settings.water();
         this.mWater = new WaterSurface(nWidth, nHeight - mWaterSettings.level(), mWaterSettings, 1.0 / Settings.get().ups());
         this.mWater.setWind(this.fWind);
         this.mWaterRenderer = new WaterRenderer(this.mWater, mWaterSettings, nHeight);
+        this.mParticleRenderer = new ParticleRenderer(mWaterSettings);
         this.mParticles = new ParticleSystem(mWaterSettings.particlesMax(), nNewSeed);
         this.mCameraController.setWorldBounds(nWidth, nHeight);
         this.mCameraController.setTargetZoom(1.0);
@@ -219,12 +246,15 @@ public class MatchState extends GameState {
                     mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
             double fX0 = vTopLeft.getX(), fX1 = vBottomRight.getX(), fBottom = vBottomRight.getY();
 
+            if (this.mBackground != null) this.mBackground.draw(this.mRenderer, this.mCamera);
+            boolean bBubblesOnTop = Settings.water().bubblesOnTop();
             this.mRenderer.pushCamera(this.mCamera);
                 this.mWaterRenderer.drawBack(this.mRenderer, fX0, fX1, fBottom);
                 this.mTerrainRenderer.draw(this.mRenderer);
                 this.mWorld.render(fAlpha);
-                this.mParticleRenderer.drawBubbles(this.mRenderer, this.mParticles);
+                if (!bBubblesOnTop) this.mParticleRenderer.drawBubbles(this.mRenderer, this.mParticles);
                 this.mWaterRenderer.drawFront(this.mRenderer, fX0, fX1, fBottom);
+                if (bBubblesOnTop) this.mParticleRenderer.drawBubbles(this.mRenderer, this.mParticles);
                 this.mParticleRenderer.drawSurfaceEffects(this.mRenderer, this.mParticles);
             this.mRenderer.popCamera();
 

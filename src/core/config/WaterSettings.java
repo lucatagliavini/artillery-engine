@@ -17,6 +17,15 @@ package core.config;
  * @param colorTop colore dell'acqua in superficie (strato anteriore)
  * @param colorBottom colore dell'acqua sul fondo (strato anteriore)
  * @param colorBack colore dello strato posteriore
+ * @param colorCrest linea della cresta e anelli delle bolle scoppiate
+ * @param colorHighlight riflesso sotto la cresta e cresta dello strato posteriore
+ * @param colorDrop gocce degli splash
+ * @param colorBubble contorno delle bolle
+ * @param colorBubbleFill interno delle bolle (alpha 0 = solo contorno)
+ * @param bubbleMinRadius raggio minimo delle bolle spontanee (px)
+ * @param bubbleMaxRadius raggio massimo delle bolle spontanee (px)
+ * @param bubbleSpeed moltiplicatore della velocita' di salita delle bolle
+ * @param bubblesOnTop bolle nello strato anteriore, davanti al terreno (liquidi opachi)
  */
 public record WaterSettings(
         double level,
@@ -33,9 +42,21 @@ public record WaterSettings(
         int particlesMax,
         int colorTop,
         int colorBottom,
-        int colorBack) {
+        int colorBack,
+        int colorCrest,
+        int colorHighlight,
+        int colorDrop,
+        int colorBubble,
+        int colorBubbleFill,
+        double bubbleMinRadius,
+        double bubbleMaxRadius,
+        double bubbleSpeed,
+        boolean bubblesOnTop) {
 
     public static WaterSettings from(ConfigLoader c) {
+        LiquidType t = c.getEnum("water.type", LiquidType.class, LiquidType.WATER);
+        double fMinRadius = c.getDoubleOrAuto("water.bubbleMinRadius", t.fBubbleMinRadius, 0.5, 30.0);
+        double fMaxRadius = c.getDoubleOrAuto("water.bubbleMaxRadius", t.fBubbleMaxRadius, 0.5, 30.0);
         return new WaterSettings(
                 c.getDouble("water.level", 140.0, 0.0, 10000.0),
                 c.getDouble("water.columnSpacing", 4.0, 1.0, 64.0),
@@ -46,11 +67,20 @@ public record WaterSettings(
                 c.getDouble("water.windAmplitudeFactor", 1.5, 0.0, 10.0),
                 c.getDouble("water.maxDisplacement", 90.0, 1.0, 1000.0),
                 c.getDouble("water.splashImpulse", 0.35, 0.0, 10.0),
-                c.getDouble("water.ambientBubblesPerSecond", 1.5, 0.0, 100.0),
+                c.getDoubleOrAuto("water.ambientBubblesPerSecond", t.fBubblesPerSecond, 0.0, 100.0),
                 c.getDouble("particles.gravity", 900.0, 0.0, 10000.0),
                 c.getInt("particles.max", 2000, 0, 100000),
-                c.getColor("water.colorTop", 0xB846AADC),
-                c.getColor("water.colorBottom", 0xEB081E46),
-                c.getColor("water.colorBack", 0xE61E4678));
+                c.getColorOrAuto("water.colorTop", t.iTop),
+                c.getColorOrAuto("water.colorBottom", t.iBottom),
+                c.getColorOrAuto("water.colorBack", t.iBack),
+                c.getColorOrAuto("water.colorCrest", t.iCrest),
+                c.getColorOrAuto("water.colorHighlight", t.iHighlight),
+                c.getColorOrAuto("water.colorDrop", t.iDrop),
+                c.getColorOrAuto("water.colorBubble", t.iBubble),
+                c.getColorOrAuto("water.colorBubbleFill", t.iBubbleFill),
+                Math.min(fMinRadius, fMaxRadius),
+                Math.max(fMinRadius, fMaxRadius),
+                c.getDoubleOrAuto("water.bubbleSpeed", t.fBubbleSpeed, 0.05, 10.0),
+                c.getBooleanOrAuto("water.bubblesOnTop", t.bBubblesOnTop));
     }
 }

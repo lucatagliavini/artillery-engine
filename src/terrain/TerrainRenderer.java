@@ -10,18 +10,29 @@ import graphics.renderer2d.Renderer2D;
  * Disegno del terreno: una texture ARGB grande quanto la mappa, calcolata dalla maschera.
  * Dopo un cratere vengono ricalcolati e ricaricati solo i pixel della regione sporca
  * (allargata dello spessore dell'erba, che dipende dalle celle sopra).
+ * L'interno usa la tile del materiale ripetuta in coordinate mondo e scurita in profondita';
+ * senza tile, la sfumatura colorDirt -> colorDirtDeep.
  * Colori opachi o trasparenti: gia' validi come ARGB premoltiplicato.
  */
 public final class TerrainRenderer {
 
     private final TerrainMask mMask;
     private final MapSettings mSettings;
+    private final Texture mTile;
+    private final int iTileEdge;
     private final Texture mTexture;
 
 
     public TerrainRenderer(TerrainMask mMask, MapSettings mSettings) {
+        this(mMask, mSettings, null);
+    }
+
+    /** @param mTile tile ripetibile del materiale, null = colori di configurazione */
+    public TerrainRenderer(TerrainMask mMask, MapSettings mSettings, Texture mTile) {
         this.mMask = mMask;
         this.mSettings = mSettings;
+        this.mTile = mTile;
+        this.iTileEdge = mTile == null ? 0 : TerrainTile.toneColor(mTile, mSettings.edgeTone());
         this.mTexture = new Texture(mMask.width(), mMask.height());
         this.refresh(new IntRect(0, 0, mMask.width(), mMask.height()));
     }
@@ -37,16 +48,35 @@ public final class TerrainRenderer {
         if (nCell == TerrainMask.BEDROCK) return this.mSettings.colorBedrock();
         int g = this.mSettings.grassThickness();
         for (int k = 1; k <= g; k++) {
-            if (y - k >= 0 && this.mMask.get(x, y - k) == TerrainMask.EMPTY) return this.mSettings.colorGrass();
+            if (y - k >= 0 && this.mMask.get(x, y - k) == TerrainMask.EMPTY) return this.edgeColorAt(y);
         }
         // Fianchi ripidi: bordo d'erba laterale di meta' spessore (minimo 1 px se l'erba e' attiva).
         int nSide = (g + 1) / 2;
         for (int k = 1; k <= nSide; k++) {
-            if (this.isOpen(x - k, y) || this.isOpen(x + k, y)) return this.mSettings.colorGrass();
+            if (this.isOpen(x - k, y) || this.isOpen(x + k, y)) return this.edgeColorAt(y);
         }
-        double fDepth = (double) y / this.mMask.height();
-        int iBase = lerpColor(this.mSettings.colorDirt(), this.mSettings.colorDirtDeep(), fDepth);
-        return shade(iBase, (grain(x, y) % 17) - 8);
+        if (this.mTile != null) {
+            return this.darken(this.mTile.getPixel(x % this.mTile.getWidth(), y % this.mTile.getHeight()), y);
+        }
+        return shade(this.plainColor(y), (grain(x, y) % 17) - 8);
+    }
+
+    /**
+     * Colore dello strato sui bordi esposti alla quota y: quello di configurazione se impostato,
+     * altrimenti ricavato dalla tile (o, senza tile, dal colore della terra dimezzato).
+     */
+    public int edgeColorAt(int y) {
+        if (this.mSettings.colorGrass().isPresent()) return this.mSettings.colorGrass().getAsInt();
+        if (this.mTile != null) return this.darken(this.iTileEdge, y);
+        return lerpColor(this.plainColor(y), 0xFF000000, 0.5);
+    }
+
+    private int plainColor(int y) {
+        return lerpColor(this.mSettings.colorDirt(), this.mSettings.colorDirtDeep(), (double) y / this.mMask.height());
+    }
+
+    private int darken(int c, int y) {
+        return lerpColor(c, 0xFF000000, (double) y / this.mMask.height() * this.mSettings.depthShade());
     }
 
     /** Cella vuota dentro la mappa (i bordi esterni non generano erba). */

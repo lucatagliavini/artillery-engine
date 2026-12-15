@@ -39,6 +39,7 @@ public class TerrainQueryTest {
         TerrainMask m = solid(0, 150);
         near(50, TerrainQuery.raycast(m, 100, 100, 0, 1, 100), 0.5, "pavimento");
         near(50, TerrainQuery.raycast(m, 100, 100, 0, 7, 100), 0.5, "direzione non unitaria");
+        near(49.7, TerrainQuery.raycast(m, 100, 100.3, 0, 1, 100), 0.01, "distanza precisa, non a passi di mezzo pixel");
         LogTest.assertEquals(INF, TerrainQuery.raycast(m, 100, 100, 0, -1, 50), "nessun soffitto entro 50");
         LogTest.assertEquals(INF, TerrainQuery.raycast(m, 100, 100, 0, 1, 49), "troppo corto");
     }

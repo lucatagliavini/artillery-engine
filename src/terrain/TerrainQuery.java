@@ -8,6 +8,8 @@ public final class TerrainQuery {
 
     /** Passo di campionamento lungo un raggio (px). */
     public static final double STEP = 0.5;
+    /** Dimezzamenti dell'intervallo del colpo: errore finale STEP / 2^8, circa 0.002 px. */
+    private static final int REFINE_STEPS = 8;
 
     /**
      * Contatto trovato da un ventaglio.
@@ -64,10 +66,26 @@ public final class TerrainQuery {
     }
 
     private static double march(TerrainMask m, double x, double y, double fX, double fY, double fMaxDist) {
-        for (int i = 0; i * STEP <= fMaxDist; i++) {
-            double d = i * STEP;
-            if (m.isSolid((int) Math.floor(x + fX * d), (int) Math.floor(y + fY * d))) return d;
+        double fFree = 0.0;
+        for (int i = 0; ; i++) {
+            double d = Math.min(i * STEP, fMaxDist);
+            if (solidAt(m, x + fX * d, y + fY * d)) return d == 0.0 ? 0.0 : refine(m, x, y, fX, fY, fFree, d);
+            if (!(d < fMaxDist)) return Double.POSITIVE_INFINITY;
+            fFree = d;
         }
-        return Double.POSITIVE_INFINITY;
+    }
+
+    /** Bisezione tra un punto libero e uno solido: senza, i corpi fermi tremano per l'errore di mezzo pixel. */
+    private static double refine(TerrainMask m, double x, double y, double fX, double fY, double fFree, double fSolid) {
+        for (int i = 0; i < REFINE_STEPS; i++) {
+            double fMid = (fFree + fSolid) / 2.0;
+            if (solidAt(m, x + fX * fMid, y + fY * fMid)) fSolid = fMid;
+            else fFree = fMid;
+        }
+        return fSolid;
+    }
+
+    private static boolean solidAt(TerrainMask m, double x, double y) {
+        return m.isSolid((int) Math.floor(x), (int) Math.floor(y));
     }
 }

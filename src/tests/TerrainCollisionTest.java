@@ -47,6 +47,7 @@ public class TerrainCollisionTest {
         testSleepsWithoutJitter();
         testWakesWhenGroundRemoved();
         testIsSettled();
+        testEveryBodySettlesOnHills();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST TERRAINCOLLISION PASSATI");
     }
@@ -264,6 +265,24 @@ public class TerrainCollisionTest {
         LogTest.assertEquals(0, PhysicsQueries.awakeCount(w), "nessuna sveglia");
         body(w, 200, 100, 0, 0, 5, 0.3, 0.2, -1);
         LogTest.assertTrue(!PhysicsQueries.isSettled(w), "corpo senza Sleep: mai assestato");
+    }
+
+    /** Un corpo che non si addormenta mai bloccherebbe il turno: raggi qualsiasi, terreno ondulato, rimbalzi vivaci. */
+    private static void testEveryBodySettlesOnHills() {
+        for (double fBounciness : new double[]{0.0, 0.35, 0.8}) {
+            TerrainMask m = new TerrainMask(W, H);
+            for (int x = 0; x < W; x++) {
+                int nTop = x < 20 || x >= 380 ? 0 : (int) (220 + 25 * Math.sin(x * 0.05));
+                fill(m, x, nTop, x + 1, H, TerrainMask.DIRT);
+            }
+            World w = world(m, PhysicsSettings.defaults());
+            Random r = new Random(5);
+            for (int i = 0; i < 200; i++) {
+                body(w, 50 + r.nextDouble() * 300, 20 + r.nextDouble() * 80, 0, 0, 2 + r.nextDouble() * 10, fBounciness, 0.25, -1, new SleepComponent());
+            }
+            run(w, 15, null);
+            LogTest.assertEquals(0, PhysicsQueries.awakeCount(w), "corpi svegli dopo 15 s con rimbalzo " + fBounciness);
+        }
     }
 
     private static void testFallsOutOfMapRemoved() {

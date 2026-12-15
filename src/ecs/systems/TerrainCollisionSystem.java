@@ -35,6 +35,8 @@ public final class TerrainCollisionSystem implements GameSystem {
     private static final double SKIN = 0.01;
     /** Distanza oltre il raggio entro cui il terreno conta per la normale di contatto (px). */
     private static final double CONTACT_RANGE = 1.0;
+    /** Spostamento entro cui un corpo che trema conta come fermo (px). */
+    private static final double STILL_RANGE = 1.0;
 
     private final TerrainMask mMask;
     private final PhysicsSettings mSettings;
@@ -118,31 +120,50 @@ public final class TerrainCollisionSystem implements GameSystem {
             }
             double fKeep = bFrictionDone ? 1.0 : 1.0 - fFriction;
             bFrictionDone = true;
-            vVel.set((vx - vn * c.nx()) * fKeep - c.nx() * vn * fBounciness,
-                    (vy - vn * c.ny()) * fKeep - c.ny() * vn * fBounciness);
-            if (mBounce != null && -vn > this.mSettings.bounceMinSpeed()) {
+            // Sotto bounceMinSpeed l'urto e' un appoggio: rimbalzare terrebbe sveglio il corpo per sempre.
+            boolean bBounce = mBounce != null && -vn > this.mSettings.bounceMinSpeed();
+            double fReturn = bBounce ? -vn * fBounciness : 0.0;
+            vVel.set((vx - vn * c.nx()) * fKeep + c.nx() * fReturn,
+                    (vy - vn * c.ny()) * fKeep + c.ny() * fReturn);
+            if (bBounce) {
                 mBounce.nBounces++;
                 Log.debug(LogCategory.PHYSICS, "Rimbalzo " + mBounce.nBounces + " di " + mEntity);
             }
             this.expel(vPos, r);
         }
-        if (mSleep != null) this.updateSleep(mEntity, mSleep, vVel, bContact);
+        if (mSleep != null) this.updateSleep(mEntity, mSleep, vPos, vVel, r, bContact);
         return mBounce == null || mBounce.nMaxBounces < 0 || mBounce.nBounces < mBounce.nMaxBounces;
     }
 
-    /** Dopo sleepSteps step calmi consecutivi a contatto il corpo si ferma del tutto. */
-    private void updateSleep(Entity mEntity, SleepComponent mSleep, Vector2D vVel, boolean bContact) {
+    /**
+     * Dopo sleepSteps step calmi consecutivi il corpo si ferma del tutto. Conta l'appoggio, non il contatto
+     * esatto: i micro-rimbalzi di un corpo fermo lo staccano di pochi centesimi di pixel ogni 2-4 step.
+     * E' calmo anche chi trema sul posto: in una conca la velocita' istantanea supera la soglia ogni pochi step.
+     */
+    private void updateSleep(Entity mEntity, SleepComponent mSleep, Vector2D vPos, Vector2D vVel, double r, boolean bContact) {
         mSleep.bContact = bContact;
-        mSleep.nCalmSteps = bContact && vVel.length() < this.mSettings.sleepSpeed() ? mSleep.nCalmSteps + 1 : 0;
+        boolean bStill = Math.hypot(vPos.getX() - mSleep.fAnchorX, vPos.getY() - mSleep.fAnchorY) <= STILL_RANGE;
+        if ((bStill || vVel.length() < this.mSettings.sleepSpeed()) && this.supported(vPos, r)) {
+            mSleep.nCalmSteps++;
+        } else {
+            mSleep.nCalmSteps = 0;
+            mSleep.fAnchorX = vPos.getX();
+            mSleep.fAnchorY = vPos.getY();
+        }
         if (mSleep.nCalmSteps < this.mSettings.sleepSteps()) return;
         mSleep.bAsleep = true;
         vVel.set(0, 0);
         Log.debug(LogCategory.PHYSICS, "Addormentato: " + mEntity);
     }
 
+    /** Vero se c'e' terreno sotto il corpo entro CONTACT_RANGE (stesso criterio per sonno e risveglio). */
+    private boolean supported(Vector2D vPos, double r) {
+        return TerrainQuery.fan(this.mMask, vPos.getX(), vPos.getY(), r, 0, 1, Math.PI, this.mSettings.rayCount(), CONTACT_RANGE) != null;
+    }
+
     /** Risveglia il corpo se il terreno che lo reggeva non c'e' piu'. */
     private boolean wakes(Entity mEntity, Vector2D vPos, double r, SleepComponent mSleep) {
-        if (TerrainQuery.fan(this.mMask, vPos.getX(), vPos.getY(), r, 0, 1, Math.PI, this.mSettings.rayCount(), CONTACT_RANGE) != null) return false;
+        if (this.supported(vPos, r)) return false;
         mSleep.bAsleep = false;
         mSleep.nCalmSteps = 0;
         Log.debug(LogCategory.PHYSICS, "Risvegliato: " + mEntity);

@@ -475,8 +475,11 @@ POST_UPDATE, in quest'ordine:
   intorno; le braci ne hanno uno piccolo.
 - **Luce ambiente (M2c, deciso con l'utente)**: `light.ambient` per mappa (1 = giorno pieno). Un'immagine di
   buio e luci a bassa risoluzione (circa 320×180), ricalcolata a ogni frame, stesa una volta in `SRC_OVER`
-  sotto l'HUD: alpha = buio, colore = luce. Esplosioni, braci e lava "bucano" il buio. Nessuna ombra
-  proiettata. Costo da misurare prima di adottarla; piano separato dopo M2b.
+  sotto l'HUD: alpha = buio, colore = tinta calda della luce. Esplosioni, braci e lava "bucano" il buio. Nessuna
+  ombra proiettata. Ogni luce moltiplica un unico **buio residuo** per texel (`d *= 1 - L`), quindi luci sovrapposte non
+  superano mai la luce piena: alpha = (1 - ambiente) · d, colore = (1 - ambiente) · (1 - d) · tinta. Con 1 non si
+  calcola nulla. La lava fa luce per `water.lightReach` px sopra la superficie (160). Costo misurato: FPS entro
+  2 dalla scena senza luce (10 esplosioni in un secondo, finestra e schermo intero).
 - Smoothing delle immagini attivo solo per sfondo e particelle; terreno a pixel netti.
 - Immagine mancante → ERROR nel log e sfumature generate dal codice: il gioco prosegue.
 
@@ -567,7 +570,7 @@ nella mappa; esplosione nel liquido senza fuoco. Visivo: fuoco e fumo leggibili 
 scuri, 60 FPS con più esplosioni ravvicinate.
 
 **M2c — Luce ambiente** (tag `m2c`)
-Buio regolabile per mappa e sorgenti di luce (sez. 5.14). Piano da scrivere dopo M2b.
+Buio regolabile per mappa e sorgenti di luce (sez. 5.14). Piano: `plans/2026-12-15-m2c-luce-ambiente.md`.
 *Accettazione*: con `light.ambient=1` immagine identica a M2b; con 0.5 un'esplosione illumina terreno e
 corpi vicini; 60 FPS.
 

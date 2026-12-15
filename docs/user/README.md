@@ -110,6 +110,7 @@ File `resources/config/map.properties` (mappa e terreno, commentato):
 | `terrain.scorchWidth` | 12 | fascia annerita attorno ai crateri delle esplosioni (px; 0 = nessuna) |
 | `terrain.colorGrass` | vuoto | colore fisso del bordo; vuoto = calcolato |
 | `map.background` | vuoto | immagine in `resources/backgrounds/`; vuoto = quella del materiale, `none` = solo `map.colorSky` |
+| `light.ambient` | 1.0 | luce ambiente: 1 = giorno pieno, 0 = buio totale; sotto 1 esplosioni, braci e lava rischiarano la scena |
 | `terrain.grassThickness` e colori `terrain.color*`, `map.colorSky` | 4, … | aspetto; colori `#AARRGGBB` o `#RRGGBB` (la terra è sempre opaca: usare colori opachi anche per erba e roccia) |
 
 Acqua e particelle, sempre in `map.properties`:
@@ -125,6 +126,7 @@ Acqua e particelle, sempre in `map.properties`:
 | `water.ambientBubblesPerSecond` | vuoto | bolle spontanee su tutta la mappa (acqua 1.5, lava 14, acido 22) |
 | `water.bubbleMinRadius` / `bubbleMaxRadius` / `bubbleSpeed` | vuoto | raggio (px) e velocità di salita delle bolle |
 | `water.bubblesOnTop` | vuoto | bolle in primo piano, anche davanti alla roccia (vero per lava e acido); altrimenti solo dal fondale libero |
+| `water.lightReach` | vuoto | portata della luce del liquido sopra la superficie (px; 0 = non fa luce); lava 160, acqua e acido 0. Si vede solo con `light.ambient` sotto 1 |
 | `water.colorTop` / `colorBottom` / `colorBack` | vuoto | superficie, fondo e strato posteriore (`#AARRGGBB`) |
 | `water.colorCrest` / `colorHighlight` / `colorDrop` | vuoto | cresta e anelli, riflesso, gocce |
 | `water.colorBubble` / `colorBubbleFill` | vuoto | contorno e interno delle bolle |

@@ -9,6 +9,8 @@ import core.config.TerrainMaterial;
 import core.config.WaterSettings;
 import core.debug.PngWriter;
 import effects.ExplosionEffects;
+import effects.LightMap;
+import effects.LightSources;
 import effects.ParticleRenderer;
 import effects.ParticleSprites;
 import effects.ParticleSystem;
@@ -98,6 +100,8 @@ public class MatchState extends GameState {
     protected Texture[] mDustSprites;
     protected Texture mSparkSprite;
     protected Texture mFlashSprite;
+    /** Buio e luci dello schermo; null = giorno pieno (light.ambient=1), nessun calcolo. */
+    protected LightMap mLightMap;
     protected double fWind = 0.0;
 
     protected WaterSystem mWaterSystem;
@@ -146,6 +150,8 @@ public class MatchState extends GameState {
         this.setPhase(StatePhase.LOADING);
         Viewport mViewport = this.mGameWindow.getViewport();
         this.mRenderer = new Renderer2D(this.mGameCanvas.getGraphicsContext(), mViewport);
+        double fAmbient = Settings.map().ambientLight();
+        this.mLightMap = fAmbient >= 1.0 ? null : new LightMap(mViewport.getVirtualWidth(), mViewport.getVirtualHeight(), fAmbient);
         this.mCamera = new Camera2D(0, 0, 1.0);
         this.mCameraController = new CameraController(this.mCamera,
                 mViewport.getVirtualWidth(), mViewport.getVirtualHeight(), Settings.camera());
@@ -357,6 +363,7 @@ public class MatchState extends GameState {
                 this.mParticleRenderer.drawSurfaceEffects(this.mRenderer, this.mParticles);
                 this.mParticleRenderer.drawExplosions(this.mRenderer, this.mParticles);
             this.mRenderer.popCamera();
+            this.drawLight();
 
             if (this.mDebugOverlay.isVisible()) {
                 this.mDebugOverlay.draw(this.mRenderer, this.debugLines());
@@ -370,6 +377,21 @@ public class MatchState extends GameState {
             this.saveScreenshot(this.mPendingShot);
             this.mPendingShot = null;
         }
+    }
+
+    /** Stende buio e luci sulla scena; va chiamato con la camera ancora spostata dal tremolio. */
+    private void drawLight() {
+        if (this.mLightMap == null) return;
+        Viewport mViewport = this.mRenderer.getViewport();
+        Texture mTexture = this.mLightMap.texture();
+        this.mLightMap.clear();
+        LightSources.collect(this.mLightMap, this.mParticles, this.mWater, this.mCamera,
+                mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
+        this.mLightMap.bake();
+        this.mRenderer.updateTextureRegion(mTexture, 0, 0, mTexture.getWidth(), mTexture.getHeight());
+        this.mRenderer.setImageSmoothing(true);
+        this.mRenderer.drawTexture(mTexture, 0, 0, this.mLightMap.drawWidth(), this.mLightMap.drawHeight());
+        this.mRenderer.setImageSmoothing(false);
     }
 
     // ---------------------------------------------------------------
@@ -529,6 +551,7 @@ public class MatchState extends GameState {
                 fmt("mouse mondo   ", vMouseWorld),
                 "cella          " + mCell,
                 String.format(Locale.ROOT, "vento          %.1f   energia acqua %.0f", this.fWind, this.mWater.energy()),
+                String.format(Locale.ROOT, "luce ambiente  %.2f", Settings.map().ambientLight()),
                 String.format(Locale.ROOT, "corpi          %d (svegli %d)  splash %d", this.mWorld.getEntityCount(),
                         PhysicsQueries.awakeCount(this.mWorld), this.mWaterSystem.splashCount()),
                 String.format(Locale.ROOT, "particelle     gocce %d  bolle %d  anelli %d  scartate %d",

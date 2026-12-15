@@ -90,7 +90,7 @@ alternate. FPS medi sui 2 s dall'inizio della raffica; mediana (minimo) di 5 avv
   arrotondamento `(int) (v · 255 + 0.5f)` (per il colore, `v` è già moltiplicato per il canale di `TINT` diviso 255).
 - Valori non finiti, raggio o intensità ≤ 0 → sorgente (o colonna) ignorata.
 
-- [ ] **Step 1: test che falliscono** in `LightMapTest`, registrato in `RunAllTests` dopo `SmolderTest`.
+- [x] **Step 1: test che falliscono** in `LightMapTest`, registrato in `RunAllTests` dopo `SmolderTest`.
   Mappa `new LightMap(1280, 720, 0.5)` = 320×180, scala 0.25; `(402, 202)` è il centro del texel (100, 50).
 
 ```java
@@ -110,10 +110,10 @@ testCoversOtherAspectRatios: per 1024x768, 1920x1080, 320x180, 1280x1024, 7680x4
     1024x768 -> texture 240x180; 1920x1080 -> 320x180
 ```
 
-- [ ] **Step 2:** compilare → errore atteso `cannot find symbol: class LightMap`.
-- [ ] **Step 3:** implementare `LightMap` con le firme e la formula sopra.
-- [ ] **Step 4:** BUILD+TEST → tutto verde.
-- [ ] **Step 5:** commit `feat(effects): mappa di buio e luci a bassa risoluzione`.
+- [x] **Step 2:** compilare → errore atteso `cannot find symbol: class LightMap`.
+- [x] **Step 3:** implementare `LightMap` con le firme e la formula sopra.
+- [x] **Step 4:** BUILD+TEST → tutto verde.
+- [x] **Step 5:** commit `feat(effects): mappa di buio e luci a bassa risoluzione`.
 
 ---
 
@@ -146,7 +146,7 @@ Liquido: `addGlowBelow` solo se `lightReach > 0`, con portata `lightReach · zoo
 mondo, e la superficie allo schermo. La camera del gioco non ruota: l'angolo si ignora per la superficie.
 `Smolder` non si modifica: le sue braci emettono già `GLOW`.
 
-- [ ] **Step 1: test che falliscono.**
+- [x] **Step 1: test che falliscono.**
   `ConfigTest`: aggiungere a `testMapDefaults` `ambientLight() == 1.0` e `water().lightReach() == 0.0`; a `testLiquidType`,
   con `water.type=lava`, `lightReach() == 160.0`; nuovo `testAmbientLight`: `light.ambient=0.3` → 0.3,
   `light.ambient=2` → 1.0, `light.ambient=buio` → 1.0, `water.type=lava` con `water.lightReach=0` → 0.0.
@@ -164,8 +164,8 @@ testLavaGlows:     liquido a y = 500, water.type=lava, water.ambientAmplitude=0
                    stesso caso con water.type=water    -> ogni pixel == 0x80000000
 ```
 
-- [ ] **Step 2:** compilare → errore atteso su `ambientLight`, `lightReach` e `LightSources`.
-- [ ] **Step 3:** implementare la configurazione; aggiornare i `@param` di `WaterSettings`. In `map.properties`, dopo `map.colorSky`:
+- [x] **Step 2:** compilare → errore atteso su `ambientLight`, `lightReach` e `LightSources`.
+- [x] **Step 3:** implementare la configurazione; aggiornare i `@param` di `WaterSettings`. In `map.properties`, dopo `map.colorSky`:
 
 ```properties
 # Luce ambiente: 1 = giorno pieno, 0 = buio totale (0-1). Sotto 1 esplosioni, braci e lava fanno luce.
@@ -179,9 +179,9 @@ light.ambient=1.0
 water.lightReach=
 ```
 
-- [ ] **Step 4:** implementare `LightSources.collect`.
-- [ ] **Step 5:** BUILD+TEST → tutto verde.
-- [ ] **Step 6:** commit `feat(effects): sorgenti di luce e chiavi light.ambient e water.lightReach`.
+- [x] **Step 4:** implementare `LightSources.collect`.
+- [x] **Step 5:** BUILD+TEST → tutto verde.
+- [x] **Step 6:** commit `feat(effects): sorgenti di luce e chiavi light.ambient e water.lightReach`.
 
 ---
 
@@ -195,15 +195,15 @@ water.lightReach=
   `Renderer2D.updateTextureRegion/setImageSmoothing/drawTexture`.
 - Produces: `private void drawLight()` in `MatchState`; campo `mLightMap`, `null` se `ambientLight() >= 1`.
 
-- [ ] **Step 1:** creare `mLightMap` in `onLoading`, dopo `mRenderer`, con le misure virtuali del `Viewport`.
+- [x] **Step 1:** creare `mLightMap` in `onLoading`, dopo `mRenderer`, con le misure virtuali del `Viewport`.
   Vale per tutta la sessione: F5 non la ricrea.
-- [ ] **Step 2:** `drawLight()`: se `mLightMap` è `null` esce; altrimenti `clear`, `collect`, `bake`, `updateTextureRegion` su tutta
+- [x] **Step 2:** `drawLight()`: se `mLightMap` è `null` esce; altrimenti `clear`, `collect`, `bake`, `updateTextureRegion` su tutta
   la texture, smoothing acceso, un `drawTexture(t, 0, 0, drawWidth, drawHeight)`, smoothing spento.
   Chiamarla in `onRender` subito dopo `popCamera()` e prima dell'overlay, **dentro** il `try`: la camera deve avere
   ancora il tremolio, altrimenti le luci si staccano dalle esplosioni.
-- [ ] **Step 3:** in `debugLines` aggiungere la riga `luce ambiente  0.50` (stessa colonna delle altre, `%.2f`).
-- [ ] **Step 4:** BUILD+TEST → tutto verde.
-- [ ] **Step 5: verifica visiva** con `-Dengine.configDir` su copie della configurazione (fuori dal repo, `map.seed=42`) e questo script:
+- [x] **Step 3:** in `debugLines` aggiungere la riga `luce ambiente  0.50` (stessa colonna delle altre, `%.2f`).
+- [x] **Step 4:** BUILD+TEST → tutto verde.
+- [x] **Step 5: verifica visiva** con `-Dengine.configDir` su copie della configurazione (fuori dal repo, `map.seed=42`) e questo script:
 
 ```
 1 spawn 20
@@ -224,13 +224,13 @@ water.lightReach=
   - `0`: nero tranne le sorgenti; overlay (comando `overlay`) leggibile;
   - `0.3` con `terrain.material=LAVA` e `water.type=LAVA`: lava a colore pieno, roccia rischiarata appena sopra;
   - `0.5` con `zoom 2` e poi `zoom 0.5`: luci centrate sulle esplosioni.
-- [ ] **Step 6: verifica delle prestazioni.** Script con tre raffiche da 10 esplosioni (a 6, 11 e 16 s, una ogni 0.1 s, y diverse
+- [x] **Step 6: verifica delle prestazioni.** Script con tre raffiche da 10 esplosioni (a 6, 11 e 16 s, una ogni 0.1 s, y diverse
   per raffica) e FPS letti dall'overlay a 7.5, 12.5 e 17.5 s; `light.ambient` 1 e 0.5 alternati, almeno 3 avvii
   ciascuno, in finestra e a schermo intero, PC senza altri carichi.
   *Accettazione:* mediana ≥ 55 FPS con 0.5 e non più di 3 FPS sotto quella con 1.
   Se non passa, fermarsi e riparlarne con l'utente: non ridurre la risoluzione di propria iniziativa.
-- [ ] **Step 7: documentazione.** README utente: `light.ambient` e `water.lightReach` nelle tabelle. `CLAUDE.md`: `LightMap` e
+- [x] **Step 7: documentazione.** README utente: `light.ambient` e `water.lightReach` nelle tabelle. `CLAUDE.md`: `LightMap` e
   `LightSources` nel package `effects`, stato → M2c completata, prossima M3. Design 5.14: "Costo da misurare prima
   di adottarla" → costo misurato e formula del buio residuo; correggere "colore = luce" in "colore = tinta
   calda della luce". Sessione: FPS misurati.
-- [ ] **Step 8:** commit `feat(match): luce ambiente regolabile per mappa`. Il tag `m2c` si mette dopo la prova dell'utente.
+- [x] **Step 8:** commit `feat(match): luce ambiente regolabile per mappa`. Il tag `m2c` si mette dopo la prova dell'utente.

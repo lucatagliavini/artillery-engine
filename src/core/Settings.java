@@ -2,17 +2,22 @@ package core;
 
 import core.config.ConfigLoader;
 import core.config.CameraSettings;
+import core.config.CharacterSettings;
+import core.config.CharacterSheet;
 import core.config.ExplosionSettings;
 import core.config.GameSettings;
 import core.config.MapSettings;
 import core.config.PhysicsSettings;
+import core.config.TeamSettings;
 import core.config.WaterSettings;
 import core.log.Log;
 import core.log.LogCategory;
 import core.log.LogLevel;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 /**********************************************************************************************
@@ -25,6 +30,10 @@ public final class Settings {
     public static final Path DEFAULT_CONFIG_DIR = Path.of("resources", "config");
     public static final String GAME_CONFIG_FILE = "game.properties";
     public static final String MAP_CONFIG_FILE = "map.properties";
+    public static final String KITS_CONFIG_FILE = "kits.properties";
+    private static final String CHARACTERS_DIR = "characters";
+    /** Colori di default delle due squadre. */
+    private static final int[] TEAM_COLORS = {0xFF3F73C4, 0xFF7F9C6C};
 
     private static GameSettings mCurrent = null;
     private static MapSettings mMap = null;
@@ -32,6 +41,9 @@ public final class Settings {
     private static WaterSettings mWater = null;
     private static PhysicsSettings mPhysics = null;
     private static ExplosionSettings mExplosion = null;
+    private static CharacterSettings mCharacter = null;
+    private static List<TeamSettings> mTeams = null;
+    private static ConfigLoader mKits = null;
 
 
     private Settings() {
@@ -75,21 +87,43 @@ public final class Settings {
         ConfigLoader mMapConfig = ConfigLoader.load(mConfigDir.resolve(MAP_CONFIG_FILE));
         MapSettings mMapSettings = MapSettings.from(mMapConfig);
         WaterSettings mWaterSettings = WaterSettings.from(mMapConfig);
+        CharacterSettings mCharacterSettings = CharacterSettings.from(mConfig);
 
         Log.configure(mSettings.logLevel(), mSettings.logLevelOverrides(), mSettings.logToFile() ? mLogDir : null);
-        mConfig.effectiveValues().forEach((mKey, mValue) ->
-                Log.info(LogCategory.CONFIG, "config " + mKey + " = " + mValue));
-        mMapConfig.effectiveValues().forEach((mKey, mValue) ->
-                Log.info(LogCategory.CONFIG, "map " + mKey + " = " + mValue));
+        logValues("config", mConfig);
+        logValues("map", mMapConfig);
+
+        // Dopo Log.configure: WARN ed ERROR delle schede finiscono anche nel file di log.
+        List<TeamSettings> mTeamSettings = new ArrayList<>();
+        for (int i = 0; i < TEAM_COLORS.length; i++) mTeamSettings.add(loadTeam(mConfigDir, "team" + (i + 1), TEAM_COLORS[i]));
 
         mMap = mMapSettings;
         mCamera = mCameraSettings;
         mWater = mWaterSettings;
         mPhysics = mPhysicsSettings;
         mExplosion = mExplosionSettings;
+        mCharacter = mCharacterSettings;
+        mTeams = List.copyOf(mTeamSettings);
+        mKits = ConfigLoader.load(mConfigDir.resolve(KITS_CONFIG_FILE));
 
         mCurrent = mSettings;
         return mSettings;
+    }
+
+    private static TeamSettings loadTeam(Path mConfigDir, String mKey, int iColor) {
+        ConfigLoader mTeamConfig = ConfigLoader.load(mConfigDir.resolve(mKey + ".properties"));
+        TeamSettings mTeam = TeamSettings.from(mKey, iColor, mTeamConfig, mId -> {
+            ConfigLoader mSheetConfig = ConfigLoader.load(mConfigDir.resolve(CHARACTERS_DIR).resolve(mId + ".properties"));
+            CharacterSheet mSheet = CharacterSheet.from(mId, mSheetConfig);
+            logValues("character " + mId, mSheetConfig);
+            return mSheet;
+        });
+        logValues(mKey, mTeamConfig);
+        return mTeam;
+    }
+
+    private static void logValues(String mPrefix, ConfigLoader mLoader) {
+        mLoader.effectiveValues().forEach((mKey, mValue) -> Log.info(LogCategory.CONFIG, mPrefix + " " + mKey + " = " + mValue));
     }
 
     /** Impostazioni correnti; IllegalStateException se load() non e' stato chiamato. */
@@ -130,6 +164,24 @@ public final class Settings {
         return mExplosion;
     }
 
+    /** Valori base dei personaggi (game.properties). */
+    public static synchronized CharacterSettings character() {
+        get();
+        return mCharacter;
+    }
+
+    /** Le due squadre, con le schede dei componenti. */
+    public static synchronized List<TeamSettings> teams() {
+        get();
+        return mTeams;
+    }
+
+    /** Pezzi dei vestiti che mostrano pelle nuda (kits.properties). */
+    public static synchronized ConfigLoader kits() {
+        get();
+        return mKits;
+    }
+
     /** Azzera lo stato (solo per i test). */
     public static synchronized void resetForTests() {
         mCurrent = null;
@@ -138,5 +190,8 @@ public final class Settings {
         mWater = null;
         mPhysics = null;
         mExplosion = null;
+        mCharacter = null;
+        mTeams = null;
+        mKits = null;
     }
 }

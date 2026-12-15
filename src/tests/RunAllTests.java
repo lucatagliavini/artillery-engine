@@ -7,6 +7,7 @@ public class RunAllTests {
         MathUtilsTest.runAllTests();
         LogTest.runAllTests();
         ConfigTest.runAllTests();
+        CharacterConfigTest.runAllTests();
         ViewportTest.runAllTests();
         PerlinNoiseTest.runAllTests();
         TerrainMaskTest.runAllTests();

@@ -25,7 +25,7 @@ import java.util.List;
  * mezzo raggio, ventaglio di raggi verso la velocita' per trovare l'urto, normale misurata
  * tutto attorno, rimbalzo e attrito. Dopo un urto il corpo
  * prosegue con la nuova velocita' per il tempo rimasto dello step. Corpi non validi o usciti
- * sotto la mappa vengono rimossi.
+ * sotto la mappa vengono rimossi; quelli fermi si addormentano finche' il terreno li regge.
  */
 public final class TerrainCollisionSystem implements GameSystem {
 
@@ -57,7 +57,7 @@ public final class TerrainCollisionSystem implements GameSystem {
             TransformComponent mTransform = mWorld.getComponent(mEntity, TransformComponent.class);
             if (mTransform == null) return;
             SleepComponent mSleep = mWorld.getComponent(mEntity, SleepComponent.class);
-            if (mSleep != null && mSleep.bAsleep) return;
+            if (mSleep != null && mSleep.bAsleep && !this.wakes(mEntity, mTransform.vPosition, mCollider.fRadius, mSleep)) return;
             if (!this.step(mEntity, mTransform.vPosition, mVelocity.vVelocity, mCollider.fRadius,
                     mWorld.getComponent(mEntity, BounceComponent.class), mSleep, fDeltaTime)) {
                 this.mRemoved.add(mEntity);
@@ -126,8 +126,27 @@ public final class TerrainCollisionSystem implements GameSystem {
             }
             this.expel(vPos, r);
         }
-        if (mSleep != null) mSleep.bContact = bContact;
+        if (mSleep != null) this.updateSleep(mEntity, mSleep, vVel, bContact);
         return mBounce == null || mBounce.nMaxBounces < 0 || mBounce.nBounces < mBounce.nMaxBounces;
+    }
+
+    /** Dopo sleepSteps step calmi consecutivi a contatto il corpo si ferma del tutto. */
+    private void updateSleep(Entity mEntity, SleepComponent mSleep, Vector2D vVel, boolean bContact) {
+        mSleep.bContact = bContact;
+        mSleep.nCalmSteps = bContact && vVel.length() < this.mSettings.sleepSpeed() ? mSleep.nCalmSteps + 1 : 0;
+        if (mSleep.nCalmSteps < this.mSettings.sleepSteps()) return;
+        mSleep.bAsleep = true;
+        vVel.set(0, 0);
+        Log.debug(LogCategory.PHYSICS, "Addormentato: " + mEntity);
+    }
+
+    /** Risveglia il corpo se il terreno che lo reggeva non c'e' piu'. */
+    private boolean wakes(Entity mEntity, Vector2D vPos, double r, SleepComponent mSleep) {
+        if (TerrainQuery.fan(this.mMask, vPos.getX(), vPos.getY(), r, 0, 1, Math.PI, this.mSettings.rayCount(), CONTACT_RANGE) != null) return false;
+        mSleep.bAsleep = false;
+        mSleep.nCalmSteps = 0;
+        Log.debug(LogCategory.PHYSICS, "Risvegliato: " + mEntity);
+        return true;
     }
 
     private static void move(Vector2D vPos, double dx, double dy) {

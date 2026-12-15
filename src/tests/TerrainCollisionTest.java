@@ -9,9 +9,11 @@ import ecs.World;
 import ecs.components.BounceComponent;
 import ecs.components.CircleColliderComponent;
 import ecs.components.GravityComponent;
+import ecs.components.SleepComponent;
 import ecs.components.TransformComponent;
 import ecs.components.VelocityComponent;
 import ecs.systems.MotionSystem;
+import ecs.systems.PhysicsQueries;
 import ecs.systems.TerrainCollisionSystem;
 import math.Vector2D;
 import terrain.TerrainMask;
@@ -42,6 +44,9 @@ public class TerrainCollisionTest {
         testNonFiniteBodyRemoved();
         testSubstepCap();
         testFallsOutOfMapRemoved();
+        testSleepsWithoutJitter();
+        testWakesWhenGroundRemoved();
+        testIsSettled();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST TERRAINCOLLISION PASSATI");
     }
@@ -216,6 +221,49 @@ public class TerrainCollisionTest {
         Body b = body(w, 20, 150, 1e6, 0, 6, 0.3, 0.2, -1);
         w.update(DT);
         LogTest.assertTrue(Double.isFinite(b.x()) && Double.isFinite(b.y()), "posizione finita");
+    }
+
+    private static void testSleepsWithoutJitter() {
+        World w = world(floor(), PhysicsSettings.defaults());
+        SleepComponent mSleep = new SleepComponent();
+        Body b = body(w, 200, 100, 0, 0, 6, 0.3, 0.2, -1, mSleep);
+        run(w, 5, null);
+        LogTest.assertTrue(mSleep.bAsleep, "addormentata");
+        double x = b.x(), y = b.y();
+        run(w, 2, () -> LogTest.assertTrue(b.x() == x && b.y() == y, "immobile da addormentata"));
+    }
+
+    private static void testWakesWhenGroundRemoved() {
+        TerrainMask m = floor();
+        World w = world(m, PhysicsSettings.defaults());
+        SleepComponent mSleep = new SleepComponent();
+        Body b = body(w, 200, 244, 0, 0, 6, 0.3, 0.2, -1, mSleep);
+        run(w, 2, null);
+        LogTest.assertTrue(mSleep.bAsleep, "addormentata prima dello scavo");
+        m.carveCircle(200, 255, 30);
+        run(w, 2 * DT, null);
+        LogTest.assertTrue(!mSleep.bAsleep, "svegliata entro 2 step");
+        run(w, 1, null);
+        LogTest.assertTrue(b.y() > 250, "caduta nel cratere: y=" + b.y());
+    }
+
+    private static void testIsSettled() {
+        TerrainMask m = floor();
+        fill(m, 0, 0, 20, H, TerrainMask.DIRT);
+        fill(m, 380, 0, W, H, TerrainMask.DIRT);
+        World w = world(m, PhysicsSettings.defaults());
+        LogTest.assertTrue(PhysicsQueries.isSettled(w), "mondo vuoto assestato");
+        Random r = new Random(1);
+        for (int i = 0; i < 10; i++) {
+            body(w, 50 + r.nextDouble() * 300, 20 + r.nextDouble() * 80, 0, 0, 3 + r.nextDouble() * 5, 0.35, 0.25, -1, new SleepComponent());
+        }
+        LogTest.assertTrue(!PhysicsQueries.isSettled(w), "in caduta: non assestato");
+        LogTest.assertEquals(10, PhysicsQueries.awakeCount(w), "tutte sveglie");
+        run(w, 15, null);
+        LogTest.assertTrue(PhysicsQueries.isSettled(w), "assestato entro 15 s");
+        LogTest.assertEquals(0, PhysicsQueries.awakeCount(w), "nessuna sveglia");
+        body(w, 200, 100, 0, 0, 5, 0.3, 0.2, -1);
+        LogTest.assertTrue(!PhysicsQueries.isSettled(w), "corpo senza Sleep: mai assestato");
     }
 
     private static void testFallsOutOfMapRemoved() {

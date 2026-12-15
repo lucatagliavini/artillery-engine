@@ -24,6 +24,8 @@ public class ParticleSystemTest {
         testSplashIgnoresBadInput();
         testAmbientBubblesOnlyUnderwater();
         testBubblesOnTopIgnoreTerrain();
+        testFillStartsAtSteadyState();
+        testFillRespectsTerrainAndCapacity();
         testLavaBubblePopsIntoFlame();
         testLavaBubbleIsSlow();
         testFlameStandsStill();
@@ -245,6 +247,51 @@ public class ParticleSystemTest {
         });
         LogTest.assertTrue(mMax[0] > 0, "bolle davanti alla roccia");
         LogTest.assertTrue(mMax[1] > 0, "scoppiano in superficie");
+    }
+
+    /** Il liquido appena creato ha gia' bolle a ogni profondita', quante ne avrebbe dopo un po' di gioco. */
+    private static void testFillStartsAtSteadyState() throws Exception {
+        for (String mType : new String[]{"lava", "acid"}) {
+            TerrainMask m = floor();
+            WaterSettings ws = WaterSurfaceTest.settings("water.type=" + mType + "\n");
+            WaterSurface w = new WaterSurface(1280, 500, ws, DT), wRef = new WaterSurface(1280, 500, ws, DT);
+            ParticleSystem p = new ParticleSystem(2000, 1), pRef = new ParticleSystem(2000, 2);
+            p.fillAmbientBubbles(w, m);
+            int nStart = p.count(Kind.BUBBLE);
+            int[] mThirds = new int[3];
+            for (int i = 0; i < p.count(); i++) {
+                LogTest.assertTrue(p.y(i) - p.radius(i) >= w.surfaceY(p.x(i)) && p.y(i) < 720, mType + ": bolla nel liquido, y=" + p.y(i));
+                mThirds[Math.min(2, Math.max(0, (int) ((p.y(i) - 500) / (220 / 3.0))))]++;
+            }
+            for (int n : mThirds) LogTest.assertTrue(n >= 0.15 * nStart, mType + ": bolle a ogni profondita': " + java.util.Arrays.toString(mThirds));
+            // Riferimento: media a regime di un sistema partito vuoto.
+            run(40.0, wRef, pRef, m, null);
+            double[] mSum = {0, 0};
+            run(40.0, wRef, pRef, m, () -> { mSum[0] += pRef.count(Kind.BUBBLE); mSum[1]++; });
+            double fSteady = mSum[0] / mSum[1];
+            LogTest.assertTrue(Math.abs(nStart - fSteady) < 0.35 * fSteady, mType + ": all'avvio " + nStart + ", a regime " + fSteady);
+        }
+    }
+
+    private static void testFillRespectsTerrainAndCapacity() throws Exception {
+        TerrainMask m = new TerrainMask(1280, 720);
+        for (int x = 0; x < 1280; x++) {
+            for (int y = (x < 640 ? 650 : 300); y < 720; y++) m.set(x, y, TerrainMask.DIRT);
+        }
+        WaterSurface w = new WaterSurface(1280, 500, WaterSurfaceTest.settings("water.ambientBubblesPerSecond=50\n"), DT);
+        ParticleSystem p = new ParticleSystem(2000, 1);
+        p.fillAmbientBubbles(w, m);
+        LogTest.assertTrue(p.count() > 0, "bolle gia' presenti nell'acqua");
+        for (int i = 0; i < p.count(); i++) {
+            LogTest.assertTrue(p.x(i) < 640 && p.y(i) < 650, "mai dentro la roccia: " + p.x(i) + "," + p.y(i));
+        }
+        ParticleSystem mSmall = new ParticleSystem(5, 1);
+        mSmall.fillAmbientBubbles(w, m);
+        LogTest.assertEquals(5, mSmall.count(), "si ferma alla capacita'");
+        LogTest.assertEquals(0, mSmall.droppedCount(), "nessuno scarto");
+        ParticleSystem mNone = new ParticleSystem(100, 1);
+        mNone.fillAmbientBubbles(new WaterSurface(1280, 500, calm(), DT), m);
+        LogTest.assertEquals(0, mNone.count(), "bolle disattivate");
     }
 
     /** Una bolla dentro la roccia (anche se "sopra" la superficie) muore senza anello ne' impulso. */

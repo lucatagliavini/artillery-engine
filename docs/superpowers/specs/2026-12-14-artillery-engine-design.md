@@ -418,7 +418,8 @@ prototipo nel browser approvato con i parametri di default qui sotto.
 - Tipi in M1b: **goccia** (gravità + vento; ricadendo in acqua muore e dà un piccolo
   impulso; muore contro il terreno), **bolla** (sale con oscillazione laterale; in
   superficie scoppia: impulso verso l'alto + **anello**), **anello** (effetto di 0.45 s).
-  Bollicine ambientali dal fondale sommerso (`water.ambientBubblesPerSecond`).
+  Bollicine ambientali dal fondale sommerso (`water.ambientBubblesPerSecond`); alla creazione della mappa il
+  liquido ne contiene già, sparse a ogni profondità come a regime.
 - Tipi in M2b (esplosioni, sez. 5.14): **fuoco**, **fumo**, **scintilla**, **lampo**.
 - **Tabella dei tipi** (deciso con l'utente, 2026-12-15): ogni tipo con sprite è una riga di `ParticleSystem.Kind` con il
   suo `ParticleStyle` (immagine, livello, dritta o ruotata, crescita, dissolvenza, moto, luce). Un tipo nuovo =

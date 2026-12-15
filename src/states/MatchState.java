@@ -213,6 +213,7 @@ public class MatchState extends GameState {
         }
         this.mParticleRenderer = new ParticleRenderer(mWaterSettings, this.mSprites);
         this.mParticles = new ParticleSystem(mWaterSettings.particlesMax(), nNewSeed);
+        this.mParticles.fillAmbientBubbles(this.mWater, this.mMask);
         this.buildWorld();
         this.mCameraController.setWorldBounds(nWidth, nHeight);
         this.mCameraController.setTargetZoom(1.0);

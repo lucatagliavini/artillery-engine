@@ -1,5 +1,6 @@
 package effects;
 
+import core.config.WaterSettings;
 import effects.ParticleSprites.Art;
 import terrain.TerrainMask;
 import water.WaterSurface;
@@ -97,7 +98,7 @@ public final class ParticleSystem {
         this.mX[i] = fX;
         this.mY[i] = fY;
         this.mVx[i] = fVx;
-        this.mVy[i] = k == Kind.BUBBLE ? -(35.0 + 16.0 * fR) : fVy;
+        this.mVy[i] = k == Kind.BUBBLE ? -bubbleRise(fR) : fVy;
         this.mR[i] = fR;
         this.mPhase[i] = this.mRandom.nextDouble() * Math.PI * 2.0;
         this.mLife[i] = 0.0;
@@ -201,22 +202,45 @@ public final class ParticleSystem {
         this.emitEffect(Kind.FLAME, fX + (this.mRandom.nextDouble() - 0.5) * fR, fY + 1.0, 0, 0, 2.0 * fR, 0.3 + 0.2 * this.mRandom.nextDouble());
     }
 
+    /**
+     * Riempie il liquido appena creato con le bolle che avrebbe dopo un po' di gioco: ognuna e' nata in un
+     * istante a caso del passato e si trova gia' alla quota raggiunta da allora.
+     */
+    public void fillAmbientBubbles(WaterSurface mWater, TerrainMask mTerrain) {
+        WaterSettings s = mWater.settings();
+        // Tempo di salita piu' lungo possibile: bolla piu' piccola su tutta l'altezza della mappa.
+        double fLongest = mTerrain.height() / (bubbleRise(s.bubbleMinRadius()) * s.bubbleSpeed());
+        long nBorn = Math.round(s.ambientBubblesPerSecond() * fLongest);
+        for (long i = 0; i < nBorn && this.nCount < this.nCapacity; i++) {
+            this.spawnAmbientBubble(mWater, mTerrain, this.mRandom.nextDouble() * fLongest);
+        }
+    }
+
     private void spawnAmbientBubbles(double fDt, WaterSurface mWater, TerrainMask mTerrain) {
         double fRate = mWater.settings().ambientBubblesPerSecond() * fDt;
         while (fRate > 0) {
-            if (this.mRandom.nextDouble() < Math.min(1.0, fRate)) {
-                int x = this.mRandom.nextInt(mTerrain.width());
-                int nSurface = (int) Math.ceil(mWater.surfaceY(x));
-                int nBed = mWater.settings().bubblesOnTop()
-                        ? mTerrain.height() : bedBelow(mTerrain, x, Math.max(0, nSurface));
-                if (nBed - nSurface >= MIN_AMBIENT_DEPTH) {
-                    double fMin = mWater.settings().bubbleMinRadius();
-                    double fR = fMin + this.mRandom.nextDouble() * (mWater.settings().bubbleMaxRadius() - fMin);
-                    this.emit(Kind.BUBBLE, x, nBed - fR - 1.0, 0, 0, fR);
-                }
-            }
+            if (this.mRandom.nextDouble() < Math.min(1.0, fRate)) this.spawnAmbientBubble(mWater, mTerrain, 0.0);
             fRate -= 1.0;
         }
+    }
+
+    /** Bolla nata dal fondale in una colonna a caso fAge secondi fa; nessuna se l'acqua e' bassa o se e' gia' scoppiata. */
+    private void spawnAmbientBubble(WaterSurface mWater, TerrainMask mTerrain, double fAge) {
+        WaterSettings s = mWater.settings();
+        int x = this.mRandom.nextInt(mTerrain.width());
+        int nSurface = (int) Math.ceil(mWater.surfaceY(x));
+        int nBed = s.bubblesOnTop() ? mTerrain.height() : bedBelow(mTerrain, x, Math.max(0, nSurface));
+        if (nBed - nSurface < MIN_AMBIENT_DEPTH) return;
+        double fMin = s.bubbleMinRadius();
+        double fR = fMin + this.mRandom.nextDouble() * (s.bubbleMaxRadius() - fMin);
+        double y = nBed - fR - 1.0 - bubbleRise(fR) * s.bubbleSpeed() * fAge;
+        if (fAge > 0 && y - fR < nSurface) return;
+        this.emit(Kind.BUBBLE, x, y, 0, 0, fR);
+    }
+
+    /** Velocita' di salita (px/s) prima del moltiplicatore del liquido: le bolle grandi sono piu' veloci. */
+    private static double bubbleRise(double fR) {
+        return 35.0 + 16.0 * fR;
     }
 
     /** Prima cella solida da y in giu' nella colonna x; valore molto negativo se non c'e' fondale. */

@@ -32,7 +32,9 @@ public final class ExplosionEffects {
         // Prima le particelle indispensabili: se il sistema e' quasi pieno si perdono le ultime.
         p.emitEffect(Kind.FLASH, x, y, 0, 0, 2.2 * fRadius, 0.12);
         p.emitEffect(Kind.GLOW, x, y, 0, 0, 5.0 * fRadius, 0.5);
-        for (int i = 0; i < 16; i++) outward(p, Kind.FIRE, x, y, 0.6 * fRadius, range(r, 40, 160), range(r, 22, 34) * s, range(r, 0.35, 0.6));
+        // Fuoco: pochi sbuffi grandi al centro che durano di piu', molti piccoli verso il bordo che si spengono prima.
+        for (int i = 0; i < 5; i++) outward(p, Kind.FIRE, x, y, 0.3 * fRadius, range(r, 20, 80), range(r, 28, 40) * s, range(r, 0.45, 0.8));
+        for (int i = 0; i < 14; i++) outward(p, Kind.FIRE, x, y, 0.9 * fRadius, range(r, 60, 200), range(r, 11, 22) * s, range(r, 0.25, 0.6));
         for (int i = 0; i < 11; i++) outward(p, Kind.SMOKE, x, y, 0.8 * fRadius, range(r, 10, 60), range(r, 26, 42) * s, range(r, 1.2, 2.2));
         for (int i = 0; i < 7; i++) outward(p, Kind.HAZE, x, y, 0.6 * fRadius, range(r, 20, 80), range(r, 24, 38) * s, range(r, 1.6, 2.6));
         for (int i = 0; i < 22; i++) outward(p, Kind.SPARK, x, y, 0.2 * fRadius, range(r, 200, 700), range(r, 1.5, 3), range(r, 0.4, 0.9));

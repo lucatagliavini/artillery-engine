@@ -31,6 +31,8 @@ public class ParticleSystemTest {
         testFlameStandsStill();
         testEffectsExpire();
         testSmokeRisesAndFollowsWind();
+        testFireRises();
+        testExplosionFireIsVaried();
         testSparkDiesOnTerrain();
         testUnderwaterExplosionHasNoFire();
         testEffectsRespectCapacity();
@@ -85,6 +87,37 @@ public class ParticleSystemTest {
         LogTest.assertTrue(p.y(0) < 280, "il fumo sale: y=" + p.y(0));
         LogTest.assertTrue(p.x(0) > 605, "il vento lo sposta: x=" + p.x(0));
         LogTest.assertTrue(Math.abs(p.lifeFraction(0) - 0.5) < 0.01, "meta' vita");
+    }
+
+    private static void testFireRises() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 700, calm(), DT);
+        ParticleSystem p = new ParticleSystem(10, 1);
+        p.emitEffect(Kind.FIRE, 600, 300, 0, 0, 20, 1.0);
+        run(0.5, w, p, floor(), null);
+        LogTest.assertTrue(p.y(0) < 285 && p.y(0) > 250, "il fuoco sale un po': y=" + p.y(0));
+    }
+
+    /** Sbuffi grandi e lenti a spegnersi al centro, piccoli e brevi verso il bordo. */
+    private static void testExplosionFireIsVaried() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 700, calm(), DT);
+        ParticleSystem p = new ParticleSystem(4000, 1);
+        for (int i = 0; i < 20; i++) ExplosionEffects.emit(p, w, 600, 300, 40, false);
+        p.step(DT, w, floor(), G);
+        double fMinLife = 9, fMaxLife = 0;
+        double[] mDist = {0, 0};
+        int[] mCount = {0, 0};
+        for (int i = 0; i < p.count(); i++) {
+            if (p.kind(i) != Kind.FIRE) continue;
+            double fLife = p.life(i) / p.lifeFraction(i);
+            fMinLife = Math.min(fMinLife, fLife);
+            fMaxLife = Math.max(fMaxLife, fLife);
+            int k = p.radius(i) >= 25 ? 0 : 1;
+            mDist[k] += Math.hypot(p.x(i) - 600, p.y(i) - 300);
+            mCount[k]++;
+        }
+        LogTest.assertTrue(fMinLife < 0.32 && fMaxLife > 0.7, "durate varie: " + fMinLife + "-" + fMaxLife);
+        LogTest.assertTrue(mCount[0] > 0 && mCount[1] > 2 * mCount[0], "pochi grandi, molti piccoli: " + mCount[0] + ", " + mCount[1]);
+        LogTest.assertTrue(mDist[0] / mCount[0] < 0.6 * mDist[1] / mCount[1], "i grandi stanno al centro");
     }
 
     private static void testSparkDiesOnTerrain() throws Exception {

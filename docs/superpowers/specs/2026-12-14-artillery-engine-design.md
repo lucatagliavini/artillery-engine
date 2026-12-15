@@ -479,7 +479,7 @@ POST_UPDATE, in quest'ordine:
   dell'immagine. Fuoco delle esplosioni da ambra a giallo intenso, senza rossi. Prompt: `docs/assets/PROMPT_PARTICELLE.md`.
 - **Scintille**: ognuna porta una piccola luce, così resta visibile anche fuori dall'alone dell'esplosione.
 - **Ordine di disegno**: fumo → fuoco → scintille → lampo, sopra corpi e liquido, sotto l'HUD.
-- **Vita**: il fuoco svanisce in mezzo secondo crescendo; il fumo sale, cresce, segue il vento e
+- **Vita**: il fuoco sale e si spegne a pezzi (pochi sbuffi grandi al centro, molti piccoli e brevi ai bordi, 0.25-0.8 s); il fumo sale, cresce, segue il vento e
   dura 1-2 secondi. Rotazione casuale per variare le 9 forme.
 - **Aloni (M2b)**: ogni esplosione emette anche un alone additivo largo e tenue che schiarisce ciò che ha
   intorno; le braci ne hanno uno piccolo.

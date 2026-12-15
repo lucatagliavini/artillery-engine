@@ -30,7 +30,7 @@ public final class ParticleSystem {
         WISP(new ParticleStyle(Art.WISP,       0, true,  1.2, 1.00, 0.20, 2.0, 2.0, 40.0, 60.0, 0.0, false, 0.0, 0.0)),
         DUST(new ParticleStyle(Art.DUST,       0, false, 0.9, 0.75, 0.15, 1.0, 2.0, 40.0, 60.0, 0.0, false, 0.0, 0.0)),
         /** Palla di fuoco delle esplosioni: molte sovrapposte si sommano in giallo pieno. */
-        FIRE(new ParticleStyle(Art.FIREBALL,   1, false, 0.9, 1.00, 0.00, 2.0, 4.0, 0.0,  0.0,  0.0, false, 3.0, 0.35)),
+        FIRE(new ParticleStyle(Art.FIREBALL,   1, false, 0.9, 1.00, 0.00, 2.0, 4.0, 50.0, 0.0,  0.0, false, 3.0, 0.35)),
         /** Fiammella di braci e lava: ferma alla base. */
         FLAME(new ParticleStyle(Art.FLAME,     1, true,  0.3, 1.00, 0.15, 2.0, 4.0, 0.0,  0.0,  0.0, false, 3.0, 0.35)),
         /** La luce e' larga rispetto alla scintilla, altrimenti nel buio non si vedrebbe. */

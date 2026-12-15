@@ -16,14 +16,22 @@ import java.util.Random;
  */
 public final class ParticleSystem {
 
-    public enum Kind { DROP, BUBBLE, RING }
+    public enum Kind { DROP, BUBBLE, RING, SMOKE, DUST, FIRE, SPARK, FLASH, GLOW }
+
+    /** Varianti di sprite per gli effetti. */
+    public static final int VARIANTS = 9;
 
     public static final double RING_LIFE = 0.45;
     private static final double MIN_AMBIENT_DEPTH = 20.0;
+    private static final double MAX_SPIN = 1.5;
+    /** Salita del fumo (px/s) e spinta del vento al massimo (px/s^2). */
+    private static final double SMOKE_RISE = 40.0;
+    private static final double SMOKE_WIND = 60.0;
 
     private final int nCapacity;
     private final Kind[] mKind;
-    private final double[] mX, mY, mVx, mVy, mR, mPhase, mLife;
+    private final double[] mX, mY, mVx, mVy, mR, mPhase, mLife, mMaxLife, mSpin;
+    private final byte[] mVariant;
     private final Random mRandom;
     private int nCount = 0;
     private int nDropped = 0;
@@ -39,6 +47,9 @@ public final class ParticleSystem {
         this.mR = new double[this.nCapacity];
         this.mPhase = new double[this.nCapacity];
         this.mLife = new double[this.nCapacity];
+        this.mMaxLife = new double[this.nCapacity];
+        this.mSpin = new double[this.nCapacity];
+        this.mVariant = new byte[this.nCapacity];
         this.mRandom = new Random(nSeed);
     }
 
@@ -62,6 +73,19 @@ public final class ParticleSystem {
         this.mR[i] = fR;
         this.mPhase[i] = this.mRandom.nextDouble() * Math.PI * 2.0;
         this.mLife[i] = 0.0;
+        this.mMaxLife[i] = Double.POSITIVE_INFINITY;
+        this.mSpin[i] = 0.0;
+        this.mVariant[i] = 0;
+        return true;
+    }
+
+    /** Aggiunge una particella con sprite (fumo, fuoco, luci) che vive fLife secondi. */
+    public boolean emitEffect(Kind k, double fX, double fY, double fVx, double fVy, double fRadius, double fLife) {
+        if (!(fLife > 0.0) || !this.emit(k, fX, fY, fVx, fVy, fRadius)) return false;
+        int i = this.nCount - 1;
+        this.mMaxLife[i] = fLife;
+        this.mSpin[i] = (this.mRandom.nextDouble() * 2.0 - 1.0) * MAX_SPIN;
+        this.mVariant[i] = (byte) this.mRandom.nextInt(VARIANTS);
         return true;
     }
 
@@ -73,6 +97,7 @@ public final class ParticleSystem {
                 case DROP -> this.stepDrop(i, fDt, mWater, mTerrain, fGravity, fWind);
                 case BUBBLE -> this.stepBubble(i, fDt, mWater, mTerrain);
                 case RING -> (this.mLife[i] += fDt) < RING_LIFE;
+                case SMOKE, DUST, FIRE, SPARK, FLASH, GLOW -> this.stepEffect(i, fDt, mWater, mTerrain, fGravity, fWind);
             };
             if (bAlive) {
                 i++;
@@ -94,6 +119,33 @@ public final class ParticleSystem {
             return false;
         }
         return !mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]));
+    }
+
+    private boolean stepEffect(int i, double fDt, WaterSurface mWater, TerrainMask mTerrain, double fGravity, double fWind) {
+        this.mLife[i] += fDt;
+        if (this.mLife[i] >= this.mMaxLife[i]) return false;
+        this.mPhase[i] += this.mSpin[i] * fDt;
+        switch (this.mKind[i]) {
+            case FIRE -> this.slow(i, Math.exp(-4.0 * fDt));
+            case SMOKE, DUST -> {
+                this.slow(i, Math.exp(-2.0 * fDt));
+                this.mVx[i] += fWind * SMOKE_WIND * fDt;
+                this.mY[i] -= SMOKE_RISE * fDt;
+            }
+            case SPARK -> this.mVy[i] += 0.6 * fGravity * fDt;
+            default -> {
+                return true;
+            }
+        }
+        this.mX[i] += this.mVx[i] * fDt;
+        this.mY[i] += this.mVy[i] * fDt;
+        return this.mKind[i] != Kind.SPARK || !mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]))
+                && !mWater.isUnderwater(this.mX[i], this.mY[i]);
+    }
+
+    private void slow(int i, double fKeep) {
+        this.mVx[i] *= fKeep;
+        this.mVy[i] *= fKeep;
     }
 
     private boolean stepBubble(int i, double fDt, WaterSurface mWater, TerrainMask mTerrain) {
@@ -153,6 +205,9 @@ public final class ParticleSystem {
         this.mR[i] = this.mR[nLast];
         this.mPhase[i] = this.mPhase[nLast];
         this.mLife[i] = this.mLife[nLast];
+        this.mMaxLife[i] = this.mMaxLife[nLast];
+        this.mSpin[i] = this.mSpin[nLast];
+        this.mVariant[i] = this.mVariant[nLast];
     }
 
     public int count() {
@@ -183,6 +238,21 @@ public final class ParticleSystem {
 
     public double life(int i) {
         return this.mLife[i];
+    }
+
+    /** Vita trascorsa da 0 a 1; sempre 0 per le particelle senza durata. */
+    public double lifeFraction(int i) {
+        return this.mLife[i] / this.mMaxLife[i];
+    }
+
+    /** Rotazione dello sprite (radianti). */
+    public double rotation(int i) {
+        return this.mPhase[i];
+    }
+
+    /** Variante dello sprite, da 0 a VARIANTS - 1. */
+    public int variant(int i) {
+        return this.mVariant[i];
     }
 
     public int droppedCount() {

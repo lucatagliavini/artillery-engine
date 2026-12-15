@@ -1,6 +1,7 @@
 package tests;
 
 import core.config.WaterSettings;
+import effects.ExplosionEffects;
 import effects.ParticleSystem;
 import effects.ParticleSystem.Kind;
 import terrain.TerrainMask;
@@ -23,6 +24,11 @@ public class ParticleSystemTest {
         testSplashIgnoresBadInput();
         testAmbientBubblesOnlyUnderwater();
         testBubblesOnTopIgnoreTerrain();
+        testEffectsExpire();
+        testSmokeRisesAndFollowsWind();
+        testSparkDiesOnTerrain();
+        testUnderwaterExplosionHasNoFire();
+        testEffectsRespectCapacity();
         System.out.println("TUTTI I TEST PARTICLESYSTEM PASSATI");
     }
 
@@ -48,6 +54,58 @@ public class ParticleSystemTest {
             p.step(DT, w, m, G);
             if (mEachStep != null) mEachStep.run();
         }
+    }
+
+    private static void testEffectsExpire() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
+        ParticleSystem p = new ParticleSystem(2000, 1);
+        ExplosionEffects.emit(p, w, 600, 300, 40, true);
+        for (Kind k : new Kind[]{Kind.FIRE, Kind.SMOKE, Kind.DUST, Kind.SPARK, Kind.FLASH, Kind.GLOW}) {
+            LogTest.assertTrue(p.count(k) > 0, "presente " + k);
+        }
+        run(3.0, w, p, floor(), () -> {
+            for (int i = 0; i < p.count(); i++) {
+                LogTest.assertTrue(p.lifeFraction(i) >= 0 && p.lifeFraction(i) < 1 && p.variant(i) >= 0 && p.variant(i) < 9, "vita e variante valide");
+            }
+        });
+        LogTest.assertEquals(0, p.count(), "tutto svanito dopo 3 s");
+    }
+
+    private static void testSmokeRisesAndFollowsWind() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
+        w.setWind(1.0);
+        ParticleSystem p = new ParticleSystem(10, 1);
+        p.emitEffect(Kind.SMOKE, 600, 300, 0, 0, 10, 2.0);
+        run(1.0, w, p, floor(), null);
+        LogTest.assertTrue(p.y(0) < 280, "il fumo sale: y=" + p.y(0));
+        LogTest.assertTrue(p.x(0) > 605, "il vento lo sposta: x=" + p.x(0));
+        LogTest.assertTrue(Math.abs(p.lifeFraction(0) - 0.5) < 0.01, "meta' vita");
+    }
+
+    private static void testSparkDiesOnTerrain() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 700, calm(), DT);
+        ParticleSystem p = new ParticleSystem(10, 1);
+        p.emitEffect(Kind.SPARK, 600, 640, 0, 400, 2, 5.0);
+        run(0.2, w, p, floor(), null);
+        LogTest.assertEquals(0, p.count(), "scintilla spenta sul terreno");
+        LogTest.assertEquals(0.0, w.energy(), "nessun impulso all'acqua");
+    }
+
+    private static void testUnderwaterExplosionHasNoFire() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
+        ParticleSystem p = new ParticleSystem(2000, 1);
+        ExplosionEffects.emit(p, w, 600, 560, 40, true);
+        LogTest.assertEquals(0, p.count(Kind.FIRE) + p.count(Kind.SMOKE) + p.count(Kind.SPARK), "niente fuoco sott'acqua");
+        LogTest.assertTrue(p.count(Kind.BUBBLE) > 0, "bolle");
+        LogTest.assertTrue(w.energy() > 0, "superficie mossa");
+    }
+
+    private static void testEffectsRespectCapacity() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 500, calm(), DT);
+        ParticleSystem p = new ParticleSystem(10, 1);
+        ExplosionEffects.emit(p, w, 600, 300, 40, true);
+        LogTest.assertEquals(10, p.count(), "mai oltre la capacita'");
+        run(3.0, w, p, floor(), null);
     }
 
     private static void testDropFallsIntoWater() throws Exception {

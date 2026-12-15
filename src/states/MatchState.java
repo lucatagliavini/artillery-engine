@@ -8,6 +8,7 @@ import core.config.TerrainMaterial;
 import core.config.WaterSettings;
 import core.debug.PngWriter;
 import effects.ParticleRenderer;
+import effects.ParticleSprites;
 import effects.ParticleSystem;
 import core.log.Log;
 import core.log.LogCategory;
@@ -60,6 +61,8 @@ public class MatchState extends GameState {
 
     public static final String STATE_NAME = "MATCH_STATE";
     private static final int[] SPAWN_COLORS = {0xFFE4572E, 0xFFF3A712, 0xFF76B041, 0xFF2E86AB, 0xFF9B5DE5, 0xFFF15BB5};
+    private static final String SMOKE_SHEET = "particles/smoke.png";
+    private static final String FIRE_SHEET = "particles/fire.png";
     private static final String TERRAIN_ATLAS = "terrains/terrain_atlas.png";
 
     protected Renderer2D mRenderer;
@@ -80,6 +83,12 @@ public class MatchState extends GameState {
     protected WaterRenderer mWaterRenderer;
     protected ParticleSystem mParticles;
     protected ParticleRenderer mParticleRenderer;
+    protected Texture[] mSmokeSprites;
+    protected Texture[] mFireSprites;
+    /** Fumo del colore del terreno: il materiale non cambia tra una mappa e l'altra, si calcola una volta. */
+    protected Texture[] mDustSprites;
+    protected Texture mSparkSprite;
+    protected Texture mFlashSprite;
     protected double fWind = 0.0;
 
     protected WaterSystem mWaterSystem;
@@ -150,6 +159,10 @@ public class MatchState extends GameState {
         if (!Settings.map().background().isEmpty()) {
             this.mBackgroundImage = TextureLoader.loadBackground(Settings.map().background());
         }
+        this.mSmokeSprites = ParticleSprites.fromSheet(TextureLoader.loadTexture(SMOKE_SHEET), 0x1A1818, 1.0);
+        this.mFireSprites = ParticleSprites.fromSheet(TextureLoader.loadTexture(FIRE_SHEET), null, 1.0);
+        this.mSparkSprite = ParticleSprites.radial(0xFFFFB040, 0.0);
+        this.mFlashSprite = ParticleSprites.radial(0xFFFFE0A0, 0.0);
         this.generateMap(TerrainGenerator.resolveSeed(Settings.map().seed()));
         this.setPhase(StatePhase.LOADED);
     }
@@ -182,7 +195,11 @@ public class MatchState extends GameState {
         this.mWater = new WaterSurface(nWidth, nHeight - mWaterSettings.level(), mWaterSettings, 1.0 / Settings.get().ups());
         this.mWater.setWind(this.fWind);
         this.mWaterRenderer = new WaterRenderer(this.mWater, mWaterSettings, nHeight);
-        this.mParticleRenderer = new ParticleRenderer(mWaterSettings);
+        if (this.mDustSprites == null) {
+            this.mDustSprites = ParticleSprites.fromSheet(TextureLoader.loadTexture(SMOKE_SHEET), this.mTerrainRenderer.dustColor() & 0xFFFFFF, 1.0);
+        }
+        this.mParticleRenderer = new ParticleRenderer(mWaterSettings, this.mSmokeSprites, this.mDustSprites,
+                this.mFireSprites, this.mSparkSprite, this.mFlashSprite);
         this.mParticles = new ParticleSystem(mWaterSettings.particlesMax(), nNewSeed);
         this.buildWorld();
         this.mCameraController.setWorldBounds(nWidth, nHeight);
@@ -294,6 +311,7 @@ public class MatchState extends GameState {
                 this.mWaterRenderer.drawFront(this.mRenderer, fX0, fX1, fBottom);
                 if (bBubblesOnTop) this.mParticleRenderer.drawBubbles(this.mRenderer, this.mParticles);
                 this.mParticleRenderer.drawSurfaceEffects(this.mRenderer, this.mParticles);
+                this.mParticleRenderer.drawExplosions(this.mRenderer, this.mParticles);
             this.mRenderer.popCamera();
 
             if (this.mDebugOverlay.isVisible()) {

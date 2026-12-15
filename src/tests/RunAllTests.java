@@ -24,6 +24,7 @@ public class RunAllTests {
         DebugScriptTest.runAllTests();
         WaterSurfaceTest.runAllTests();
         ParticleSystemTest.runAllTests();
+        ParticleSpritesTest.runAllTests();
         GameActionTest.runAllTests();
         MouseInputTest.runAllTests();
         Renderer2DTest.runAllTests();

@@ -1,5 +1,6 @@
 package core.config;
 
+import java.util.OptionalInt;
 import java.util.OptionalLong;
 
 /**********************************************************************************************
@@ -21,11 +22,15 @@ public record MapSettings(
         double caveThreshold,
         int caveMinDepth,
         int minChunkPixels,
+        TerrainMaterial material,
+        double depthShade,
         int grassThickness,
         int colorDirt,
         int colorDirtDeep,
-        int colorGrass,
+        double edgeTone,
+        OptionalInt colorGrass,
         int colorBedrock,
+        String background,
         int colorSky) {
 
     /** Larghezza della mappa in pixel di mondo, dato la larghezza virtuale. */
@@ -38,8 +43,15 @@ public record MapSettings(
         return (int) Math.round(nVirtualHeight * this.heightScreens);
     }
 
+    /** Vuoto = sfondo del tema; "none" = nessuno (solo colorSky); altrimenti il file indicato. */
+    private static String backgroundFor(String mValue, TerrainMaterial mMaterial) {
+        if (mValue.isBlank()) return mMaterial.background();
+        return mValue.equalsIgnoreCase("none") ? "" : mValue;
+    }
+
     /** Legge tutte le chiavi con i default e i range della configurazione. */
     public static MapSettings from(ConfigLoader c) {
+        TerrainMaterial mMaterial = c.getEnum("terrain.material", TerrainMaterial.class, TerrainMaterial.DIRT);
         return new MapSettings(
                 c.getDouble("map.widthScreens", 3.0, 1.0, 10.0),
                 c.getDouble("map.heightScreens", 1.5, 1.0, 5.0),
@@ -55,11 +67,15 @@ public record MapSettings(
                 c.getDouble("terrain.caveThreshold", 0.30, -1.0, 1.0),
                 c.getInt("terrain.caveMinDepth", 40, 0, 1000),
                 c.getInt("terrain.minChunkPixels", 150, 0, 100000),
+                mMaterial,
+                c.getDouble("terrain.depthShade", 0.45, 0.0, 1.0),
                 c.getInt("terrain.grassThickness", 4, 0, 32),
                 c.getColor("terrain.colorDirt", 0xFF8A6440),
                 c.getColor("terrain.colorDirtDeep", 0xFF3E2A1A),
-                c.getColor("terrain.colorGrass", 0xFF5FAE4A),
+                c.getDouble("terrain.edgeTone", 0.1, 0.0, 1.0),
+                c.getOptionalColor("terrain.colorGrass"),
                 c.getColor("terrain.colorBedrock", 0xFF6B6B75),
+                backgroundFor(c.getString("map.background", ""), mMaterial),
                 c.getColor("map.colorSky", 0xFF1B2440));
     }
 }

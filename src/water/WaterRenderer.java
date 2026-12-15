@@ -35,7 +35,7 @@ public final class WaterRenderer {
         this.closePolygon(n, fBottom);
         r.setFillColor(this.mSettings.colorBack());
         r.fillPolygon(this.mXs, this.mYs);
-        r.setStrokeColor(0x40A0D2FF);
+        r.setStrokeColor(this.mSettings.colorHighlight());
         r.setStrokeWidth(1.5);
         r.drawPolyline(trim(this.mXs, n), trim(this.mYs, n));
     }
@@ -52,10 +52,10 @@ public final class WaterRenderer {
         // Banda di riflesso poco sotto la cresta, poi la cresta.
         double[] mBandY = new double[n];
         for (int i = 0; i < n; i++) mBandY[i] = mCrestY[i] + 6.0;
-        r.setStrokeColor(0x2EA0DCFF);
+        r.setStrokeColor(this.mSettings.colorHighlight());
         r.setStrokeWidth(5.0);
         r.drawPolyline(mCrestX, mBandY);
-        r.setStrokeColor(0xCCD2F0FF);
+        r.setStrokeColor(this.mSettings.colorCrest());
         r.setStrokeWidth(2.0);
         r.drawPolyline(mCrestX, mCrestY);
     }

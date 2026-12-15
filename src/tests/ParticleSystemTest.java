@@ -22,6 +22,7 @@ public class ParticleSystemTest {
         testSplashScalesWithMass();
         testSplashIgnoresBadInput();
         testAmbientBubblesOnlyUnderwater();
+        testBubblesOnTopIgnoreTerrain();
         System.out.println("TUTTI I TEST PARTICLESYSTEM PASSATI");
     }
 
@@ -129,6 +130,22 @@ public class ParticleSystemTest {
             }
         });
         LogTest.assertTrue(mSeen[0] > 0, "sono nate bolle ambientali");
+    }
+
+    /** Con bubblesOnTop le bolle salgono dal fondo mappa davanti alla roccia e scoppiano in superficie. */
+    private static void testBubblesOnTopIgnoreTerrain() throws Exception {
+        WaterSurface w = new WaterSurface(1280, 500,
+                WaterSurfaceTest.settings("water.ambientBubblesPerSecond=50\nwater.bubblesOnTop=true\n"), DT);
+        TerrainMask m = new TerrainMask(1280, 720);
+        for (int y = 300; y < 720; y++) for (int x = 0; x < 1280; x++) m.set(x, y, TerrainMask.DIRT);
+        ParticleSystem p = new ParticleSystem(2000, 1);
+        int[] mMax = {0, 0};
+        run(8.0, w, p, m, () -> {
+            mMax[0] = Math.max(mMax[0], p.count(Kind.BUBBLE));
+            mMax[1] = Math.max(mMax[1], p.count(Kind.RING));
+        });
+        LogTest.assertTrue(mMax[0] > 0, "bolle davanti alla roccia");
+        LogTest.assertTrue(mMax[1] > 0, "scoppiano in superficie");
     }
 
     /** Una bolla dentro la roccia (anche se "sopra" la superficie) muore senza anello ne' impulso. */

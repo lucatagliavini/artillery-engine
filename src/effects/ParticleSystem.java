@@ -11,7 +11,8 @@ import java.util.Random;
  *  - DROP: goccia con gravita' e vento; ricadendo in acqua muore e da' un piccolo impulso.
  *  - BUBBLE: sale oscillando; in superficie scoppia (impulso verso l'alto + anello).
  *  - RING: anello di scoppio, vive RING_LIFE secondi.
- * Bollicine ambientali nascono dal fondale sommerso.
+ * Bollicine ambientali nascono dal fondale sommerso; con bubblesOnTop (liquidi opachi) le
+ * bolle stanno davanti al terreno: lo ignorano e nascono dal fondo della mappa.
  */
 public final class ParticleSystem {
 
@@ -98,9 +99,10 @@ public final class ParticleSystem {
     private boolean stepBubble(int i, double fDt, WaterSurface mWater, TerrainMask mTerrain) {
         this.mPhase[i] += 6.0 * fDt;
         this.mX[i] += Math.sin(this.mPhase[i]) * 18.0 * fDt;
-        this.mY[i] += this.mVy[i] * fDt;
+        this.mY[i] += this.mVy[i] * mWater.settings().bubbleSpeed() * fDt;
         // Prima il terreno: una bolla dentro la roccia sparisce senza effetti.
-        if (mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]))) return false;
+        if (!mWater.settings().bubblesOnTop()
+                && mTerrain.isSolid((int) Math.floor(this.mX[i]), (int) Math.floor(this.mY[i]))) return false;
         double fSurface = mWater.surfaceY(this.mX[i]);
         if (this.mY[i] - this.mR[i] < fSurface) {
             mWater.impulse(this.mX[i], -10.0 * this.mR[i], 6.0);
@@ -121,18 +123,24 @@ public final class ParticleSystem {
             if (this.mRandom.nextDouble() < Math.min(1.0, fRate)) {
                 int x = this.mRandom.nextInt(mTerrain.width());
                 int nSurface = (int) Math.ceil(mWater.surfaceY(x));
-                for (int y = Math.max(0, nSurface); y < mTerrain.height(); y++) {
-                    if (mTerrain.isSolid(x, y)) {
-                        if (y - nSurface >= MIN_AMBIENT_DEPTH) {
-                            double fR = 1.2 + this.mRandom.nextDouble() * 1.8;
-                            this.emit(Kind.BUBBLE, x, y - fR - 1.0, 0, 0, fR);
-                        }
-                        break;
-                    }
+                int nBed = mWater.settings().bubblesOnTop()
+                        ? mTerrain.height() : bedBelow(mTerrain, x, Math.max(0, nSurface));
+                if (nBed - nSurface >= MIN_AMBIENT_DEPTH) {
+                    double fMin = mWater.settings().bubbleMinRadius();
+                    double fR = fMin + this.mRandom.nextDouble() * (mWater.settings().bubbleMaxRadius() - fMin);
+                    this.emit(Kind.BUBBLE, x, nBed - fR - 1.0, 0, 0, fR);
                 }
             }
             fRate -= 1.0;
         }
+    }
+
+    /** Prima cella solida da y in giu' nella colonna x; valore molto negativo se non c'e' fondale. */
+    private static int bedBelow(TerrainMask mTerrain, int x, int y) {
+        for (; y < mTerrain.height(); y++) {
+            if (mTerrain.isSolid(x, y)) return y;
+        }
+        return Integer.MIN_VALUE / 2;
     }
 
     private void remove(int i) {

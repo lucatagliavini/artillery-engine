@@ -16,7 +16,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 |------|--------|
 | JDK | **Java 25** |
 | UI/Runtime | **OpenJFX (JavaFX) 25.0.2** — `C:\Program Files\Java\OpenJFX\javafx-sdk-25.0.2\lib` |
-| IDE | IntelliJ IDEA (modulo `DukeEngine.iml`) |
+| IDE | IntelliJ IDEA (modulo `ArtilleryEngine.iml`) |
 | Sorgenti | `src/` · Risorse `resources/` · Config `resources/config/` · Log `logs/` |
 | VCS | git locale, branch `main` (identità repo: config locale) |
 
@@ -41,15 +41,15 @@ Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()
 src/
 ├── Main.java                 # Settings.load(config, logs/) poi Application.launch(GameContainer)
 ├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), GameContainer (F11), GameWindow, GameCanvas, Settings
-│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings (record)
+│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings (record), TerrainMaterial (temi: tile + sfondo), LiquidType (acqua/lava/acido)
 │   ├── log/                  # Log (console + logs/engine.log), LogLevel, LogCategory
 │   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)
 ├── states/                   # GameState, GameStateManager, MatchState (mappa + camera; debug: crateri, F5, script)
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
 ├── effects/                  # ParticleSystem (gocce, bolle, anelli; array paralleli a capacità fissa), ParticleRenderer
-├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), IntRect
+├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
-├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), Viewport
+├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), ParallaxBackground, Viewport
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
 ├── math/                     # Vector2D/2i, MathUtils, noise/PerlinNoise, shape/, collision/, physics/ (mantenuti integralmente)

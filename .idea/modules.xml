@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ProjectModuleManager">
     <modules>
-      <module fileurl="file://$PROJECT_DIR$/DukeEngine.iml" filepath="$PROJECT_DIR$/DukeEngine.iml" />
+      <module fileurl="file://$PROJECT_DIR$/ArtilleryEngine.iml" filepath="$PROJECT_DIR$/ArtilleryEngine.iml" />
     </modules>
   </component>
 </project>

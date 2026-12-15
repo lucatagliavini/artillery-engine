@@ -25,6 +25,7 @@ public class TextureLoader {
 
     // Path base per le risorse:
     private static String BASE_RESOURCES_PATH = "resources/textures/";
+    private static final String BACKGROUNDS_PATH = "resources/backgrounds/";
 
 
     /** Carica una texture da file con caching automatico. */
@@ -49,11 +50,20 @@ public class TextureLoader {
         return texture;
     }
 
+    /** Carica uno sfondo da resources/backgrounds/ (senza cache: ne serve uno per mappa). */
+    public static Texture loadBackground(String filename) {
+        return loadFromPath(BACKGROUNDS_PATH + filename);
+    }
+
     /** Carica una texture da file senza usare la cache. */
     public static Texture loadTextureFromFile(String filename) {
+        return loadFromPath(BASE_RESOURCES_PATH + filename);
+    }
+
+    private static Texture loadFromPath(String filename) {
         try {
             // Prova prima con path relativo:
-            File file = new File(BASE_RESOURCES_PATH + filename);
+            File file = new File(filename);
             InputStream inputStream;
 
             if (file.exists()) {
@@ -61,7 +71,7 @@ public class TextureLoader {
             } else {
                 // Prova con classpath resource:
                 inputStream = TextureLoader.class.getClassLoader()
-                    .getResourceAsStream(BASE_RESOURCES_PATH + filename);
+                    .getResourceAsStream(filename);
                 
                 if (inputStream == null) {
                     Log.error(LogCategory.RENDER, "File not found: " + filename);

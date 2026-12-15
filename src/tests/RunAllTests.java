@@ -10,6 +10,7 @@ public class RunAllTests {
         ViewportTest.runAllTests();
         PerlinNoiseTest.runAllTests();
         TerrainMaskTest.runAllTests();
+        TerrainQueryTest.runAllTests();
         TerrainGeneratorTest.runAllTests();
         TerrainRendererTest.runAllTests();
         TerrainTileTest.runAllTests();

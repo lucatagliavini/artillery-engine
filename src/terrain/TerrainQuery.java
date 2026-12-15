@@ -32,7 +32,8 @@ public final class TerrainQuery {
 
     /**
      * Raggi distribuiti su un arco centrato sulla direzione, lunghi radius + extra.
-     * Normale = opposto della media delle direzioni colpite; se si annulla (corpo immerso) verso l'alto.
+     * Normale = opposto della media delle direzioni colpite, pesate per quanto il solido entra nel
+     * raggio (normali piu' regolari su superfici a gradini); se si annulla (corpo immerso) verso l'alto.
      * @param fArc ampiezza dell'arco (PI = semicirconferenza, 2 PI = cerchio intero)
      * @return null se nessun raggio colpisce
      */
@@ -42,7 +43,7 @@ public final class TerrainQuery {
         double fBase = Math.atan2(fDirY, fDirX);
         double fStart = bFull ? fBase : fBase - fArc / 2.0;
         double fStep = fArc / (bFull ? nRays : nRays - 1);
-        double fSumX = 0.0, fSumY = 0.0, fMin = Double.POSITIVE_INFINITY;
+        double fSumX = 0.0, fSumY = 0.0, fSumWeight = 0.0, fMin = Double.POSITIVE_INFINITY;
         int nHits = 0;
         for (int i = 0; i < nRays; i++) {
             double fAngle = fStart + i * fStep;
@@ -50,13 +51,15 @@ public final class TerrainQuery {
             double fDist = march(m, x, y, fX, fY, fRadius + fExtra);
             if (fDist == Double.POSITIVE_INFINITY) continue;
             nHits++;
-            fSumX += fX;
-            fSumY += fY;
+            double fWeight = fRadius + fExtra - fDist + STEP;
+            fSumX += fX * fWeight;
+            fSumY += fY * fWeight;
+            fSumWeight += fWeight;
             fMin = Math.min(fMin, fDist);
         }
         if (nHits == 0) return null;
         double fLength = Math.sqrt(fSumX * fSumX + fSumY * fSumY);
-        if (fLength / nHits < 1e-6) return new Contact(0.0, -1.0, fMin, nHits);
+        if (fLength / fSumWeight < 1e-6) return new Contact(0.0, -1.0, fMin, nHits);
         return new Contact(-fSumX / fLength, -fSumY / fLength, fMin, nHits);
     }
 

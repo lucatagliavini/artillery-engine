@@ -15,6 +15,7 @@ public class RunAllTests {
         TerrainRendererTest.runAllTests();
         TerrainTileTest.runAllTests();
         MotionSystemTest.runAllTests();
+        TerrainCollisionTest.runAllTests();
         CameraControllerTest.runAllTests();
         ParallaxBackgroundTest.runAllTests();
         DebugScriptTest.runAllTests();

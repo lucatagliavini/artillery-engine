@@ -1,0 +1,227 @@
+package tests;
+
+import core.config.PhysicsSettings;
+import core.log.Log;
+import core.log.LogLevel;
+import ecs.Component;
+import ecs.Entity;
+import ecs.World;
+import ecs.components.BounceComponent;
+import ecs.components.CircleColliderComponent;
+import ecs.components.GravityComponent;
+import ecs.components.TransformComponent;
+import ecs.components.VelocityComponent;
+import ecs.systems.MotionSystem;
+import ecs.systems.TerrainCollisionSystem;
+import math.Vector2D;
+import terrain.TerrainMask;
+import terrain.TerrainQuery;
+import terrain.TerrainQuery.Contact;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+/** Test headless della collisione corpo-terreno: appoggio, rimbalzi, attrito, muri sottili, casi limite. */
+public class TerrainCollisionTest {
+
+    static final double DT = 1.0 / 120.0;
+    private static final int W = 400, H = 300, FLOOR = 250;
+
+    public static void runAllTests() {
+        Log.configure(LogLevel.OFF, Map.of(), null);
+        testFallsAndRestsOnFloor();
+        testNoTunnelingThinWall();
+        testMaxBouncesRemovesDebris();
+        testFrictionSlowsSliding();
+        testSlidesAlongFloor();
+        testFastBounceKeepsMoving();
+        testBordersKeepBodyInside();
+        testSpawnInsideSolidGetsOut();
+        testNonFiniteBodyRemoved();
+        testSubstepCap();
+        testFallsOutOfMapRemoved();
+        Log.configure(LogLevel.INFO, Map.of(), null);
+        System.out.println("TUTTI I TEST TERRAINCOLLISION PASSATI");
+    }
+
+    public static void main(String[] args) {
+        runAllTests();
+    }
+
+    // --- supporto ---------------------------------------------------
+
+    /** Corpo di prova: entity con i componenti che i test leggono. */
+    record Body(Entity e, TransformComponent t, VelocityComponent v, BounceComponent b) {
+        double x() {
+            return this.t.vPosition.getX();
+        }
+
+        double y() {
+            return this.t.vPosition.getY();
+        }
+    }
+
+    static void fill(TerrainMask m, int x0, int y0, int x1, int y1, byte nType) {
+        for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) m.set(x, y, nType);
+    }
+
+    static TerrainMask floor() {
+        TerrainMask m = new TerrainMask(W, H);
+        fill(m, 0, FLOOR, W, H, TerrainMask.DIRT);
+        return m;
+    }
+
+    static World world(TerrainMask m, PhysicsSettings s) {
+        World w = new World();
+        w.registerSystem(new MotionSystem(s, () -> 0.0));
+        w.registerSystem(new TerrainCollisionSystem(m, s));
+        return w;
+    }
+
+    static PhysicsSettings settings(double fGravity, int nMaxSubsteps) {
+        PhysicsSettings d = PhysicsSettings.defaults();
+        return new PhysicsSettings(fGravity, d.rayCount(), nMaxSubsteps, d.sleepSpeed(), d.sleepSteps(),
+                d.bounceMinSpeed(), d.windAcceleration(), d.debugSpawnCount());
+    }
+
+    static Body body(World w, double x, double y, double vx, double vy, double r,
+                     double fBounciness, double fFriction, int nMaxBounces, Component... mExtra) {
+        Entity e = w.createEntity();
+        TransformComponent t = new TransformComponent(new Vector2D(x, y), 0, 1);
+        VelocityComponent v = new VelocityComponent(vx, vy);
+        BounceComponent b = new BounceComponent(fBounciness, fFriction, nMaxBounces);
+        w.addComponent(e, t);
+        w.addComponent(e, v);
+        w.addComponent(e, b);
+        w.addComponent(e, new CircleColliderComponent(r));
+        w.addComponent(e, new GravityComponent(1));
+        for (Component c : mExtra) w.addComponent(e, c);
+        return new Body(e, t, v, b);
+    }
+
+    static void run(World w, double fSeconds, Runnable mEachStep) {
+        for (int i = 0; i < Math.round(fSeconds / DT); i++) {
+            w.update(DT);
+            if (mEachStep != null) mEachStep.run();
+        }
+    }
+
+    static void near(double fExpected, double fActual, double fTolerance, String mWhat) {
+        LogTest.assertTrue(Math.abs(fExpected - fActual) <= fTolerance, mWhat + ": atteso " + fExpected + ", ottenuto " + fActual);
+    }
+
+    // --- test -------------------------------------------------------
+
+    private static void testFallsAndRestsOnFloor() {
+        World w = world(floor(), PhysicsSettings.defaults());
+        Body b = body(w, 200, 100, 0, 0, 6, 0.3, 0.2, -1);
+        run(w, 5, null);
+        near(244, b.y(), 1.0, "appoggiata al pavimento");
+        LogTest.assertTrue(b.v().vVelocity.length() < 30, "quasi ferma: " + b.v().vVelocity.length());
+    }
+
+    private static void testNoTunnelingThinWall() {
+        TerrainMask m = floor();
+        fill(m, 300, 0, 302, FLOOR, TerrainMask.DIRT);
+        World w = world(m, settings(0, 256));
+        Body b = body(w, 100, 200, 20000, 0, 4, 0.35, 0.2, -1);
+        run(w, 2, () -> LogTest.assertTrue(b.x() < 300, "muro sottile attraversato: x=" + b.x()));
+    }
+
+    private static void testMaxBouncesRemovesDebris() {
+        World w = world(floor(), PhysicsSettings.defaults());
+        Body b = body(w, 200, 94, 0, 0, 6, 0.8, 0, 3);
+        int[] mMax = {0};
+        run(w, 5, () -> {
+            if (w.isAlive(b.e())) mMax[0] = Math.max(mMax[0], b.b().nBounces);
+        });
+        LogTest.assertEquals(2, mMax[0], "rimbalzi osservati da vivo");
+        LogTest.assertTrue(!w.isAlive(b.e()), "rimosso al terzo rimbalzo");
+    }
+
+    private static void testFrictionSlowsSliding() {
+        // Corsa larga: senza attrito la sfera percorre 400 px.
+        TerrainMask m = new TerrainMask(2000, H);
+        fill(m, 0, FLOOR, 2000, H, TerrainMask.DIRT);
+        World w = world(m, PhysicsSettings.defaults());
+        Body mRough = body(w, 100, 244, 200, 0, 6, 0, 0.5, -1), mIce = body(w, 100, 244, 200, 0, 6, 0, 0, -1);
+        run(w, 2, null);
+        LogTest.assertTrue(Math.abs(mRough.v().vVelocity.getX()) < 20, "attrito frena: " + mRough.v().vVelocity.getX());
+        LogTest.assertTrue(mIce.v().vVelocity.getX() > 150, "senza attrito scivola: " + mIce.v().vVelocity.getX());
+    }
+
+    private static void testSlidesAlongFloor() {
+        World w = world(floor(), PhysicsSettings.defaults());
+        Body b = body(w, 100, 244, 200, 0, 6, 0, 0, -1);
+        run(w, 1, null);
+        LogTest.assertTrue(b.x() > 250, "avanza davvero: x=" + b.x());
+        near(244, b.y(), 1.5, "resta sul pavimento");
+    }
+
+    private static void testFastBounceKeepsMoving() {
+        TerrainMask m = new TerrainMask(W, H);
+        fill(m, 300, 0, W, H, TerrainMask.DIRT);
+        World w = world(m, settings(0, 256));
+        Body b = body(w, 280, 150, 6000, 0, 6, 1, 0, -1);
+        w.update(DT);
+        LogTest.assertTrue(b.v().vVelocity.getX() < 0, "rimbalzata");
+        LogTest.assertTrue(b.x() < 275, "il resto dello step e' percorso all'indietro: x=" + b.x());
+    }
+
+    private static void testBordersKeepBodyInside() {
+        TerrainMask m = floor();
+        fill(m, 0, 0, W, 8, TerrainMask.BEDROCK);
+        fill(m, 0, 0, 8, H, TerrainMask.BEDROCK);
+        fill(m, W - 8, 0, W, H, TerrainMask.BEDROCK);
+        World w = world(m, PhysicsSettings.defaults());
+        Random r = new Random(2);
+        List<Body> mBodies = new ArrayList<>();
+        for (int i = 0; i < 100; i++) {
+            double a = r.nextDouble() * 2 * Math.PI;
+            mBodies.add(body(w, 200, 150, 1500 * Math.cos(a), 1500 * Math.sin(a), 11, 0.35, 0.25, -1));
+        }
+        run(w, 5, () -> {
+            for (Body b : mBodies) {
+                LogTest.assertTrue(w.isAlive(b.e()) && b.x() >= 8 && b.x() <= W - 8 && b.y() >= 8 && b.y() < FLOOR,
+                        "corpo uscito: " + b.x() + ", " + b.y());
+            }
+        });
+    }
+
+    private static void testSpawnInsideSolidGetsOut() {
+        TerrainMask m = floor();
+        World w = world(m, PhysicsSettings.defaults());
+        Body b = body(w, 200, 253, 0, 0, 6, 0.3, 0.2, -1);
+        run(w, 30 * DT, null);
+        LogTest.assertTrue(b.y() <= 244.5, "uscita dal solido: y=" + b.y());
+        Contact c = TerrainQuery.fan(m, b.x(), b.y(), 6, 0, 1, 2 * Math.PI, 18, 0);
+        LogTest.assertTrue(c == null || c.minDist() >= 5.5, "non piu' compenetrata");
+    }
+
+    private static void testNonFiniteBodyRemoved() {
+        World w = world(floor(), PhysicsSettings.defaults());
+        Body mNan = body(w, 100, 100, Double.NaN, 0, 6, 0.3, 0.2, -1);
+        Body mInf = body(w, 100, 100, 0, Double.POSITIVE_INFINITY, 6, 0.3, 0.2, -1);
+        Body mFlat = body(w, 150, 100, 0, 0, 0, 0.3, 0.2, -1);
+        Body mGood = body(w, 200, 100, 0, 0, 6, 0.3, 0.2, -1);
+        w.update(DT);
+        LogTest.assertTrue(!w.isAlive(mNan.e()) && !w.isAlive(mInf.e()) && !w.isAlive(mFlat.e()), "corpi non validi rimossi");
+        LogTest.assertTrue(w.isAlive(mGood.e()) && mGood.y() > 100, "gli altri proseguono");
+    }
+
+    private static void testSubstepCap() {
+        World w = world(new TerrainMask(W, H), settings(0, 4));
+        Body b = body(w, 20, 150, 1e6, 0, 6, 0.3, 0.2, -1);
+        w.update(DT);
+        LogTest.assertTrue(Double.isFinite(b.x()) && Double.isFinite(b.y()), "posizione finita");
+    }
+
+    private static void testFallsOutOfMapRemoved() {
+        World w = world(new TerrainMask(W, H), PhysicsSettings.defaults());
+        Body b = body(w, 200, 100, 0, 0, 6, 0.3, 0.2, -1);
+        run(w, 3, null);
+        LogTest.assertTrue(!w.isAlive(b.e()), "rimossa sotto la mappa");
+    }
+}

@@ -1,0 +1,154 @@
+package ecs.systems;
+
+import core.config.PhysicsSettings;
+import core.log.Log;
+import core.log.LogCategory;
+import ecs.Entity;
+import ecs.GameSystem;
+import ecs.Stage;
+import ecs.World;
+import ecs.components.BounceComponent;
+import ecs.components.CircleColliderComponent;
+import ecs.components.SleepComponent;
+import ecs.components.TransformComponent;
+import ecs.components.VelocityComponent;
+import math.Vector2D;
+import terrain.TerrainMask;
+import terrain.TerrainQuery;
+import terrain.TerrainQuery.Contact;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**********************************************************************************************
+ * Muove i corpi circolari contro la maschera (design sez. 5.5): sotto-passi lunghi al massimo
+ * mezzo raggio, ventaglio di raggi verso la velocita' per trovare l'urto, normale misurata
+ * tutto attorno, rimbalzo e attrito. Dopo un urto il corpo
+ * prosegue con la nuova velocita' per il tempo rimasto dello step. Corpi non validi o usciti
+ * sotto la mappa vengono rimossi.
+ */
+public final class TerrainCollisionSystem implements GameSystem {
+
+    /** Iterazioni oltre i sotto-passi, per consumare il tempo rimasto dopo gli urti. */
+    private static final int EXTRA_ITERATIONS = 4;
+    private static final int MAX_EXPEL = 4;
+    private static final double SKIN = 0.01;
+    /** Distanza oltre il raggio entro cui il terreno conta per la normale di contatto (px). */
+    private static final double CONTACT_RANGE = 1.0;
+
+    private final TerrainMask mMask;
+    private final PhysicsSettings mSettings;
+    private final List<Entity> mRemoved = new ArrayList<>();
+
+
+    public TerrainCollisionSystem(TerrainMask mMask, PhysicsSettings mSettings) {
+        this.mMask = mMask;
+        this.mSettings = mSettings;
+    }
+
+    @Override
+    public Stage getStage() {
+        return Stage.PHYSICS;
+    }
+
+    @Override
+    public void update(World mWorld, double fDeltaTime) {
+        mWorld.view(VelocityComponent.class, CircleColliderComponent.class).forEach((mEntity, mVelocity, mCollider) -> {
+            TransformComponent mTransform = mWorld.getComponent(mEntity, TransformComponent.class);
+            if (mTransform == null) return;
+            SleepComponent mSleep = mWorld.getComponent(mEntity, SleepComponent.class);
+            if (mSleep != null && mSleep.bAsleep) return;
+            if (!this.step(mEntity, mTransform.vPosition, mVelocity.vVelocity, mCollider.fRadius,
+                    mWorld.getComponent(mEntity, BounceComponent.class), mSleep, fDeltaTime)) {
+                this.mRemoved.add(mEntity);
+            }
+        });
+        this.mRemoved.forEach(mWorld::destroyEntity);
+        this.mRemoved.clear();
+    }
+
+    /** Avanza un corpo di uno step; false se va rimosso. */
+    private boolean step(Entity mEntity, Vector2D vPos, Vector2D vVel, double r, BounceComponent mBounce,
+                         SleepComponent mSleep, double fDt) {
+        double fSpeed = vVel.length();
+        if (!Double.isFinite(vPos.getX()) || !Double.isFinite(vPos.getY()) || !Double.isFinite(fSpeed)
+                || !Double.isFinite(r) || r <= 0) {
+            Log.warn(LogCategory.PHYSICS, "Corpo non valido rimosso: " + mEntity + " pos=(" + vPos.getX() + ", " + vPos.getY()
+                    + ") vel=(" + vVel.getX() + ", " + vVel.getY() + ") raggio=" + r);
+            return false;
+        }
+        if (vPos.getY() - r > this.mMask.height()) {
+            Log.debug(LogCategory.PHYSICS, "Corpo uscito sotto la mappa: " + mEntity);
+            return false;
+        }
+        double fBounciness = mBounce == null ? 0.0 : mBounce.fBounciness;
+        double fFriction = mBounce == null ? 0.0 : mBounce.fFriction;
+
+        double fWanted = Math.max(1.0, Math.ceil(fSpeed * fDt / (r / 2.0)));
+        int n = (int) Math.min(fWanted, this.mSettings.maxSubsteps());
+        if (fWanted > n) {
+            Log.debug(LogCategory.PHYSICS, "Sotto-passi limitati a " + n + " (richiesti " + fWanted + ") per " + mEntity);
+        }
+        double fSlice = fDt / n, fLeft = fDt;
+        boolean bContact = false, bFrictionDone = false;
+        for (int i = 0; i < n + EXTRA_ITERATIONS && fLeft > 1e-9; i++) {
+            double q = Math.min(fSlice, fLeft);
+            double vx = vVel.getX(), vy = vVel.getY(), v = vVel.length(), fMove = v * q;
+            double dx = v < 1e-9 ? 0.0 : vx / v, dy = v < 1e-9 ? 1.0 : vy / v;
+            Contact c = TerrainQuery.fan(this.mMask, vPos.getX(), vPos.getY(), r, dx, dy, Math.PI, this.mSettings.rayCount(), fMove);
+            if (c == null) {
+                move(vPos, vx * q, vy * q);
+                fLeft -= q;
+                continue;
+            }
+            bContact = true;
+            double fAdvance = Math.max(0.0, Math.min(fMove, c.minDist() - r));
+            move(vPos, dx * fAdvance, dy * fAdvance);
+            double fUsed = fMove < 1e-9 ? 0.0 : q * fAdvance / fMove;
+            fLeft -= fUsed;
+            Contact mNormal = this.around(vPos, r, CONTACT_RANGE);
+            if (mNormal != null) c = mNormal;
+            double vn = vx * c.nx() + vy * c.ny();
+            if (vn >= -1e-6) {
+                // Contatto di striscio: non frena l'avanzamento.
+                move(vPos, vx * (q - fUsed), vy * (q - fUsed));
+                fLeft -= q - fUsed;
+                this.expel(vPos, r);
+                continue;
+            }
+            double fKeep = bFrictionDone ? 1.0 : 1.0 - fFriction;
+            bFrictionDone = true;
+            vVel.set((vx - vn * c.nx()) * fKeep - c.nx() * vn * fBounciness,
+                    (vy - vn * c.ny()) * fKeep - c.ny() * vn * fBounciness);
+            if (mBounce != null && -vn > this.mSettings.bounceMinSpeed()) {
+                mBounce.nBounces++;
+                Log.debug(LogCategory.PHYSICS, "Rimbalzo " + mBounce.nBounces + " di " + mEntity);
+            }
+            this.expel(vPos, r);
+        }
+        if (mSleep != null) mSleep.bContact = bContact;
+        return mBounce == null || mBounce.nMaxBounces < 0 || mBounce.nBounces < mBounce.nMaxBounces;
+    }
+
+    private static void move(Vector2D vPos, double dx, double dy) {
+        vPos.set(vPos.getX() + dx, vPos.getY() + dy);
+    }
+
+    /**
+     * Contatto misurato tutto attorno al corpo. I raggi partono da una direzione fissa (il basso):
+     * quelli rivolti alla velocita' darebbero una normale inclinata all'indietro, cioe' un attrito fantasma.
+     */
+    private Contact around(Vector2D vPos, double r, double fExtra) {
+        return TerrainQuery.fan(this.mMask, vPos.getX(), vPos.getY(), r, 0, 1, 2.0 * Math.PI, 2 * this.mSettings.rayCount(), fExtra);
+    }
+
+    /** Riporta il cerchio fuori dal solido lungo la normale trovata tutto attorno. */
+    private void expel(Vector2D vPos, double r) {
+        for (int i = 0; i < MAX_EXPEL; i++) {
+            Contact e = this.around(vPos, r, 0.0);
+            if (e == null || e.minDist() >= r - SKIN) return;
+            double fPush = r - e.minDist() + SKIN;
+            move(vPos, e.nx() * fPush, e.ny() * fPush);
+        }
+    }
+}

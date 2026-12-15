@@ -18,7 +18,7 @@ Le foto e i nomi veri restano fuori dal repository.
 | Cartella in `resources/characters/` | Contenuto |
 |---|---|
 | `base/mannequin.png` | stampo, approvato il 2026-12-15 |
-| `tops/<nome>.png` | 2 completi: busto, braccio, avambraccio (`sistemisti` approvato il 2026-12-15) |
+| `tops/<nome>.png` | 2 completi: busto, braccio, avambraccio (`sistemisti` e `consulenti` approvati il 2026-12-15) |
 | `bottoms/<nome>.png` | 4 completi: coscia, gamba con scarpa (`classici` approvato il 2026-12-15) |
 | `heads/<id>.png` | una persona: testa normale e testa spaventata |
 | `accessories/<nome>.png` | oggetti dei capitani |

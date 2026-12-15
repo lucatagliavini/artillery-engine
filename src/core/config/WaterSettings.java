@@ -30,6 +30,7 @@ package core.config;
  * @param drag attrito dell'acqua sui corpi (1/s)
  * @param buoyancy galleggiamento come frazione della gravita' (1 = sospeso)
  * @param sinkBubblesPerSecond bolle emesse da un corpo che affonda
+ * @param lightReach portata della luce del liquido sopra la superficie (px, 0 = non fa luce)
  */
 public record WaterSettings(
         double level,
@@ -59,7 +60,8 @@ public record WaterSettings(
         double sinkTime,
         double drag,
         double buoyancy,
-        double sinkBubblesPerSecond) {
+        double sinkBubblesPerSecond,
+        double lightReach) {
 
     public static WaterSettings from(ConfigLoader c) {
         LiquidType t = c.getEnum("water.type", LiquidType.class, LiquidType.WATER);
@@ -93,6 +95,7 @@ public record WaterSettings(
                 c.getDouble("water.sinkTime", 3.0, 0.1, 60.0),
                 c.getDouble("water.drag", 4.0, 0.0, 50.0),
                 c.getDouble("water.buoyancy", 0.7, 0.0, 1.5),
-                c.getDouble("water.sinkBubblesPerSecond", 6.0, 0.0, 100.0));
+                c.getDouble("water.sinkBubblesPerSecond", 6.0, 0.0, 100.0),
+                c.getDoubleOrAuto("water.lightReach", t.fLightReach, 0.0, 2000.0));
     }
 }

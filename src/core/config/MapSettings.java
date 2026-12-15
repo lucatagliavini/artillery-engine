@@ -5,7 +5,7 @@ import java.util.OptionalLong;
 
 /**********************************************************************************************
  * Impostazioni della mappa e del terreno, lette da map.properties.
- * Colori in ARGB (opachi o con alpha).
+ * Colori in ARGB (opachi o con alpha). ambientLight: 1 = giorno pieno, 0 = buio totale.
  */
 public record MapSettings(
         double widthScreens,
@@ -32,7 +32,8 @@ public record MapSettings(
         int colorBedrock,
         int scorchWidth,
         String background,
-        int colorSky) {
+        int colorSky,
+        double ambientLight) {
 
     /** Larghezza della mappa in pixel di mondo, dato la larghezza virtuale. */
     public int mapWidth(int nVirtualWidth) {
@@ -78,6 +79,7 @@ public record MapSettings(
                 c.getColor("terrain.colorBedrock", 0xFF6B6B75),
                 c.getInt("terrain.scorchWidth", 12, 0, 100),
                 backgroundFor(c.getString("map.background", ""), mMaterial),
-                c.getColor("map.colorSky", 0xFF1B2440));
+                c.getColor("map.colorSky", 0xFF1B2440),
+                c.getDouble("light.ambient", 1.0, 0.0, 1.0));
     }
 }

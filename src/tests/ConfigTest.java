@@ -28,6 +28,7 @@ public class ConfigTest {
         testMapValues();
         testMapInvalid();
         testTerrainMaterial();
+        testAmbientLight();
         testWaterDefaults();
         testLiquidType();
         testPhysicsDefaults();
@@ -113,6 +114,8 @@ public class ConfigTest {
         LogTest.assertEquals(3840, Settings.map().mapWidth(1280), "larghezza mappa");
         LogTest.assertEquals(1080, Settings.map().mapHeight(720), "altezza mappa");
         LogTest.assertEquals(2.0, Settings.camera().zoomMax(), "zoomMax default");
+        LogTest.assertEquals(1.0, Settings.map().ambientLight(), "luce ambiente default: giorno pieno");
+        LogTest.assertEquals(0.0, Settings.water().lightReach(), "l'acqua non fa luce");
     }
 
     private static void testMapValues() throws Exception {
@@ -146,6 +149,17 @@ public class ConfigTest {
         LogTest.assertEquals(0xFF112233, Settings.map().colorGrass().getAsInt(), "bordo esplicito vince sul tema");
         Settings.load(writeMapConfig("terrain.material=formaggio\n"), null);
         LogTest.assertEquals(TerrainMaterial.DIRT, Settings.map().material(), "materiale non valido -> default");
+    }
+
+    private static void testAmbientLight() throws Exception {
+        Settings.load(writeMapConfig("light.ambient=0.3\n"), null);
+        LogTest.assertEquals(0.3, Settings.map().ambientLight(), "luce ambiente letta");
+        Settings.load(writeMapConfig("light.ambient=2\n"), null);
+        LogTest.assertEquals(1.0, Settings.map().ambientLight(), "luce ambiente fuori range -> default");
+        Settings.load(writeMapConfig("light.ambient=buio\n"), null);
+        LogTest.assertEquals(1.0, Settings.map().ambientLight(), "luce ambiente non numerica -> default");
+        Settings.load(writeMapConfig("water.type=lava\nwater.lightReach=0\n"), null);
+        LogTest.assertEquals(0.0, Settings.water().lightReach(), "portata esplicita vince sul tipo");
     }
 
     private static Path writeMapConfig(String mContent) throws Exception {
@@ -196,6 +210,7 @@ public class ConfigTest {
         LogTest.assertEquals(true, Settings.water().bubblesOnTop(), "lava: bolle sopra");
         LogTest.assertEquals(2.0, Settings.water().bubbleMinRadius(), "raggi invertiti: minimo");
         LogTest.assertEquals(8.0, Settings.water().bubbleMaxRadius(), "raggi invertiti: massimo");
+        LogTest.assertEquals(160.0, Settings.water().lightReach(), "lava: portata della luce");
         Settings.load(writeMapConfig("water.type=birra\n"), null);
         LogTest.assertEquals(0xB846AADC, Settings.water().colorTop(), "tipo non valido -> WATER");
     }

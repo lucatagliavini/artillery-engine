@@ -518,6 +518,8 @@ POST_UPDATE, in quest'ordine:
 - Pezzi da fogli su magenta, riportati alla misura del manichino (`resources/characters/base/mannequin.png`), perché
   le immagini generate escono fino al 16% più grandi. Formato e prompt: `docs/assets/PROMPT_PERSONAGGI.md`.
 - Pelle disegnata grigia e colorata dal codice; mani a pugno tondo disegnate dal codice; arti dietro = stessi pezzi, scuriti.
+- Espressioni della testa (2026-12-16): normale, spaventata, mira, dolore, esultanza, KO. Il formato a sei è in prova; quelle
+  mancanti usano la normale. Dolore e KO arrivano con i danni (M4), esultanza con M4 e M6.
 - Foglio mancante → ERROR e pezzi del manichino col colore della squadra: il gioco prosegue.
 - Squadre: Consulenti, Sistemisti, Architetti, Operations, Developers, Mainframe. Operations è definita dal mestiere
   (turno di notte, cuffie), non dalla nazionalità. Nella v1.0-alpha: **Consulenti contro Sistemisti**.

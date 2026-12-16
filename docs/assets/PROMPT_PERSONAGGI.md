@@ -70,6 +70,16 @@ HEAD
   From the photos take ONLY 3-4 recognizable traits (hair, beard, glasses, face shape) and redraw them as a friendly,
   simple cartoon: never photorealistic, never mocking. Hair is one solid shape, clearly different from the skin, without
   single strokes. Ignore clothes, pose and background of the photos.
+HEAD6
+  1536x1024, 3 columns x 2 rows, cells 512x512. The SAME person six times: same angle, same size, same position in the
+  cell, same hair, beard, ear, glasses and neck. ONLY eyebrows, eyes, mouth and forehead lines change; the outer outline
+  of the head and neck is identical in all six, the jaw never drops or widens. Same rules as HEAD, but each head is about
+  400 pixels tall, with at least 40 pixels of background on every side of each cell.
+  First row: 1 normal; 2 shocked (eyes wide open, eyebrows up, big open mouth); 3 aiming (one eye closed, the other
+  narrowed, one-sided smirk, mouth closed).
+  Second row: 4 pain (both eyes squeezed shut, eyebrows down, big clenched white teeth); 5 joy (happy arched closed eyes,
+  eyebrows up, huge open laughing smile with upper teeth); 6 knocked out (eyes are two thick dark X shapes, mouth open,
+  tongue hanging out). Exaggerate: the six mouths must look different even when the head is 16 pixels tall.
 ACCESSORIES
   1536x1024, 3 columns x 2 rows, one object per cell, at the scale it has when worn by the mannequin.
 FIX: <text>
@@ -159,6 +169,33 @@ ATTITUDE: <due aggettivi>
 The attached character head is a STYLE REFERENCE ONLY: draw the person in the photos, not that one.
 ```
 
+### Sei espressioni (in prova su `consulente_1`)
+
+Chat nuova, dopo aver reincollato la sezione 1. Allegare solo la testa già approvata della persona.
+Salvare come `heads/consulente_1_6.png`, senza sovrascrivere quella a due espressioni.
+
+```text
+HEAD6
+ID: consulente_1
+The attached sheet IS this person, already approved: keep exactly the same face, hair, beard, colors, outline and angle.
+Draw the six expressions in the order of the command. Do not add or remove any trait.
+```
+
+Se regge, le teste nuove nascono direttamente così, con le foto e questo messaggio:
+
+```text
+HEAD6
+ID: <id inventato>
+APPARENT AGE: <anni>
+HAIR: <colore, taglio>
+FACE: <barba, occhiali, forma del viso>
+TRAITS TO KEEP FROM THE PHOTOS: <massimo 3>
+ATTITUDE: <due aggettivi>
+The attached character head is a STYLE REFERENCE ONLY: draw the person in the photos, not that one.
+```
+
+Se le sei teste non coincidono dopo 3-4 tentativi, si scende a quattro: normale, spaventata, dolore, esultanza.
+
 Cappelli e cuffie non vanno nella testa: sono accessori, così si possono togliere.
 
 ## 5. Controlli e correzioni
@@ -171,4 +208,6 @@ Cappelli e cuffie non vanno nella testa: sono accessori, così si possono toglie
 | Troppi dettagli | `FIX: 2-3 large flat color areas per part, remove small details and patterns.` |
 | Volto realistico | `FIX: simpler cartoon face, flat colors, one shadow tone, hair as one solid shape.` |
 | Non somiglia | `FIX: make <tratto> more evident, keep everything else identical.` |
+| Teste non coincidenti | `FIX: all six heads must have the same size, angle, position in the cell and outer outline; only eyebrows, eyes and mouth change.` |
+| Espressioni simili | `FIX: exaggerate expression <numero>, keep everything else identical.` |
 | Sfondo con ombre | `FIX: background must be one flat #FF00FF color, no shadows.` |

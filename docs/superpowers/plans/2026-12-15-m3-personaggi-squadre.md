@@ -75,7 +75,7 @@ Chiavi in `game.properties` (default; range):
 
 Scheda: `name`, `head` (nome in `heads/`), `top` (`sistemisti.1` = foglio e riga), `bottom` (`classici.B` = foglio e completo), `skin` (#AARRGGBB, default `#FFFDB27F`),
 `build` (1; 0.8-1.25), `stat.health|pace|jump|steady|arm|bulk` (3; 1-5). Squadra: `name`, `color`, `members` (id separati da virgola).
-`team1` = Consulenti, `#FF3F73C4`, `consulente_1..4`; `team2` = Sistemisti, `#FF7F9C6C`, `sistemista_1..4`. Nomi inventati; `sistemista_1` è "Marko".
+`team1` = Consulenti, `#FF3F73C4`, `consulente_1..4`; `team2` = Sistemisti, `#FF7F9C6C`, `sistemista_1..4`. Nomi inventati; `sistemista_1` è "Marko", `consulente_1` è "Fabry".
 Sistemisti: sopra `sistemisti.1`/`.2` alternati, sotto `classici.B`/`.D`. Consulenti: `consulenti.1`/`.2` (foglio in arrivo), sotto `classici.A`/`.C`.
 
 - [ ] **Step 1: test** in `CharacterConfigTest` (cartella temporanea come in `ConfigTest`):
@@ -197,21 +197,23 @@ Non bastano → distanza dimezzata con WARN fino a 2r; ancora insufficienti → 
 **Interfaces**
 - Consumes: `CharacterSheet`, `Settings.kits()`.
 - Produces:
-  - `enum Part {HEAD, HEAD_SHOCKED, TORSO, UPPER_ARM, FOREARM, THIGH, SHIN}`.
+  - `enum Part {HEAD, TORSO, UPPER_ARM, FOREARM, THIGH, SHIN}`; `enum Face {NORMAL, SHOCKED, AIMING, PAIN, JOY, KO}`, nell'ordine delle celle.
   - `record Sprite(Texture texture, double pivotX, double pivotY, double scale)`: `scale` = unità dello scheletro per pixel della texture.
   - `PartSheet.cut(Texture mSheet, int nCols, int nRows, int nCol, int nRow)` → `Texture` del pezzo, premoltiplicata e ritagliata, null se la cella è vuota.
-  - `PuppetParts.build(CharacterSheet, int iTeamColor)`; `Sprite get(Part, boolean bFar, int nLevel)`; `int levelFor(double fPixelHeight)`.
+  - `PuppetParts.build(CharacterSheet, int iTeamColor)`; `Sprite get(Part, boolean bFar, int nLevel)`; `Sprite head(Face, int nLevel)`; `int levelFor(double fPixelHeight)`.
 
 Decisioni:
 - Alpha dal magenta e pulizia dell'alone: porta `key()` di `docs/prototypes/Puppet.java`, poi premoltiplica.
 - **Misura**: ogni pezzo (per le teste vedi sotto) si scala perché la sua altezza sia quella del pezzo del manichino; il perno è quello del manichino, orizzontalmente rispetto al centro del pezzo. Perni e scale: costruttore di `Puppet.java`.
-- Griglie: manichino 3×2; `tops` 3×2, riga = completo; `bottoms` 4×2, A-D = coppie di celle; `heads` 2×1, normale e spaventata.
+- Griglie: manichino 3×2; `tops` 3×2, riga = completo; `bottoms` 4×2, A-D = coppie di celle; `heads` 2×1 (normale, spaventata) oppure 3×2 (le sei di `Face`).
 - **Pelle**: solo nei pezzi elencati in `kits.properties`, dove si colorano i pixel neutri (max − min < 22, verde > 90) in proporzione a 203. Valori iniziali: `top.sistemisti.1=upper,fore`, `top.sistemisti.2=upper,fore`. Altrove bianchi e grigi restano com'erano.
 - Pugno tondo aggiunto all'avambraccio. Pezzi dietro = scuriti (0.74, 0.74, 0.78).
 - **Livelli**: figura alta 48, 96 e 192 px, ridotti con media d'area, 1 px trasparente attorno. Si usa il più piccolo non inferiore all'altezza a schermo: ridurre al volo da 400 px sfarfalla.
 - Foglio assente o cella vuota → pezzo del manichino tinto: vestiti col colore della squadra, testa col colore della pelle.
 - **Teste**: perno orizzontale al centro del collo (media delle colonne piene nelle ultime righe), non del pezzo: barba e capelli
-  lunghi sposterebbero il centro. Le due espressioni usano la scala di quella normale, così la testa non cambia misura.
+  lunghi sposterebbero il centro. Tutte le espressioni usano la scala di quella normale, così la testa non cambia misura.
+- **Espressioni** (2026-12-16): il formato si riconosce dal foglio: righe centrali (508-515) tutte vuote → 3×2, altrimenti 2×1.
+  Espressione mancante → normale, senza avvisi: i fogli a due teste restano validi.
 - **Scala delle teste**: altezza della testa del manichino × **0.82** (`HEAD_SCALE`, uguale per tutte; deciso con l'utente il
   2026-12-16). A 1.0 il collo è largo quanto il colletto o di più e sporge davanti e dietro. La testa del manichino, usata come
   ripiego, resta a 1.0: il suo collo è già giusto. `character.height` si riferisce alla figura con la testa a 0.82.
@@ -220,7 +222,8 @@ Decisioni:
   - `testKey`: magenta → alpha 0, colore pieno → alpha 255; nessun pixel con più colore che alpha.
   - `testEmptyCell` e `testMissingSheet`: `build` riesce, i pezzi mancanti hanno il colore della squadra.
   - `testScaledToMold`: un pezzo disegnato più grande del 16% dà la stessa altezza in unità dello scheletro (± 1%).
-  - `testHeadScale`: testa di un foglio alta 0.82 volte quella del manichino (± 1%), stessa scala per le due espressioni; testa di ripiego a 1.0.
+  - `testHeadScale`: testa di un foglio alta 0.82 volte quella del manichino (± 1%), stessa scala per tutte le espressioni; testa di ripiego a 1.0.
+  - `testFaces`: foglio 3×2 → sei teste diverse nell'ordine di `Face`; foglio 2×1 → `SHOCKED` propria, le altre uguali a `NORMAL`.
   - `testSkinOnlyWhereListed`: avambraccio elencato → colore della pelle; scarpa bianca di `classici.B` → ancora bianca.
   - `testLevels`: 36 → 48 px, 72 → 96, 108 → 192, 400 → 192.
   - `testRepositorySheets`: `sistemisti.1/.2` e `classici.A-D`, `consulenti.1/.2` e le teste `sistemista_1` e `consulente_1` danno tutti i pezzi senza ripiego.
@@ -238,14 +241,17 @@ Decisioni:
 Porta da `docs/prototypes/Puppet.java` scheletro (`draw`, `leg`, `ground`) e pose `idle, walk, crouch, aim, jump, blown`; lancio ed esultanza arrivano con M4 e M6. Cambiamenti rispetto al prototipo:
 - la fase del passo viene da `fWalked` (un ciclo ogni 34 px a figura di 36 px), non dal tempo: i piedi non pattinano;
 - `ground` si calcola sui punti più bassi di tacco e punta di entrambe le scarpe: da abbassato nessun piede entra nel terreno;
-- il braccio vicino segue `fAim` in ogni posa a terra del personaggio attivo; `BLOWN` usa la testa spaventata.
+- il braccio vicino segue `fAim` in ogni posa a terra del personaggio attivo; la faccia è parte di `PuppetPose`.
+
+Faccia, vince la prima che vale: `KO` (vita a zero, M4), `SHOCKED` (`BLOWN`), `PAIN` (1 s dopo un danno, M4), `JOY` (1.5 s dopo un
+colpo a segno, M4; vittoria, M6), `AIMING` (attivo, a terra e fermo), `NORMAL`. In M3 si usano solo `SHOCKED`, `AIMING` e `NORMAL`.
 
 - [ ] **Step 1: test**:
   - `testFeetOnGround`: per fermo, abbassato e 20 fasi del passo, il punto più basso delle scarpe è a 0 ± 1 unità.
   - `testJointsConnected`: in ogni posa gomito e ginocchio coincidono tra i due pezzi (± 0.01).
   - `testWalkCycle`: `fWalked` 0 e 34 → stessa posa; a 17 le gambe sono scambiate.
   - `testArmFollowsAim`: `fAim` 0, +45°, −45° → direzione spalla-pugno entro 15°.
-  - `testStatePoses`: `GROUNDED`, `AIRBORNE`, `BLOWN` danno pose diverse; solo `BLOWN` usa `HEAD_SHOCKED`.
+  - `testStatePoses`: `GROUNDED`, `AIRBORNE`, `BLOWN` danno pose diverse; solo `BLOWN` usa `SHOCKED`; attivo e fermo → `AIMING`, in cammino o non attivo → `NORMAL`.
 - [ ] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
 - [ ] **Step 5:** commit `feat(puppet): scheletro e pose`.
 

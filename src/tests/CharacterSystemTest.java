@@ -1,0 +1,354 @@
+package tests;
+
+import core.config.CharacterSettings;
+import core.config.CharacterSheet;
+import core.config.ExplosionSettings;
+import core.config.PhysicsSettings;
+import core.log.Log;
+import core.log.LogLevel;
+import ecs.Entity;
+import ecs.World;
+import ecs.components.BounceComponent;
+import ecs.components.CharacterComponent;
+import ecs.components.CharacterComponent.State;
+import ecs.components.SleepComponent;
+import ecs.components.TransformComponent;
+import ecs.components.VelocityComponent;
+import ecs.systems.ExplosionSystem;
+import ecs.systems.LifetimeSystem;
+import ecs.systems.MotionSystem;
+import ecs.systems.PhysicsEvents;
+import ecs.systems.PhysicsQueries;
+import ecs.systems.TerrainCollisionSystem;
+import game.Bodies;
+import game.character.CharacterCommand;
+import game.character.CharacterControllerSystem;
+import game.character.CharacterStateSystem;
+import math.Vector2D;
+import terrain.TerrainMask;
+
+import java.util.Arrays;
+import java.util.Map;
+import java.util.Random;
+
+/** Test headless dei personaggi: cammino, salto, mira, volo e atterraggio coi sistemi veri. */
+public class CharacterSystemTest {
+
+    private static final double DT = TerrainCollisionTest.DT;
+    private static final double R = Bodies.CHARACTER_RADIUS;
+    private static final double PUSH = 2800.0;
+    private static final int W = 1200, H = 600, FLOOR = 400;
+    private static final CharacterSettings SETTINGS = CharacterSettings.defaults();
+
+    public static void runAllTests() {
+        Log.configure(LogLevel.OFF, Map.of(), null);
+        testLandsAndStands();
+        testWalkSpeed();
+        testJumpOverWall();
+        testCrouch();
+        testAimAngle();
+        testFacing();
+        testWalksOffCliff();
+        testFallsWhenGroundRemoved();
+        testBlownWhileWalking();
+        testBlownOnLandingStep();
+        testBulk();
+        testWeakPush();
+        testWeakPushOnFastFall();
+        Log.configure(LogLevel.INFO, Map.of(), null);
+        System.out.println("TUTTI I TEST CHARACTERSYSTEM PASSATI");
+    }
+
+    public static void main(String[] args) {
+        runAllTests();
+    }
+
+    private static CharacterSheet sheet(int nPace, int nSteady, int nBulk) {
+        return new CharacterSheet("t", "Test", "", "", "", 0xFFFDB27F, 1.0, 3, nPace, 3, nSteady, 3, nBulk);
+    }
+
+    private static CharacterCommand walk(int nDir) {
+        return new CharacterCommand(nDir, false, false, Double.NaN, Double.NaN);
+    }
+
+    private static CharacterCommand aim(double x, double y, boolean bCrouch) {
+        return new CharacterCommand(0, false, bCrouch, x, y);
+    }
+
+    /** Pianura con tutti i sistemi; il comando vale per tutti i personaggi e si cambia durante il test. */
+    private static final class Scene {
+        final TerrainMask m = new TerrainMask(W, H);
+        final World w = new World();
+        final ExplosionSystem x;
+        CharacterCommand mCommand = CharacterCommand.NONE;
+
+        Scene() {
+            TerrainCollisionTest.fill(this.m, 0, FLOOR, W, H, TerrainMask.DIRT);
+            PhysicsSettings ps = PhysicsSettings.defaults();
+            PhysicsEvents ev = new PhysicsEvents();
+            ExplosionSettings d = ExplosionSettings.defaults();
+            this.x = new ExplosionSystem(this.m, new ExplosionSettings(d.push(), d.blastFactor(), d.lift(), d.maxSpeed(), 0,
+                    d.shake(), d.hitStop(), d.smolderPoints(), d.smolderTime()), new Random(7), () -> 0, (e, n) -> { }, ev);
+            this.w.registerSystem(ev);
+            this.w.registerSystem(new CharacterControllerSystem(this.m, SETTINGS, e -> this.mCommand));
+            this.w.registerSystem(new MotionSystem(ps, () -> 0.0));
+            this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, ev));
+            this.w.registerSystem(this.x);
+            this.w.registerSystem(new CharacterStateSystem(SETTINGS, ev));
+            this.w.registerSystem(new LifetimeSystem());
+        }
+
+        /** Personaggio gia' a terra in x. */
+        Entity standing(double x, CharacterSheet mSheet) {
+            Entity e = Bodies.character(this.w, x, FLOOR - R - 5, mSheet, 0, SETTINGS);
+            this.run(0.5);
+            LogTest.assertEquals(State.GROUNDED, this.ch(e).state, "a terra all'inizio");
+            return e;
+        }
+
+        Entity standing(double x) {
+            return this.standing(x, sheet(3, 3, 3));
+        }
+
+        void run(double fSeconds) {
+            TerrainCollisionTest.run(this.w, fSeconds, null);
+        }
+
+        /** Avanza finche' e' a terra; fallisce oltre fMax secondi. */
+        void untilGrounded(Entity e, double fMax) {
+            for (double t = 0; t < fMax; t += DT) {
+                this.w.update(DT);
+                if (this.ch(e).state == State.GROUNDED) return;
+            }
+            LogTest.assertTrue(false, "a terra entro " + fMax + " s, stato " + this.ch(e).state);
+        }
+
+        CharacterComponent ch(Entity e) {
+            return this.w.getComponent(e, CharacterComponent.class);
+        }
+
+        Vector2D pos(Entity e) {
+            return this.w.getComponent(e, TransformComponent.class).vPosition;
+        }
+
+        Vector2D vel(Entity e) {
+            return this.w.getComponent(e, VelocityComponent.class).vVelocity;
+        }
+    }
+
+    private static void near(double fExpected, double fActual, double fTolerance, String mWhat) {
+        TerrainCollisionTest.near(fExpected, fActual, fTolerance, mWhat);
+    }
+
+    private static void testLandsAndStands() {
+        Scene s = new Scene();
+        Entity e = Bodies.character(s.w, 300, FLOOR - R - 100, sheet(3, 3, 3), 1, SETTINGS);
+        LogTest.assertEquals(State.AIRBORNE, s.ch(e).state, "nasce in aria");
+        LogTest.assertEquals(1, s.ch(e).nTeam, "squadra");
+        s.untilGrounded(e, 1.0);
+        double x = s.pos(e).getX(), y = s.pos(e).getY();
+        near(FLOOR - R, y, 0.1, "appoggiato");
+        TerrainCollisionTest.run(s.w, 2, () -> {
+            LogTest.assertTrue(s.pos(e).getX() == x && s.pos(e).getY() == y, "posizione identica");
+            LogTest.assertEquals(State.GROUNDED, s.ch(e).state, "resta a terra");
+        });
+        LogTest.assertTrue(PhysicsQueries.isSettled(s.w), "assestato");
+    }
+
+    private static void testWalkSpeed() {
+        for (int[] c : new int[][]{{3, 70}, {5, 91}}) {
+            Scene s = new Scene();
+            Entity e = s.standing(300, sheet(c[0], 3, 3));
+            double x = s.pos(e).getX();
+            s.mCommand = walk(1);
+            s.run(1);
+            near(c[1], s.pos(e).getX() - x, 2, "strada in 1 s con passo " + c[0]);
+            near(s.pos(e).getX() - x, s.ch(e).fWalked, 0.01, "strada contata");
+            LogTest.assertTrue(s.ch(e).bWalking, "cammina");
+            s.mCommand = CharacterCommand.NONE;
+            s.run(DT);
+            LogTest.assertTrue(!s.ch(e).bWalking, "fermo");
+        }
+    }
+
+    private static void testJumpOverWall() {
+        Scene s = new Scene();
+        TerrainCollisionTest.fill(s.m, 340, FLOOR - 40, 350, FLOOR, TerrainMask.DIRT);
+        Entity mWalker = s.standing(300);
+        s.mCommand = walk(1);
+        s.run(3);
+        LogTest.assertTrue(s.pos(mWalker).getX() < 340, "camminando resta bloccato: x " + s.pos(mWalker).getX());
+
+        Scene t = new Scene();
+        TerrainCollisionTest.fill(t.m, 340, FLOOR - 40, 350, FLOOR, TerrainMask.DIRT);
+        Entity e = t.standing(300);
+        t.mCommand = new CharacterCommand(0, true, false, Double.NaN, Double.NaN);
+        t.w.update(DT);
+        LogTest.assertEquals(State.AIRBORNE, t.ch(e).state, "in aria");
+        t.mCommand = CharacterCommand.NONE;
+        t.untilGrounded(e, 2);
+        LogTest.assertTrue(t.pos(e).getX() > 350 + R, "oltre il muro: x " + t.pos(e).getX());
+        near(FLOOR - R, t.pos(e).getY(), 0.1, "di nuovo a terra");
+    }
+
+    /** Meta' dell'escursione della mira in un periodo (gradi). */
+    private static double swayOf(Scene s, Entity e) {
+        double[] m = {1e9, -1e9};
+        TerrainCollisionTest.run(s.w, SETTINGS.swayPeriod(), () -> {
+            double f = Math.toDegrees(s.ch(e).fAim);
+            m[0] = Math.min(m[0], f);
+            m[1] = Math.max(m[1], f);
+        });
+        return (m[1] - m[0]) / 2.0;
+    }
+
+    private static void testCrouch() {
+        Scene s = new Scene();
+        Entity e = s.standing(300);
+        double x = s.pos(e).getX();
+        s.mCommand = new CharacterCommand(1, true, true, Double.NaN, Double.NaN);
+        s.run(0.5);
+        LogTest.assertTrue(s.pos(e).getX() == x, "abbassato non cammina");
+        LogTest.assertTrue(s.ch(e).bCrouched && !s.ch(e).bWalking, "abbassato");
+        LogTest.assertEquals(State.GROUNDED, s.ch(e).state, "abbassato non salta");
+        s.mCommand = aim(600, s.pos(e).getY() - 10, true);
+        near(1, swayOf(s, e), 0.05, "oscillazione da abbassato");
+        s.mCommand = aim(600, s.pos(e).getY() - 10, false);
+        near(4, swayOf(s, e), 0.05, "oscillazione in piedi");
+        Scene t = new Scene();
+        Entity mSteady = t.standing(300, sheet(3, 5, 3));
+        near(4 * 0.7, swayOf(t, mSteady), 0.05, "mano ferma 5");
+    }
+
+    private static void testAimAngle() {
+        Scene s = new Scene();
+        Entity e = s.standing(300);
+        double[][] mCases = {{100, 0, 0}, {0, -100, -90}, {-100, 100, 135}};
+        for (double[] c : mCases) {
+            s.mCommand = aim(s.pos(e).getX() + c[0], s.pos(e).getY() - 10 + c[1], true);
+            s.w.update(DT);
+            near(c[2], Math.toDegrees(s.ch(e).fAim), SETTINGS.crouchSway() + 1e-6, "mira verso " + c[2]);
+        }
+        s.mCommand = CharacterCommand.NONE;
+        s.run(1);
+        near(135, Math.toDegrees(s.ch(e).fAim), SETTINGS.sway() + 1e-6, "senza comando la mira resta");
+    }
+
+    private static void testFacing() {
+        Scene s = new Scene();
+        Entity e = s.standing(300);
+        s.mCommand = aim(100, 300, false);
+        s.w.update(DT);
+        LogTest.assertEquals(-1, s.ch(e).nFacing, "guarda il cursore");
+        s.mCommand = new CharacterCommand(1, false, false, 100, 300);
+        s.w.update(DT);
+        LogTest.assertEquals(1, s.ch(e).nFacing, "guarda dove cammina");
+    }
+
+    private static void testWalksOffCliff() {
+        Scene s = new Scene();
+        TerrainCollisionTest.fill(s.m, 320, FLOOR, W, FLOOR + 80, TerrainMask.EMPTY);
+        Entity e = s.standing(300);
+        s.mCommand = walk(1);
+        int[] nChanges = {0};
+        State[] mLast = {State.GROUNDED};
+        TerrainCollisionTest.run(s.w, 1.5, () -> {
+            if (s.ch(e).state != mLast[0]) nChanges[0]++;
+            mLast[0] = s.ch(e).state;
+        });
+        LogTest.assertEquals(State.GROUNDED, s.ch(e).state, "atterrato sotto");
+        near(FLOOR + 80 - R, s.pos(e).getY(), 0.1, "in fondo al precipizio");
+        LogTest.assertEquals(2, nChanges[0], "una sola caduta, stato senza sfarfallio");
+    }
+
+    private static void testFallsWhenGroundRemoved() {
+        Scene s = new Scene();
+        Entity e = s.standing(300);
+        double y = s.pos(e).getY();
+        s.m.carveCircle(300, FLOOR + 10, 40);
+        s.w.update(DT);
+        LogTest.assertEquals(State.AIRBORNE, s.ch(e).state, "cade");
+        s.untilGrounded(e, 2);
+        LogTest.assertTrue(s.pos(e).getY() > y + 20, "piu' in basso");
+    }
+
+    private static void testBlownWhileWalking() {
+        double[][] mEnd = new double[2][];
+        for (int k = 0; k < 2; k++) {
+            Scene s = new Scene();
+            Entity e = s.standing(600);
+            s.mCommand = walk(1);
+            s.run(0.2);
+            s.x.explode(s.pos(e).getX() + 25, FLOOR - 5, 40, PUSH);
+            s.w.update(DT);
+            LogTest.assertEquals(State.BLOWN, s.ch(e).state, "sbalzato");
+            LogTest.assertTrue(!s.ch(e).bWalking, "non cammina in volo");
+            near(Bodies.BLOWN_BOUNCE, s.w.getComponent(e, BounceComponent.class).fBounciness, 0, "rimbalza");
+            // Con o senza tasto premuto il volo e' identico.
+            if (k == 1) s.mCommand = CharacterCommand.NONE;
+            s.run(0.2);
+            mEnd[k] = new double[]{s.vel(e).getX(), s.vel(e).getY(), s.pos(e).getX()};
+            s.mCommand = CharacterCommand.NONE;
+            s.untilGrounded(e, 15);
+            near(0, s.w.getComponent(e, BounceComponent.class).fBounciness, 0, "non rimbalza piu'");
+        }
+        LogTest.assertTrue(Arrays.equals(mEnd[0], mEnd[1]), "i comandi non cambiano il volo");
+    }
+
+    /** Esplosione nello stesso step in cui tocca terra: vince la spinta, non l'atterraggio. */
+    private static void testBlownOnLandingStep() {
+        Scene s = new Scene();
+        Entity e = Bodies.character(s.w, 600, FLOOR - R - 60, sheet(3, 3, 3), 0, SETTINGS);
+        int nSteps = 0;
+        while (s.ch(e).state != State.GROUNDED && nSteps < 1000) {
+            s.w.update(DT);
+            nSteps++;
+        }
+        Scene t = new Scene();
+        Entity f = Bodies.character(t.w, 600, FLOOR - R - 60, sheet(3, 3, 3), 0, SETTINGS);
+        for (int i = 0; i < nSteps - 1; i++) t.w.update(DT);
+        t.x.explode(580, FLOOR, 40, PUSH);
+        t.w.update(DT);
+        LogTest.assertEquals(State.BLOWN, t.ch(f).state, "sbalzato");
+        LogTest.assertTrue(!t.w.getComponent(f, SleepComponent.class).bAsleep && t.vel(f).length() > 150, "vola davvero");
+    }
+
+    private static void testBulk() {
+        double[] v = new double[2];
+        for (int k = 0; k < 2; k++) {
+            Scene s = new Scene();
+            Entity e = s.standing(300, sheet(3, 3, k == 0 ? 5 : 1));
+            s.x.explode(250, FLOOR - 5, 40, PUSH);
+            s.w.update(DT);
+            v[k] = s.vel(e).length();
+        }
+        near(0.7 / 1.3, v[0] / v[1], 0.7 / 1.3 * 0.01, "stazza 5 contro 1");
+    }
+
+    /** Spinta che da' fSpeed a un personaggio normale con il centro a 50 px dall'esplosione. */
+    private static double pushFor(double fSpeed) {
+        double fBlast = 40 * ExplosionSettings.defaults().blastFactor();
+        return fSpeed / ExplosionSystem.speedFor(50 - R, fBlast, 1.0, Bodies.CHARACTER_MASS);
+    }
+
+    private static void testWeakPush() {
+        Scene s = new Scene();
+        Entity e = s.standing(300);
+        s.x.explode(250, s.pos(e).getY(), 40, pushFor(50));
+        s.w.update(DT);
+        near(50, s.vel(e).length(), 0.5, "spinta da 50 px/s");
+        LogTest.assertEquals(State.AIRBORNE, s.ch(e).state, "spostato, non sbalzato");
+        s.untilGrounded(e, 5);
+    }
+
+    /** Conta la spinta, non la velocita' totale: chi cade veloce non vola via per un soffio. */
+    private static void testWeakPushOnFastFall() {
+        Scene s = new Scene();
+        Entity e = Bodies.character(s.w, 300, 100, sheet(3, 3, 3), 0, SETTINGS);
+        s.run(0.4);
+        LogTest.assertTrue(s.vel(e).getY() > SETTINGS.blownSpeed() + 60, "cade veloce");
+        s.x.explode(250, s.pos(e).getY(), 40, pushFor(50));
+        s.w.update(DT);
+        LogTest.assertEquals(State.AIRBORNE, s.ch(e).state, "resta in caduta");
+    }
+}

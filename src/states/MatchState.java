@@ -179,7 +179,7 @@ public class MatchState extends GameState {
         ExplosionSettings mSettings = Settings.explosion();
         // Generatori separati: gli effetti non cambiano la sequenza casuale della fisica.
         this.mExplosions = new ExplosionSystem(this.mMask, mSettings, new Random(this.nSeed),
-                this.mTerrainRenderer::dustColor, this::onExplosion);
+                this.mTerrainRenderer::dustColor, this::onExplosion, mEvents);
         this.mSmolder = new Smolder(mSettings.smolderPoints(), mSettings.smolderTime(), new Random(this.nSeed));
         this.mCameraShake = new CameraShake(mSettings.shake(), new Random(this.nSeed));
         this.nHitStopSteps = 0;

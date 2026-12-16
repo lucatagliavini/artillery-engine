@@ -41,18 +41,20 @@ public final class ExplosionSystem implements GameSystem {
     private final Random mRandom;
     private final IntSupplier mDebrisColor;
     private final ObjIntConsumer<Explosion> mOnExplosion;
+    private final PhysicsEvents mEvents;
     private List<Explosion> mQueue = new ArrayList<>();
     private List<Explosion> mRunning = new ArrayList<>();
 
 
     /** @param mOnExplosion effetti: riceve l'esplosione e le celle di terreno rimosse */
     public ExplosionSystem(TerrainMask mMask, ExplosionSettings mSettings, Random mRandom,
-                           IntSupplier mDebrisColor, ObjIntConsumer<Explosion> mOnExplosion) {
+                           IntSupplier mDebrisColor, ObjIntConsumer<Explosion> mOnExplosion, PhysicsEvents mEvents) {
         this.mMask = mMask;
         this.mSettings = mSettings;
         this.mRandom = mRandom;
         this.mDebrisColor = mDebrisColor;
         this.mOnExplosion = mOnExplosion;
+        this.mEvents = mEvents;
     }
 
     /** Accoda un'esplosione; false (con WARN) se i valori non sono validi. */
@@ -94,8 +96,10 @@ public final class ExplosionSystem implements GameSystem {
             TransformComponent mTransform = mWorld.getComponent(mEntity, TransformComponent.class);
             if (mTransform == null) return;
             CircleColliderComponent mCollider = mWorld.getComponent(mEntity, CircleColliderComponent.class);
-            double fSpeed = this.push(e, mTransform.vPosition, mVelocity.vVelocity, mMass.fMass, mCollider == null ? 0.0 : mCollider.fRadius);
-            if (fSpeed <= 0.0) return;
+            double fDv = this.pushSpeed(e, mTransform.vPosition, mMass.fMass, mCollider == null ? 0.0 : mCollider.fRadius);
+            if (!(fDv > 0.0)) return;
+            double fSpeed = this.push(e, mTransform.vPosition, mVelocity.vVelocity, fDv);
+            this.mEvents.add(new PhysicsEvents.Pushed(mEntity, fDv));
             mPushed[0]++;
             mFastest[0] = Math.max(mFastest[0], fSpeed);
             SleepComponent mSleep = mWorld.getComponent(mEntity, SleepComponent.class);
@@ -110,11 +114,15 @@ public final class ExplosionSystem implements GameSystem {
                 e.x(), e.y(), e.radius(), nRemoved, mPushed[0], mFastest[0]));
     }
 
-    /** Spinge un corpo; ritorna la sua nuova velocita', 0 se fuori portata. */
-    private double push(Explosion e, Vector2D vPos, Vector2D vVel, double fMass, double r) {
+    /** Velocita' che l'esplosione da' a un corpo di raggio r; 0 se fuori portata. */
+    private double pushSpeed(Explosion e, Vector2D vPos, double fMass, double r) {
+        double fCentre = Math.hypot(vPos.getX() - e.x(), vPos.getY() - e.y());
+        return Math.min(MAX_PUSH_SPEED, speedFor(Math.max(0.0, fCentre - r), e.radius() * this.mSettings.blastFactor(), e.push(), fMass));
+    }
+
+    /** Aggiunge la spinta fDv alla velocita' del corpo; ritorna la sua nuova velocita'. */
+    private double push(Explosion e, Vector2D vPos, Vector2D vVel, double fDv) {
         double dx = vPos.getX() - e.x(), dy = vPos.getY() - e.y(), fCentre = Math.hypot(dx, dy);
-        double fDv = Math.min(MAX_PUSH_SPEED, speedFor(Math.max(0.0, fCentre - r), e.radius() * this.mSettings.blastFactor(), e.push(), fMass));
-        if (!(fDv > 0.0)) return 0.0;
         double ux = 0.0, uy = -1.0;
         if (fCentre >= 1e-6) {
             double fX = dx / fCentre, fY = dy / fCentre - this.mSettings.lift(), fLength = Math.hypot(fX, fY);

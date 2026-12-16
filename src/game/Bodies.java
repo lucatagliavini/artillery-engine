@@ -1,8 +1,11 @@
 package game;
 
+import core.config.CharacterSettings;
+import core.config.CharacterSheet;
 import ecs.Entity;
 import ecs.World;
 import ecs.components.BounceComponent;
+import ecs.components.CharacterComponent;
 import ecs.components.CircleColliderComponent;
 import ecs.components.DebrisComponent;
 import ecs.components.GravityComponent;
@@ -24,6 +27,8 @@ public final class Bodies {
     /** Raggio (px) e massa relativa di un personaggio: riferimento per la massa delle sfere. */
     public static final double CHARACTER_RADIUS = 11.0;
     public static final double CHARACTER_MASS = 4.0;
+    /** Rimbalzo di un personaggio sbalzato; negli altri stati non rimbalza. */
+    public static final double BLOWN_BOUNCE = 0.35;
     private static final double DEBRIS_MASS = 0.3;
 
 
@@ -36,7 +41,15 @@ public final class Bodies {
         return body(w, x, y, 0, 0, r, argb, RenderLayer.PROJECTILE, CHARACTER_MASS * fRatio * fRatio, new BounceComponent(0.35, 1.0, -1));
     }
 
-    /** Manichino: fa le veci di un personaggio fino a M3. */
+    /** Personaggio in caduta; la stazza ne cambia la massa, quindi quanto lo spingono le esplosioni. */
+    public static Entity character(World w, double x, double y, CharacterSheet mSheet, int nTeam, CharacterSettings mSettings) {
+        Entity e = body(w, x, y, 0, 0, CHARACTER_RADIUS, 0xFFFFFFFF, RenderLayer.CHARACTER,
+                CharacterSheet.scaled(CHARACTER_MASS, mSheet.bulk(), mSettings.statStep()), new BounceComponent(0.0, 1.0, -1));
+        w.addComponent(e, new CharacterComponent(mSheet, nTeam));
+        return e;
+    }
+
+    /** Manichino: fa le veci di un personaggio nelle prove di fisica. */
     public static Entity dummy(World w, double x, double y) {
         return body(w, x, y, 0, 0, CHARACTER_RADIUS, 0xFFFFFFFF, RenderLayer.CHARACTER, CHARACTER_MASS, new BounceComponent(0.35, 1.0, -1));
     }

@@ -22,6 +22,7 @@ public class RunAllTests {
         WaterSystemTest.runAllTests();
         BodiesTest.runAllTests();
         ExplosionSystemTest.runAllTests();
+        CharacterSystemTest.runAllTests();
         CameraControllerTest.runAllTests();
         ParallaxBackgroundTest.runAllTests();
         DebugScriptTest.runAllTests();

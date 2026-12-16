@@ -15,7 +15,7 @@ import java.util.List;
  */
 public final class PhysicsEvents implements GameSystem {
 
-    public sealed interface Event permits Impact, Removed {
+    public sealed interface Event permits Impact, Pushed, Removed {
         Entity entity();
     }
 
@@ -29,6 +29,13 @@ public final class PhysicsEvents implements GameSystem {
      * @param speed velocita' contro il terreno (px/s)
      */
     public record Impact(Entity entity, double x, double y, double nx, double ny, double speed) implements Event {
+    }
+
+    /**
+     * Corpo spinto da un'esplosione, uno per esplosione.
+     * @param speed velocita' data dalla spinta (px/s), non quella totale del corpo
+     */
+    public record Pushed(Entity entity, double speed) implements Event {
     }
 
     /** Corpo tolto dal mondo dalla fisica; l'entity e' gia' distrutta, resta valida come identita'. */

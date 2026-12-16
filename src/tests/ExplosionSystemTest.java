@@ -66,10 +66,10 @@ public class ExplosionSystemTest {
 
         Scene(double fGravity, double fLift, int nDebris, ObjIntConsumer<Explosion> mOnExplosion) {
             TerrainCollisionTest.fill(this.m, 0, FLOOR, W, H, TerrainMask.DIRT);
-            PhysicsSettings ps = TerrainCollisionTest.settings(fGravity, 256);
-            this.x = new ExplosionSystem(this.m, settings(fLift, nDebris), new Random(7), () -> 0xFF884422, mOnExplosion);
-            this.w.registerSystem(new MotionSystem(ps, () -> 0.0));
             PhysicsEvents mEvents = new PhysicsEvents();
+            PhysicsSettings ps = TerrainCollisionTest.settings(fGravity, 256);
+            this.x = new ExplosionSystem(this.m, settings(fLift, nDebris), new Random(7), () -> 0xFF884422, mOnExplosion, mEvents);
+            this.w.registerSystem(new MotionSystem(ps, () -> 0.0));
             this.w.registerSystem(mEvents);
             this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, mEvents));
             this.w.registerSystem(this.x);

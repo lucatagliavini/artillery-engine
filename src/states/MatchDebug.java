@@ -9,6 +9,7 @@ import core.log.LogCategory;
 import ecs.systems.PhysicsQueries;
 import effects.ParticleSystem;
 import game.Bodies;
+import game.character.CharacterCommand;
 import graphics.renderer2d.CameraController;
 import graphics.renderer2d.Renderer2D;
 import graphics.renderer2d.Viewport;
@@ -53,6 +54,14 @@ final class MatchDebug {
     private Random mSpawnRandom;
     private String mPendingShot;
 
+    /** Comandi dello script per il personaggio di turno: durate in secondi, NaN = nessuna mira. */
+    private int nScriptWalk = 0;
+    private double fScriptWalkTime = 0.0;
+    private double fScriptCrouchTime = 0.0;
+    private boolean bScriptJump = false;
+    private double fScriptAimX = Double.NaN;
+    private double fScriptAimY = Double.NaN;
+
     private final GameAction mToggleOverlay;
     private final GameAction mRegenerate;
     private final GameAction mPanLeft;
@@ -66,6 +75,7 @@ final class MatchDebug {
     private final GameAction mHeavyModifier;
     private final GameAction mSpawn;
     private final GameAction mSplash;
+    private final GameAction mNext;
 
 
     MatchDebug(MatchState mMatch) {
@@ -86,6 +96,7 @@ final class MatchDebug {
         this.mHeavyModifier = k.createKeyBinding("DEBUG_HEAVY", KeyCode.SHIFT);
         this.mSpawn = k.createKeyBinding("DEBUG_SPAWN", KeyCode.F6);
         this.mSplash = k.createKeyBinding("DEBUG_SPLASH", KeyCode.F9);
+        this.mNext = k.createKeyBinding("DEBUG_NEXT_CHARACTER", KeyCode.TAB);
         String mScriptPath = System.getProperty("engine.debugScript");
         this.mDebugScript = mScriptPath == null || mScriptPath.isBlank() ? null : DebugScript.load(Path.of(mScriptPath));
     }
@@ -108,6 +119,7 @@ final class MatchDebug {
         if (this.mMouse.isButtonJustPressed(MouseButton.SECONDARY)) {
             this.debugExplode(vWorld.getX(), vWorld.getY(), Settings.camera().debugCarveRadius());
         }
+        if (this.mNext.isJustPressed()) this.mMatch.nextCharacter();
         if (this.mSplash.isJustPressed()) this.debugSplash(vWorld.getX(), bHeavy);
         if (this.mSpawn.isJustPressed()) {
             if (bHeavy) this.debugDebris(vWorld.getX(), vWorld.getY(), 12);
@@ -144,6 +156,17 @@ final class MatchDebug {
     void runScript(double fGameTime) {
         if (this.mDebugScript == null) return;
         for (DebugScript.Command mCommand : this.mDebugScript.due(fGameTime)) this.runCommand(mCommand);
+    }
+
+    /** Con uno script in corso i suoi comandi sostituiscono tasti e mouse, cosi' la prova e' ripetibile. */
+    CharacterCommand overrideCommand(CharacterCommand mPlayer, double fDeltaTime) {
+        if (this.mDebugScript == null) return mPlayer;
+        CharacterCommand mCommand = new CharacterCommand(this.fScriptWalkTime > 0 ? this.nScriptWalk : 0, this.bScriptJump || mPlayer.jump(),
+                this.fScriptCrouchTime > 0, this.fScriptAimX, this.fScriptAimY);
+        this.fScriptWalkTime -= fDeltaTime;
+        this.fScriptCrouchTime -= fDeltaTime;
+        this.bScriptJump = false;
+        return mCommand;
     }
 
     /** Righe dell'overlay; vuoto se nascosto. */
@@ -248,6 +271,17 @@ final class MatchDebug {
                     Bodies.dummy(this.mMatch.mWorld, Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)));
                     this.onSpawned("1 manichino");
                 }
+                case "walk" -> {
+                    this.nScriptWalk = Integer.parseInt(a.get(0));
+                    this.fScriptWalkTime = Double.parseDouble(a.get(1));
+                }
+                case "crouch" -> this.fScriptCrouchTime = Double.parseDouble(a.get(0));
+                case "jump" -> this.bScriptJump = true;
+                case "aim" -> {
+                    this.fScriptAimX = Double.parseDouble(a.get(0));
+                    this.fScriptAimY = Double.parseDouble(a.get(1));
+                }
+                case "next" -> this.mMatch.nextCharacter();
                 case "wind" -> this.mMatch.setWind(Double.parseDouble(a.get(0)));
                 case "quit" -> Platform.exit();
                 default -> Log.warn(LogCategory.CORE, "Comando di debug sconosciuto: " + mCommand.name());
@@ -294,6 +328,7 @@ final class MatchDebug {
                 fmt("camera        ", vCam),
                 fmt("mouse mondo   ", vMouseWorld),
                 "cella          " + mCell,
+                "di turno       " + this.mMatch.mSquads.describeActive(),
                 String.format(Locale.ROOT, "vento          %.1f   energia acqua %.0f", this.mMatch.fWind, this.mMatch.mWater.energy()),
                 String.format(Locale.ROOT, "luce ambiente  %.2f", Settings.map().ambientLight()),
                 String.format(Locale.ROOT, "corpi          %d (svegli %d)  splash %d", this.mMatch.mWorld.getEntityCount(),

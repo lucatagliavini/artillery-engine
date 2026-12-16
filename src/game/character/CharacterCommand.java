@@ -11,4 +11,8 @@ package game.character;
 public record CharacterCommand(int walk, boolean jump, boolean crouch, double aimX, double aimY) {
 
     public static final CharacterCommand NONE = new CharacterCommand(0, false, false, Double.NaN, Double.NaN);
+
+    public CharacterCommand withJump(boolean bJump) {
+        return new CharacterCommand(this.walk, bJump, this.crouch, this.aimX, this.aimY);
+    }
 }

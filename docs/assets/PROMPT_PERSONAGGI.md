@@ -20,7 +20,7 @@ Le foto e i nomi veri restano fuori dal repository.
 | `base/mannequin.png` | stampo, approvato il 2026-12-15 |
 | `tops/<nome>.png` | 2 completi: busto, braccio, avambraccio (`sistemisti` e `consulenti` approvati il 2026-12-15) |
 | `bottoms/<nome>.png` | 4 completi: coscia, gamba con scarpa (`classici` approvato il 2026-12-15) |
-| `heads/<id>.png` | una persona: testa normale e testa spaventata (`sistemista_1` approvata il 2026-12-15: allegarla come riferimento di stile) |
+| `heads/<id>.png` | una persona: testa normale e testa spaventata (`sistemista_1` approvata il 2026-12-15: allegarla come riferimento di stile; `consulente_1` approvata il 2026-12-16) |
 | `accessories/<nome>.png` | oggetti dei capitani |
 
 Le **mani** (pugno tondo) le disegna il codice. La **pelle** di avambracci nudi e gambe nude si disegna **grigia** come

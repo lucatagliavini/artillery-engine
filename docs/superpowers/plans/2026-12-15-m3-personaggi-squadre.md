@@ -204,7 +204,7 @@ Non bastano → distanza dimezzata con WARN fino a 2r; ancora insufficienti → 
 
 Decisioni:
 - Alpha dal magenta e pulizia dell'alone: porta `key()` di `docs/prototypes/Puppet.java`, poi premoltiplica.
-- **Misura**: ogni pezzo si scala perché la sua altezza sia quella del pezzo del manichino; il perno è quello del manichino, orizzontalmente rispetto al centro del pezzo. Perni e scale: costruttore di `Puppet.java`.
+- **Misura**: ogni pezzo (per le teste vedi sotto) si scala perché la sua altezza sia quella del pezzo del manichino; il perno è quello del manichino, orizzontalmente rispetto al centro del pezzo. Perni e scale: costruttore di `Puppet.java`.
 - Griglie: manichino 3×2; `tops` 3×2, riga = completo; `bottoms` 4×2, A-D = coppie di celle; `heads` 2×1, normale e spaventata.
 - **Pelle**: solo nei pezzi elencati in `kits.properties`, dove si colorano i pixel neutri (max − min < 22, verde > 90) in proporzione a 203. Valori iniziali: `top.sistemisti.1=upper,fore`, `top.sistemisti.2=upper,fore`. Altrove bianchi e grigi restano com'erano.
 - Pugno tondo aggiunto all'avambraccio. Pezzi dietro = scuriti (0.74, 0.74, 0.78).
@@ -212,14 +212,18 @@ Decisioni:
 - Foglio assente o cella vuota → pezzo del manichino tinto: vestiti col colore della squadra, testa col colore della pelle.
 - **Teste**: perno orizzontale al centro del collo (media delle colonne piene nelle ultime righe), non del pezzo: barba e capelli
   lunghi sposterebbero il centro. Le due espressioni usano la scala di quella normale, così la testa non cambia misura.
+- **Scala delle teste**: altezza della testa del manichino × **0.82** (`HEAD_SCALE`, uguale per tutte; deciso con l'utente il
+  2026-12-16). A 1.0 il collo è largo quanto il colletto o di più e sporge davanti e dietro. La testa del manichino, usata come
+  ripiego, resta a 1.0: il suo collo è già giusto. `character.height` si riferisce alla figura con la testa a 0.82.
 
 - [ ] **Step 1: test** (fogli finti costruiti in memoria, più i file veri):
   - `testKey`: magenta → alpha 0, colore pieno → alpha 255; nessun pixel con più colore che alpha.
   - `testEmptyCell` e `testMissingSheet`: `build` riesce, i pezzi mancanti hanno il colore della squadra.
   - `testScaledToMold`: un pezzo disegnato più grande del 16% dà la stessa altezza in unità dello scheletro (± 1%).
+  - `testHeadScale`: testa di un foglio alta 0.82 volte quella del manichino (± 1%), stessa scala per le due espressioni; testa di ripiego a 1.0.
   - `testSkinOnlyWhereListed`: avambraccio elencato → colore della pelle; scarpa bianca di `classici.B` → ancora bianca.
   - `testLevels`: 36 → 48 px, 72 → 96, 108 → 192, 400 → 192.
-  - `testRepositorySheets`: `sistemisti.1/.2` e `classici.A-D`, `consulenti.1/.2` e la testa `sistemista_1` danno tutti i pezzi senza ripiego.
+  - `testRepositorySheets`: `sistemisti.1/.2` e `classici.A-D`, `consulenti.1/.2` e le teste `sistemista_1` e `consulente_1` danno tutti i pezzi senza ripiego.
 - [ ] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
 - [ ] **Step 5:** commit `feat(puppet): pezzi dei personaggi dai fogli`.
 

@@ -169,19 +169,19 @@ ATTITUDE: <due aggettivi>
 The attached character head is a STYLE REFERENCE ONLY: draw the person in the photos, not that one.
 ```
 
-### Sei espressioni (in prova su `consulente_1`)
+### Sei espressioni (formato approvato il 2026-12-16 con `consulente_1_6`)
 
 Chat nuova, dopo aver reincollato la sezione 1. Allegare solo la testa già approvata della persona.
-Salvare come `heads/consulente_1_6.png`, senza sovrascrivere quella a due espressioni.
+Per chi ha già la testa a due espressioni: salvare come `heads/<id>_6.png`, senza sovrascriverla.
 
 ```text
 HEAD6
-ID: consulente_1
+ID: sistemista_1
 The attached sheet IS this person, already approved: keep exactly the same face, hair, beard, colors, outline and angle.
 Draw the six expressions in the order of the command. Do not add or remove any trait.
 ```
 
-Se regge, le teste nuove nascono direttamente così, con le foto e questo messaggio:
+Le teste nuove nascono direttamente così, in `heads/<id>.png`, con le foto, `heads/consulente_1_6.png` come stile e questo messaggio:
 
 ```text
 HEAD6

@@ -226,7 +226,7 @@ Decisioni:
   - `testFaces`: foglio 3×2 → sei teste diverse nell'ordine di `Face`; foglio 2×1 → `SHOCKED` propria, le altre uguali a `NORMAL`.
   - `testSkinOnlyWhereListed`: avambraccio elencato → colore della pelle; scarpa bianca di `classici.B` → ancora bianca.
   - `testLevels`: 36 → 48 px, 72 → 96, 108 → 192, 400 → 192.
-  - `testRepositorySheets`: `sistemisti.1/.2` e `classici.A-D`, `consulenti.1/.2` e le teste `sistemista_1` e `consulente_1` danno tutti i pezzi senza ripiego.
+  - `testRepositorySheets`: `sistemisti.1/.2` e `classici.A-D`, `consulenti.1/.2` e le teste `sistemista_1` (2×1) e `consulente_1_6` (3×2) danno tutti i pezzi senza ripiego.
 - [ ] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
 - [ ] **Step 5:** commit `feat(puppet): pezzi dei personaggi dai fogli`.
 

@@ -251,6 +251,12 @@ Porta da `docs/prototypes/Puppet.java` scheletro (`draw`, `leg`, `ground`) e pos
 Faccia, vince la prima che vale: `KO` (vita a zero, M4), `SHOCKED` (`BLOWN`), `PAIN` (1 s dopo un danno, M4), `JOY` (1.5 s dopo un
 colpo a segno, M4; vittoria, M6), `AIMING` (attivo, a terra e fermo), `NORMAL`. In M3 si usano solo `SHOCKED`, `AIMING` e `NORMAL`.
 
+- **Dall'esecuzione** (2026-12-17): `PuppetPose.of(c, bActive, vx, vy, fTime)`: serve sapere chi è di turno. `Placed.angle` è in radianti,
+  orario come `Renderer2D.rotate`. Piedi a terra entro 6 unità (0.2 px), misurati sui pixel delle scarpe: la suola è curva e i livelli
+  hanno quella risoluzione. In aria la posa di salto entra in 0.15 s, così i gradini in discesa non fanno scattare le braccia; le gambe
+  si distendono cadendo. Sbalzato: gira attorno a `Puppet.CENTER` (489 sopra i piedi) a velocità costante; nel Task 8 va visto quando
+  il corpo rallenta a terra e quanto la figura entra nel terreno.
+
 - [ ] **Step 1: test**:
   - `testFeetOnGround`: per fermo, abbassato e 20 fasi del passo, il punto più basso delle scarpe è a 0 ± 1 unità.
   - `testJointsConnected`: in ogni posa gomito e ginocchio coincidono tra i due pezzi (± 0.01).

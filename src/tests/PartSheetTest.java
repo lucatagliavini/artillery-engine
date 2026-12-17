@@ -42,6 +42,7 @@ public class PartSheetTest {
             testFaces();
             testNeckPivot();
             testSkinOnlyWhereListed();
+            testFistFollowsForearm();
             testFarIsDarker();
             testLevels();
             testRepositorySheets();
@@ -271,6 +272,20 @@ public class PartSheetTest {
         LogTest.assertTrue(share(c.get(Part.FOREARM, false, TOP_LEVEL), SKIN) > 0.4, "avambraccio dei sistemisti = pelle");
     }
 
+    /** Braccio piu' sottile del manichino = pugno piu' piccolo in proporzione; piu' largo = pugno normale. */
+    private static void testFistFollowsForearm() throws Exception {
+        Map<String, Texture> mSheets = new HashMap<>();
+        int[] nWidths = {139, 111, 170};
+        for (int w : nWidths) mSheets.put("tops/w" + w + ".png", rect(blank(), 1024 + 180, 60, w, 311, GREEN));
+        double[] fSkin = new double[nWidths.length];
+        for (int i = 0; i < nWidths.length; i++) {
+            Sprite s = build(sheet("", "w" + nWidths[i] + ".1", ""), mSheets, "").get(Part.FOREARM, false, TOP_LEVEL);
+            for (int p : s.texture().getPixels()) if (alpha(p) > 250 && near(p, SKIN, 14)) fSkin[i]++;
+        }
+        assertNear(0.64, fSkin[1] / fSkin[0], 0.08, "area del pugno con avambraccio all'80%");
+        assertNear(1, fSkin[2] / fSkin[0], 0.05, "pugno con avambraccio largo");
+    }
+
     private static void testFarIsDarker() throws Exception {
         Texture mTop = rect(blank(), 1024 + 180, 60, 140, 340, 0xFFC8C864);
         PuppetParts p = build(sheet("", "t.1", ""), Map.of("tops/t.png", mTop), "");
@@ -301,12 +316,14 @@ public class PartSheetTest {
     }
 
     private static void testRepositorySheets() {
-        for (String mName : new String[] {"tops/sistemisti.png", "tops/consulenti.png"}) {
+        for (String mName : new String[] {"tops/sistemisti.png", "tops/consulenti.png", "tops/sistemiste.png", "tops/sistemiste_nero.png"}) {
             for (int i = 0; i < 6; i++) assertCell(mName, 3, 2, i);
         }
-        for (int i = 0; i < 8; i++) assertCell("bottoms/classici.png", 4, 2, i);
+        for (String mName : new String[] {"bottoms/classici.png", "bottoms/femminili.png", "bottoms/femminili_nero.png"}) {
+            for (int i = 0; i < 8; i++) assertCell(mName, 4, 2, i);
+        }
         for (int i = 0; i < 2; i++) assertCell("heads/sistemista_1.png", 2, 1, i);
-        for (String mName : new String[] {"heads/sistemista_1_6.png", "heads/consulente_1_6.png"}) {
+        for (String mName : new String[] {"heads/sistemista_1_6.png", "heads/consulente_1_6.png", "heads/sistemista_2.png"}) {
             LogTest.assertTrue(PuppetParts.hasSixFaces(TextureLoader.loadCharacterSheet(mName)), mName + " a sei facce");
             for (int i = 0; i < 6; i++) assertCell(mName, 3, 2, i);
         }

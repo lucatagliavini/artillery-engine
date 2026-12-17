@@ -35,3 +35,6 @@ bin/
 .idea/workspace.xml
 .idea/shelf/
 logs/
+
+### Foto originali dei personaggi: mai nel repository ###
+resources/image_sources/

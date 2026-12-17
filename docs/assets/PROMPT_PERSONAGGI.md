@@ -21,6 +21,8 @@ Le foto e i nomi veri restano fuori dal repository.
 | `tops/<nome>.png` | 2 completi: busto, braccio, avambraccio (`sistemisti` e `consulenti` approvati il 2026-12-15) |
 | `bottoms/<nome>.png` | 4 completi: coscia, gamba con scarpa (`classici` approvato il 2026-12-15) |
 | `heads/<id>.png` | una persona: testa normale e testa spaventata (`sistemista_1` approvata il 2026-12-15: allegarla come riferimento di stile; `consulente_1` approvata il 2026-12-16) |
+| `tops/sistemiste.png`, `bottoms/femminili.png` | corpo femminile: camicia verde, maglietta rossa; completo blu, jeans, beige, marrone (2026-12-17) |
+| `tops/sistemiste_nero.png`, `bottoms/femminili_nero.png` | variante nera: maglietta, camicia; jeans con scarpe diverse (2026-12-17) |
 | `accessories/<nome>.png` | oggetti dei capitani |
 
 Le **mani** (pugno tondo) le disegna il codice. La **pelle** di avambracci nudi e gambe nude si disegna **grigia** come
@@ -156,6 +158,32 @@ D: light blue ripped jeans, tall yellow boot.
 ```
 `bottoms/informali.png`
 
+### Corpo femminile
+
+Allegare il manichino e il foglio maschile corrispondente; aggiungere prima del comando:
+
+```text
+FEMALE BUILD (overrides the mold widths, not the heights)
+Adult woman, normal natural build, ordinary office clothes, practical and modest. Every part keeps EXACTLY the same height,
+angle and rounded ends as the same part in the attached male sheet; only the width changes.
+Torso: shoulders 12% narrower, clearly narrower waist, hips as wide as the shoulders, modest bust, flat belly.
+Upper arm and forearm: 15% slimmer (forearm about 130 pixels wide). Thigh 8% slimmer, tapering to the knee. Lower leg 15%
+slimmer, slim ankle, flat sole, no high heels. Shoes cover the whole foot: no skin visible.
+```
+
+Il pugno disegnato dal codice si riduce con la larghezza dell'avambraccio. Nella scheda usare `build` intorno a 0.92.
+
+### Vestiti neri
+
+Il nero puro sparisce sulle mappe scure. Si chiede come variante di colore di un foglio già approvato:
+
+```text
+BLACK CLOTHES: base color #3E424D, shadow tone #2C2F38, at most one soft highlight #50545F, never lighter. No pure black.
+Outline unchanged. Every part keeps exactly the same size, shape and position.
+```
+
+I riflessi devono restare sotto il grigio 90: oltre, nei pezzi con pelle nuda il codice li colorerebbe come pelle.
+
 ## 4. Teste
 
 ```text
@@ -197,6 +225,16 @@ The attached character head is a STYLE REFERENCE ONLY: draw the person in the ph
 Se le sei teste non coincidono dopo 3-4 tentativi, si scende a quattro: normale, spaventata, dolore, esultanza.
 
 Cappelli e cuffie non vanno nella testa: sono accessori, così si possono togliere.
+
+### Generazione con Codex (dal 2026-12-17)
+
+Claude può generare i fogli con la riga di comando dell'app Codex, sull'account ChatGPT dell'utente:
+`%LOCALAPPDATA%\OpenAI\Codex\bin\<versione>\codex.exe exec --skip-git-repo-check --ignore-user-config -s read-only -C <cartella temporanea> -i <immagine> ... -`
+con il prompt (sezione 1 + comando) da standard input. Il PNG arriva in `~/.codex/generated_images/<thread>/`; una correzione si
+chiede con `codex exec resume <thread>`. Le foto stanno in `resources/image_sources/`, esclusa da Git: si copiano nella cartella
+temporanea con un nome neutro e si inviano solo con l'ok dell'utente. Il foglio entra nel progetto dopo misure e approvazione.
+
+Capelli lunghi: chiedere che il collo resti visibile e che i capelli finiscano alla sua altezza (provato con `sistemista_2`).
 
 ## 5. Controlli e correzioni
 

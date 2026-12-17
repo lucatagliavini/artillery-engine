@@ -179,7 +179,10 @@ public final class PuppetParts {
         double fPivotY = (mPart.fPivotY - mMold.y()) * k;
         Raw mRaw = new Raw(t, fPivotX, fPivotY,
                 mPart.fScaleX * Math.pow(c.build(), mPart.fBuildPower) / k, mPart.fScaleY / k);
-        if (mPart == Part.FOREARM) mRaw = withFist(mRaw, k, c.skin());
+        if (mPart == Part.FOREARM) {
+            double fSlim = Math.min(1, t.getWidth() / (k * mMold.texture().getWidth()));
+            mRaw = withFist(mRaw, k, fSlim, c.skin());
+        }
         this.mNear.put(mPart, levels(mRaw, false));
         this.mFar.put(mPart, levels(mRaw, true));
     }
@@ -190,7 +193,8 @@ public final class PuppetParts {
         return mPiece;
     }
 
-    private static Raw withFist(Raw r, double k, int iSkin) {
+    /** Aggiunge il pugno, rimpicciolito di fSlim per gli avambracci piu' sottili di quello del manichino. */
+    private static Raw withFist(Raw r, double k, double fSlim, int iSkin) {
         int nSide = (int) Math.ceil(70 * k);
         int nBottom = (int) Math.ceil(70 * k);
         Texture t = PartSheet.copy(r.texture(), 0, 0, r.texture().getWidth(), r.texture().getHeight(), nSide, nBottom);
@@ -199,7 +203,8 @@ public final class PuppetParts {
         int[] iColors = {OUTLINE, PartSheet.shade(iSkin, 0.86, 255), iSkin};
         for (int i = 0; i < FIST.length; i++) {
             double[] f = FIST[i];
-            PartSheet.ellipse(t, cx + f[0] * k, cy + f[1] * k, f[2] * k, f[3] * k, iColors[i]);
+            double q = k * fSlim;
+            PartSheet.ellipse(t, cx + f[0] * q, cy + f[1] * q, f[2] * q, f[3] * q, iColors[i]);
         }
         return new Raw(t, r.pivotX() + nSide, r.pivotY(), r.scaleX(), r.scaleY());
     }

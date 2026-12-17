@@ -329,7 +329,8 @@ public class PartSheetTest {
             for (int i = 0; i < 8; i++) assertCell(mName, 4, 2, i);
         }
         for (int i = 0; i < 2; i++) assertCell("heads/sistemista_1.png", 2, 1, i);
-        for (String mName : new String[] {"heads/sistemista_1_6.png", "heads/consulente_1_6.png", "heads/sistemista_2.png"}) {
+        for (String mName : new String[] {"heads/sistemista_1_6.png", "heads/consulente_1_6.png", "heads/sistemista_2.png",
+                "heads/sistemista_3.png", "heads/sistemista_4.png"}) {
             LogTest.assertTrue(PuppetParts.hasSixFaces(TextureLoader.loadCharacterSheet(mName)), mName + " a sei facce");
             for (int i = 0; i < 6; i++) assertCell(mName, 3, 2, i);
         }

@@ -276,6 +276,26 @@ colpo a segno, M4; vittoria, M6), `AIMING` (attivo, a terra e fermo), `NORMAL`. 
 fogli letti occupano circa 100 MB. In questo task: pezzi in parallelo, una volta sola dopo la scelta delle squadre, poi fogli tolti dalla
 memoria. Niente cache su disco per ora.
 
+**Agganci già verificati (2026-12-17):**
+- Pezzi: `PuppetParts.build(sheet, team.color())` per scheda; livello `levelFor(altezza in pixel a schermo)`.
+- Posa: `PuppetPose.of(c, bActive, vx, vy, fTime)` → `Puppet.layout(posa, sheet.build())` → 19 `Placed(part, layer, far, x, y, angle)`, già in
+  ordine. Per ognuno: `HEAD` → `head(posa.face(), livello)`, altrimenti `get(part, layer, far, livello)`.
+- Trasformazioni: trasla ai piedi, scala `k = character.height / PuppetParts.FIGURE_HEIGHT` (x per `nFacing`), poi per pezzo trasla `(x, y)`,
+  ruota `angle` (radianti, come `Renderer2D.rotate`), scala `sprite.scale()`, disegna a `(-pivotX, -pivotY)`.
+  Esempio completo in `docs/prototypes/Team.java` (Java2D, senza finestra): usarlo anche per controllare le figure.
+- Da togliere: cerchio dei personaggi (`ShapeRenderComponent` messo da `Bodies.character`; proiettili e detriti lo tengono) e
+  `MatchState.drawAim` (linea, diventa il puntino). `MatchState` registra `RenderSystem` in `generateMap`, richiamata a ogni mappa: i pezzi vanno
+  tenuti fuori da lì.
+- `TextureLoader` usa una `HashMap` non sincronizzata: leggere i fogli prima, in un thread, e mettere in parallelo solo `build`.
+- Script di debug: `walk`, `jump`, `crouch`, `aim`, `next`, `explode`, `zoom`, `move`, `snap`, `shot`, `regen`, `quit`.
+
+**Da guardare nelle prove:**
+- `BLOWN`: gira a velocità costante (`PuppetPose.TURN_SPEED`); se è finto quando rallenta, legarla alla velocità. Il centro di rotazione
+  `Puppet.CENTER` (489 unità, circa 17 px) è più alto del centro del cerchio fisico (11 px): testa e mani possono entrare nel terreno.
+- Salto: il braccio vicino copre parte del viso; se disturba, aprirlo.
+- `light.ambient=0.5`: personaggi scuri, soprattutto i jeans neri di Mary.
+- 19 disegni per figura invece di 10: FPS allo Step 3.
+
 **Files:** Create `src/graphics/puppet/CharacterRenderSystem.java`; Modify `src/states/MatchState.java`, `CLAUDE.md`, `docs/user/README.md`, design (stato M3); Test: visivo
 
 **Interfaces:** Consumes tutto quanto sopra. Produces `CharacterRenderSystem(Renderer2D, Camera2D, Supplier<Entity> mActive, CharacterSettings)`, stage RENDER, registrato **prima** di `RenderSystem` (proiettili e detriti davanti).

@@ -24,6 +24,8 @@ public class RenderSystem implements GameSystem {
 
     private static final Comparator<Item> BY_LAYER = Comparator.comparingInt(i -> i.mShapeRender().iLayer);
 
+    private static final double OUTLINE_WIDTH = 0.8;
+
     private final Renderer2D mRenderer;
     private final List<Item> mItems = new ArrayList<>();
 
@@ -63,6 +65,11 @@ public class RenderSystem implements GameSystem {
         }
 
         drawShape(mShapeRender.mShape, mShapeRender.bFill);
+        if (mShapeRender.bFill && mShapeRender.iOutline != 0) {
+            mRenderer.setStrokeColor(mShapeRender.iOutline);
+            mRenderer.setStrokeWidth(OUTLINE_WIDTH);
+            drawShape(mShapeRender.mShape, false);
+        }
 
         mRenderer.popTransform();
     }

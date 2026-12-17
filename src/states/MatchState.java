@@ -20,6 +20,7 @@ import ecs.Entity;
 import ecs.World;
 import ecs.components.CharacterComponent;
 import ecs.components.TransformComponent;
+import ecs.systems.DebrisSpinSystem;
 import ecs.systems.ExplosionSystem;
 import ecs.systems.ExplosionSystem.Explosion;
 import ecs.systems.LifetimeSystem;
@@ -217,6 +218,7 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(this.mWaterSystem);
         this.mWorld.registerSystem(this.mExplosions);
         this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents));
+        this.mWorld.registerSystem(new DebrisSpinSystem());
         this.mWorld.registerSystem(new LifetimeSystem());
         this.mWorld.registerSystem(new CharacterRenderSystem(this.mRenderer, this.mCamera, () -> this.mSquads.active(), mCharacter,
                 this.mCast, this.mMask, () -> this.mGameContainer.getGameLoop().getGameTime()));

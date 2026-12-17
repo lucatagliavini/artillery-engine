@@ -10,6 +10,7 @@ import ecs.World;
 import ecs.components.BounceComponent;
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
+import ecs.components.CircleColliderComponent;
 import ecs.components.SleepComponent;
 import ecs.components.VelocityComponent;
 import ecs.systems.PhysicsEvents;
@@ -32,11 +33,6 @@ public final class CharacterStateSystem implements GameSystem {
 
     /** Tempo in aria sotto cui l'atterraggio non si ammortizza (s): e' solo un gradino. */
     private static final double MIN_LANDING_TIME = 0.25;
-
-    /** Velocita' oltre cui chi e' sbalzato e' del tutto inclinato (px/s): rallentando torna in piedi. */
-    private static final double SWIM_SPEED = 220.0;
-    /** Tempi per inclinarsi e per rimettersi in piedi (s). */
-    private static final double SWIM_IN = 0.12, SWIM_OUT = 0.35;
 
     private final CharacterSettings mSettings;
     private final PhysicsEvents mEvents;
@@ -61,7 +57,14 @@ public final class CharacterStateSystem implements GameSystem {
             if (e instanceof Pushed p) this.onPushed(mWorld, p);
         }
         for (PhysicsEvents.Event e : this.mEvents.all()) {
-            if (e instanceof Impact i && i.ny() < GROUND_NY && !this.mPushed.contains(i.entity())) onImpact(mWorld, i);
+            if (!(e instanceof Impact i) || this.mPushed.contains(i.entity())) continue;
+            CharacterComponent c = character(mWorld, i.entity());
+            if (c == null) continue;
+            if (c.state == State.BLOWN) {
+                Tumble.impact(c, i.nx(), i.ny(), i.speed(), mWorld.getComponent(i.entity(), VelocityComponent.class).vVelocity.getX());
+            } else if (c.state == State.AIRBORNE && i.ny() < GROUND_NY) {
+                stop(mWorld, i.entity(), c);
+            }
         }
         mWorld.view(CharacterComponent.class, SleepComponent.class).forEach((mEntity, c, mSleep) -> {
             if (mSleep.bAsleep && c.state != State.GROUNDED) {
@@ -69,13 +72,9 @@ public final class CharacterStateSystem implements GameSystem {
             } else if (!mSleep.bAsleep && c.state == State.GROUNDED) {
                 c.enter(State.AIRBORNE);
             }
-            updateSwim(c, mWorld.getComponent(mEntity, VelocityComponent.class).vVelocity.length(), fDeltaTime);
+            Tumble.update(c, mWorld.getComponent(mEntity, VelocityComponent.class).vVelocity.getY(),
+                    mWorld.getComponent(mEntity, CircleColliderComponent.class).bContact, fDeltaTime);
         });
-    }
-
-    private static void updateSwim(CharacterComponent c, double fSpeed, double fDt) {
-        double fTarget = c.state == State.BLOWN ? Math.min(1.0, fSpeed / SWIM_SPEED) : 0.0;
-        c.fSwim = fTarget > c.fSwim ? Math.min(fTarget, c.fSwim + fDt / SWIM_IN) : Math.max(fTarget, c.fSwim - fDt / SWIM_OUT);
     }
 
     private void onPushed(World mWorld, Pushed p) {
@@ -86,7 +85,7 @@ public final class CharacterStateSystem implements GameSystem {
             c.enter(State.BLOWN);
             // Vola a testa avanti: guarda dove sta andando.
             double vx = mWorld.getComponent(p.entity(), VelocityComponent.class).vVelocity.getX();
-            if (vx != 0) c.nFacing = vx > 0 ? 1 : -1;
+            Tumble.start(c, vx == 0 ? c.nFacing : vx > 0 ? 1 : -1);
             mWorld.getComponent(p.entity(), BounceComponent.class).fBounciness = Bodies.BLOWN_BOUNCE;
             Log.info(LogCategory.CHAR, String.format(Locale.ROOT, "%s vola via (spinta %.0f px/s)", c.mSheet.name(), p.speed()));
         } else if (c.state == State.GROUNDED) {
@@ -95,12 +94,10 @@ public final class CharacterStateSystem implements GameSystem {
     }
 
     /** Salto o caduta che tocca il suolo: si ferma subito, senza scivolare. Chi e' sbalzato invece rotola. */
-    private static void onImpact(World mWorld, Impact i) {
-        CharacterComponent c = character(mWorld, i.entity());
-        if (c == null || c.state != State.AIRBORNE) return;
-        mWorld.getComponent(i.entity(), VelocityComponent.class).vVelocity.set(0, 0);
-        mWorld.getComponent(i.entity(), SleepComponent.class).bAsleep = true;
-        land(mWorld, i.entity(), c);
+    private static void stop(World mWorld, Entity mEntity, CharacterComponent c) {
+        mWorld.getComponent(mEntity, VelocityComponent.class).vVelocity.set(0, 0);
+        mWorld.getComponent(mEntity, SleepComponent.class).bAsleep = true;
+        land(mWorld, mEntity, c);
     }
 
     private static void land(World mWorld, Entity mEntity, CharacterComponent c) {

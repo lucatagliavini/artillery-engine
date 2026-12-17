@@ -21,10 +21,12 @@ import ecs.components.WaterBodyComponent;
 import ecs.components.WindAffectedComponent;
 import ecs.systems.LifetimeSystem;
 import ecs.systems.PhysicsQueries;
+import ecs.systems.DebrisSpinSystem;
 import ecs.systems.RenderSystem;
 import game.Bodies;
 import math.Vector2D;
 import math.shape.Circle;
+import math.shape.Polygon;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,6 +79,12 @@ public class BodiesTest {
         LogTest.assertEquals(6.0, w.getComponent(e, LifetimeComponent.class).fRemaining, "vita");
         LogTest.assertEquals(0.3, w.getComponent(e, MassComponent.class).fMass, "massa");
         LogTest.assertEquals(-40.0, w.getComponent(e, VelocityComponent.class).vVelocity.getY(), "velocita'");
+        ShapeRenderComponent a = w.getComponent(e, ShapeRenderComponent.class);
+        ShapeRenderComponent c = w.getComponent(Bodies.debris(w, 10, 20, 31, -40, 2, 6, 0xFFAABBCC), ShapeRenderComponent.class);
+        LogTest.assertTrue(a.mShape instanceof Polygon && a.iColor != c.iColor, "schegge diverse tra loro");
+        w.registerSystem(new DebrisSpinSystem());
+        w.update(0.1);
+        LogTest.assertTrue(w.getComponent(e, TransformComponent.class).fRotation != 0, "gira in aria");
         LogTest.assertEquals(RenderLayer.DEBRIS, w.getComponent(e, ShapeRenderComponent.class).iLayer, "layer");
     }
 

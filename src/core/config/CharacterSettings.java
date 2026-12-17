@@ -61,6 +61,6 @@ public record CharacterSettings(
     }
 
     public static CharacterSettings defaults() {
-        return new CharacterSettings(52.0, 70.0, 140.0, 330.0, 0.12, 10.0, 4.0, 1.0, 2.5, 150.0, 100.0, 0.15, SpawnMode.RANDOM, 120.0);
+        return new CharacterSettings(68.0, 70.0, 140.0, 330.0, 0.12, 10.0, 4.0, 1.0, 2.5, 150.0, 100.0, 0.15, SpawnMode.RANDOM, 120.0);
     }
 }

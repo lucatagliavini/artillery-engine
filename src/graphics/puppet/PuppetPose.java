@@ -12,12 +12,18 @@ import math.MathUtils;
  * @param head inclinazione della testa all'indietro
  * @param breath respiro: frazione di cui si alzano spalle e testa
  * @param turn inclinazione in avanti di tutto il corpo, gambe comprese; diversa da 0 solo per chi e' sbalzato
+ * @param slope pendenza del terreno su cui si stende chi e' sbalzato, nello stesso verso di turn
  */
 public record PuppetPose(
         double lean, double head,
         double nearArm, double nearElbow, double farArm, double farElbow,
         double nearThigh, double nearKnee, double farThigh, double farKnee,
-        double breath, double turn, Face face) {
+        double breath, double turn, Face face, double slope) {
+
+    private PuppetPose(double lean, double head, double nearArm, double nearElbow, double farArm, double farElbow,
+                       double nearThigh, double nearKnee, double farThigh, double farKnee, double breath, double turn, Face face) {
+        this(lean, head, nearArm, nearElbow, farArm, farElbow, nearThigh, nearKnee, farThigh, farKnee, breath, turn, face, 0);
+    }
 
     /** Strada di un ciclo del passo rispetto all'altezza della figura: cosi' i piedi non pattinano. */
     public static final double WALK_CYCLE = 34.0 / 36.0;
@@ -32,8 +38,12 @@ public record PuppetPose(
     private static final double PUSH_SPEED = 300.0, LANDING_SPEED = 260.0;
     /** Durata del colpo assorbito dalle gambe all'atterraggio (s). */
     private static final double LANDING_TIME = 0.24;
-    /** Inclinazione in volo e quanto cambia tra salita e discesa (gradi). */
-    private static final double SWIM_TILT = 62.0, SWIM_DIVE = 14.0;
+    /** Velocita' oltre cui chi e' sbalzato agita gli arti al massimo (px/s). */
+    private static final double SWIM_SPEED = 220.0;
+    /** Inclinazione oltre cui la posa e' del tutto quella di chi vola (gradi). */
+    private static final double FLIGHT_TILT = 50.0;
+    /** Gli arti restano indietro quando il corpo gira: gradi per ogni grado al secondo, e limite. */
+    private static final double LIMB_LAG = 0.06, MAX_LAG = 35.0;
 
     /**
      * Posa del personaggio in questo istante.
@@ -45,8 +55,11 @@ public record PuppetPose(
      */
     public static PuppetPose of(CharacterComponent c, boolean bActive, double vx, double vy, double fTime, double fHeight) {
         PuppetPose p = standing(c, bActive, vy, fTime, fHeight);
-        // Anche appena atterrato: finisce di rimettersi in piedi.
-        return c.fSwim > 0 ? p.mix(swim(vy, fTime, c.state == State.BLOWN ? Face.SHOCKED : p.face), smooth(c.fSwim)) : p;
+        if (c.fTilt == 0) return p;
+        // Vale anche appena atterrato, mentre si rialza.
+        PuppetPose mFlight = flight(c, Math.hypot(vx, vy), fTime).withFace(c.state == State.BLOWN ? Face.SHOCKED : p.face);
+        double fFromUpright = Math.abs(Math.IEEEremainder(c.fTilt, 360));
+        return p.mix(mFlight, smooth(fFromUpright / FLIGHT_TILT)).turned(c.fTilt, c.bTouched ? c.fLieSlope : 0);
     }
 
     private static PuppetPose standing(CharacterComponent c, boolean bActive, double vy, double fTime, double fHeight) {
@@ -96,14 +109,18 @@ public record PuppetPose(
         return TUCK.mix(REACH, smooth(vy / LANDING_SPEED));
     }
 
-    /** Sbalzato: a pancia in giu', braccia e gambe che nuotano; rallentando si rimette in piedi. */
-    private static PuppetPose swim(double vy, double t, Face mFace) {
-        double a = Math.sin(t * 11), b = Math.cos(t * 11);
-        return new PuppetPose(-8, -22 + 4 * b,
-                76 + 38 * a, 24 + 16 * b, 112 - 48 * a, 28 - 18 * b,
-                26 * b, 22 + 16 * a, -26 * b, 22 - 16 * a,
-                0, SWIM_TILT + SWIM_DIVE * MathUtils.clamp(vy / 400, -1, 1), mFace);
+    /** Sbalzato: in aria braccia e gambe nuotano; a terra il corpo e' lungo disteso. */
+    private static PuppetPose flight(CharacterComponent c, double fSpeed, double t) {
+        double k = 0.25 + 0.75 * smooth(fSpeed / SWIM_SPEED);
+        double a = k * Math.sin(t * 11), b = k * Math.cos(t * 11);
+        double fLag = MathUtils.clamp(c.fTiltSpeed * LIMB_LAG, -MAX_LAG, MAX_LAG);
+        PuppetPose mSwim = new PuppetPose(-8, -22 + 4 * b,
+                76 + 38 * a + fLag, 24 + 16 * b, 112 - 48 * a + fLag, 28 - 18 * b,
+                26 * b + fLag * 0.6, 22 + 16 * a, -26 * b + fLag * 0.6, 22 - 16 * a, 0, 0, Face.SHOCKED);
+        return mSwim.mix(LYING, smooth(c.fLying));
     }
+
+    private static final PuppetPose LYING = new PuppetPose(-2, -14, 142, 16, 166, 10, 6, 10, -8, 14, 0, 0, Face.SHOCKED);
 
     // ---- composizione ----
 
@@ -131,6 +148,11 @@ public record PuppetPose(
                 lerp(this.nearThigh, o.nearThigh, u), lerp(this.nearKnee, o.nearKnee, u),
                 lerp(this.farThigh, o.farThigh, u), lerp(this.farKnee, o.farKnee, u),
                 lerp(this.breath, o.breath, u), lerp(this.turn, o.turn, u), o.face);
+    }
+
+    private PuppetPose turned(double fTurn, double fSlope) {
+        return new PuppetPose(this.lean, this.head, this.nearArm, this.nearElbow, this.farArm, this.farElbow,
+                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, fTurn, this.face, fSlope);
     }
 
     private PuppetPose withFace(Face mFace) {

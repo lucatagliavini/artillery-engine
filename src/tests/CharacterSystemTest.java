@@ -27,7 +27,9 @@ import game.character.CharacterStateSystem;
 import math.Vector2D;
 import terrain.TerrainMask;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -52,6 +54,7 @@ public class CharacterSystemTest {
         testWalksOffCliff();
         testFallsWhenGroundRemoved();
         testBlownWhileWalking();
+        testTumble();
         testBlownOnLandingStep();
         testBulk();
         testWeakPush();
@@ -293,13 +296,39 @@ public class CharacterSystemTest {
             s.run(0.2);
             mEnd[k] = new double[]{s.vel(e).getX(), s.vel(e).getY(), s.pos(e).getX()};
             s.mCommand = CharacterCommand.NONE;
-            LogTest.assertTrue(s.ch(e).fSwim > 0.9, "inclinato in volo");
+            LogTest.assertTrue(s.ch(e).fTilt > 40 && s.ch(e).fTilt < 90, "inclinato in volo: " + s.ch(e).fTilt);
             s.untilGrounded(e, 15);
-            s.run(0.4);
-            near(0, s.ch(e).fSwim, 0, "di nuovo in piedi");
+            s.run(1.2);
+            near(0, s.ch(e).fTilt, 0, "di nuovo in piedi");
             near(0, s.w.getComponent(e, BounceComponent.class).fBounciness, 0, "non rimbalza piu'");
         }
         LogTest.assertTrue(Arrays.equals(mEnd[0], mEnd[1]), "i comandi non cambiano il volo");
+    }
+
+    /** Ogni rimbalzo forte lo gira di mezzo giro: prima di schiena, poi di pancia. */
+    private static void testTumble() {
+        Scene s = new Scene();
+        Entity e = s.standing(600);
+        s.x.explode(s.pos(e).getX() - 25, FLOOR - 5, 40, PUSH);
+        s.w.update(DT);
+        CharacterComponent c = s.ch(e);
+        LogTest.assertEquals(1, c.nFacing, "guarda dove vola");
+        double[] mMax = {0};
+        TerrainCollisionTest.run(s.w, 0.3, () -> mMax[0] = Math.max(mMax[0], c.fTilt));
+        LogTest.assertTrue(!c.bTouched && mMax[0] < 90, "nel primo volo non gira: " + mMax[0]);
+        List<Integer> mTurns = new ArrayList<>();
+        for (int i = 0; i < 2000 && c.state == State.BLOWN; i++) {
+            s.w.update(DT);
+            if (mTurns.isEmpty() || mTurns.getLast() != c.nHalfTurns) mTurns.add(c.nHalfTurns);
+        }
+        LogTest.assertTrue(mTurns.size() >= 3 && mTurns.subList(0, 3).equals(List.of(0, 1, 2)), "schiena e poi pancia: " + mTurns);
+        double x = s.pos(e).getX();
+        s.mCommand = walk(1);
+        s.run(0.05);
+        near(x, s.pos(e).getX(), 0, "mentre si rialza non cammina");
+        s.run(1.2);
+        near(0, c.fTilt, 0, "in piedi");
+        LogTest.assertTrue(s.pos(e).getX() > x, "ora cammina");
     }
 
     /** Esplosione nello stesso step in cui tocca terra: vince la spinta, non l'atterraggio. */

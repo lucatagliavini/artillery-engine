@@ -46,7 +46,7 @@ src/
 │   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)
 ├── states/                   # GameState, GameStateManager, MatchState (mappa, mondo, disegno), MatchDebug (tasti di prova, overlay, script, screenshot)
 ├── game/                     # Bodies (crea personaggi, sfere, manichini e detriti componendo le entity)
-│   ├── character/            # Walker (camminata sulla maschera), CharacterCommand, CharacterControllerSystem (comandi → movimento), CharacterStateSystem (a terra / in aria / sbalzato), PlayerControls (tasti e mouse → comandi)
+│   ├── character/            # Walker (camminata sulla maschera), CharacterCommand, CharacterControllerSystem (comandi → movimento), CharacterStateSystem (a terra / in aria / sbalzato), Tumble (capriole di chi è sbalzato: molla smorzata, solo aspetto), PlayerControls (tasti e mouse → comandi)
 │   └── team/                 # SpawnPlanner (punti di caduta), Squads (creazione, turno)
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
 ├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
@@ -56,7 +56,7 @@ src/
 ├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli), Puppet (scheletro: angoli → posizione dei pezzi), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), CharacterRenderSystem (disegno in partita e mirino)
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
-│                             #   components/ (dati) e systems/ (Motion, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries, PhysicsEvents: urti, spinte e corpi rimossi)
+│                             #   components/ (dati) e systems/ (Motion, DebrisSpin, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries, PhysicsEvents: urti, spinte e corpi rimossi)
 ├── math/                     # Vector2D/2i, MathUtils, noise/PerlinNoise, shape/, collision/, physics/ (mantenuti integralmente)
 ├── resources/TextureLoader.java
 └── tests/                    # test manuali headless + RunAllTests

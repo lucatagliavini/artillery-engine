@@ -36,8 +36,15 @@ public class CharacterComponent implements Component {
     public double fStateTime = 0.0;
     /** Caricamento del salto, da 0 (nessuno) a 1 (stacco): il personaggio si accuccia prima di saltare. */
     public double fWindup = 0.0;
-    /** Quanto e' inclinato chi e' sbalzato: da 0 (in piedi) a 1; cambia per gradi, anche se un urto lo ferma di colpo. */
-    public double fSwim = 0.0;
+    /** Inclinazione in avanti di tutto il corpo (gradi, 0 = in piedi) e sua velocita' (gradi/s): le muove Tumble. */
+    public double fTilt = 0.0;
+    public double fTiltSpeed = 0.0;
+    /** Volo: ha gia' toccato terra, mezzi giri fatti, pendenza su cui e' steso (gradi, positiva in discesa). */
+    public boolean bTouched = false;
+    public int nHalfTurns = 0;
+    public double fLieSlope = 0.0;
+    /** Quanto e' steso a contatto col terreno, da 0 (in aria) a 1. */
+    public double fLying = 0.0;
     /** In aria per un salto, non per una caduta. */
     public boolean bJumped = false;
     /** Appena atterrato da un salto o da una caduta: le gambe assorbono il colpo. */

@@ -366,7 +366,7 @@ public class PartSheetTest {
 
     private static void testLevels() throws Exception {
         PuppetParts p = build(sheet("", "", ""), Map.of(), "");
-        int[][] nCases = {{52, 56}, {56, 56}, {72, 112}, {113, 224}, {400, 224}};
+        int[][] nCases = {{34, 68}, {68, 136}, {102, 204}, {136, 272}, {204, 408}, {400, 408}};
         for (int[] c : nCases) {
             LogTest.assertEquals(c[1], PuppetParts.LEVELS[p.levelFor(c[0])], "livello per " + c[0] + " px");
         }

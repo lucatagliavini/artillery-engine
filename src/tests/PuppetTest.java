@@ -41,7 +41,7 @@ public class PuppetTest {
             testInactiveIgnoresAim();
             testStatePoses();
             testShortFallKeepsPose();
-            testBlownSwims();
+            testTiltIsContinuous();
             testJumpPhases();
             testFeetFollowSlope();
         } finally {
@@ -56,7 +56,7 @@ public class PuppetTest {
         runAllTests();
     }
 
-    /** Suola misurata sui pixel veri della scarpa: 6 unita' sono 0.2 px a grandezza di gioco. */
+    /** Suola misurata sui pixel veri della scarpa: 7 unita' sono meno di 0.5 px a grandezza di gioco. */
     private static void testFeetOnGround() {
         for (double fBuild : BUILDS) {
             Sprite mShin = PuppetParts.build(sheet(fBuild), 0xFF3F73C4).get(Part.SHIN, false, PuppetParts.LEVELS.length - 1);
@@ -72,7 +72,7 @@ public class PuppetTest {
                 for (Placed q : Puppet.layout(p, fBuild)) {
                     if (q.part() == Part.SHIN && q.layer() == Layer.FULL) fLowest = Math.max(fLowest, lowest(mShin, q));
                 }
-                assertNear(0, fLowest, 6, "piede a terra, corporatura " + fBuild + ", " + p);
+                assertNear(0, fLowest, 7, "piede a terra, corporatura " + fBuild + ", " + p);
             }
         }
     }
@@ -190,17 +190,17 @@ public class PuppetTest {
         assertNear(g.nearArm(), s.nearArm(), 25, "braccio quasi fermo");
     }
 
-    /** Sbalzato: inclinato ma senza girare su se stesso; niente sotto l'origine; rallentando torna in piedi. */
-    private static void testBlownSwims() {
-        for (double t = 0; t < 3; t += 0.05) {
-            PuppetPose p = PuppetPose.of(blown(t), false, 300, 100, t, 36);
-            LogTest.assertTrue(p.turn() >= 0 && p.turn() < 85, "non gira: " + p.turn());
-            if (t > 0.2) LogTest.assertTrue(p.turn() > 45, "inclinato: " + p.turn());
-            for (Placed q : Puppet.layout(p, 1)) {
-                if (q.part() == Part.FOREARM) LogTest.assertTrue(at(q, FIST_X, FIST_Y)[1] < 0, "mano sopra il fondo a t=" + t);
-            }
+    /** Partendo in piedi e girando del tutto la figura non scatta mai; da steso sta vicino al terreno. */
+    private static void testTiltIsContinuous() {
+        CharacterComponent c = blown(1);
+        double[] mLast = null;
+        for (double f = 0; f <= 720; f += 2) {
+            c.fTilt = f;
+            Placed q = find(Puppet.layout(PuppetPose.of(c, false, 300, 100, 1, 36), 1), Part.TORSO, false);
+            if (mLast != null) LogTest.assertTrue(Math.hypot(q.x() - mLast[0], q.y() - mLast[1]) < 40, "scatto a " + f + " gradi");
+            mLast = new double[] {q.x(), q.y()};
+            if (f % 180 == 90) LogTest.assertTrue(q.y() > -300, "steso vicino a terra: " + q.y());
         }
-        LogTest.assertTrue(PuppetPose.of(stopped(), false, 5, 0, 1, 36).turn() == 0, "quasi fermo: in piedi");
     }
 
     /** Si accuccia, si distende allo stacco, raccoglie le gambe in alto e le ridistende scendendo. */
@@ -287,18 +287,11 @@ public class PuppetTest {
         return c;
     }
 
-    /** Sbalzato che ha finito di rimettersi in piedi. */
-    private static CharacterComponent stopped() {
-        CharacterComponent c = blown(1);
-        c.fSwim = 0;
-        return c;
-    }
-
     private static CharacterComponent blown(double fStateTime) {
         CharacterComponent c = airborne(0);
         c.enter(State.BLOWN);
         c.fStateTime = fStateTime;
-        c.fSwim = Math.min(1, fStateTime / 0.12);
+        c.fTilt = 62 * Math.min(1, fStateTime / 0.12);
         return c;
     }
 

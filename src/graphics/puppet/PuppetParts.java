@@ -69,7 +69,12 @@ public final class PuppetParts {
     /** Altezza della figura ferma, con la testa a HEAD_SCALE, in unita' dello scheletro. */
     public static final double FIGURE_HEIGHT = 1043;
     /** Altezze in pixel della figura per cui i pezzi sono pronti. */
-    public static final int[] LEVELS = {56, 112, 224};
+    public static final int[] LEVELS = {68, 136, 204, 272, 408};
+    /**
+     * Pezzi piu' grandi di cosi' rispetto alla figura a schermo: ruotati e rimpiccioliti dal filtro restano nitidi,
+     * mentre a misura esatta diventano sfocati. Oltre il doppio il filtro salterebbe dei pixel.
+     */
+    private static final double OVERSAMPLE = 1.6;
     public static final String MANNEQUIN = "base/mannequin.png";
 
     private static final int OUTLINE = 0xFF4A2008;
@@ -145,10 +150,10 @@ public final class PuppetParts {
         return this.mFaces.get(mFace)[nLevel];
     }
 
-    /** Livello per una figura alta fPixelHeight a schermo: il piu' piccolo non inferiore, o il piu' grande. */
+    /** Livello per una figura alta fPixelHeight a schermo: il piu' piccolo grande almeno OVERSAMPLE volte tanto, o l'ultimo. */
     public int levelFor(double fPixelHeight) {
         for (int i = 0; i < LEVELS.length; i++) {
-            if (LEVELS[i] >= fPixelHeight) return i;
+            if (LEVELS[i] >= fPixelHeight * OVERSAMPLE) return i;
         }
         return LEVELS.length - 1;
     }

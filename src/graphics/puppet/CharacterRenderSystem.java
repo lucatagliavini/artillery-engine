@@ -35,7 +35,7 @@ public final class CharacterRenderSystem implements GameSystem {
     private static final double AIM_DISTANCE = 1.65;
     private static final double AIM_RADIUS = 2.0;
     /** Quanto sopra e sotto i piedi si cerca il terreno (px), e colonne di cui si fa la media per non scattare. */
-    private static final int GROUND_UP = 13, GROUND_DOWN = 14, GROUND_SPAN = 1;
+    private static final int GROUND_UP = 18, GROUND_DOWN = 20, GROUND_SPAN = 1;
     private static final int AIM_COLOR = 0xFFFFFFFF, AIM_OUTLINE = 0xFF202020;
 
     private record Item(CharacterComponent c, Vector2D position, Vector2D velocity, double radius, boolean active) {

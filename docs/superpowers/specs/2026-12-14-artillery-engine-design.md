@@ -267,8 +267,8 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
 
 ### 5.6 Personaggi
 
-- Corpo: cerchio di raggio 11 px per la fisica; disegno a marionetta alto `character.height` px (52, deciso
-  con l'utente il 2026-12-17; prima 36), coi piedi sul terreno (su un pendio una gamba si piega) e la testa che sporge sopra.
+- Corpo: cerchio di raggio 11 px per la fisica; disegno a marionetta alto `character.height` px (68, deciso
+  con l'utente il 2026-12-17), coi piedi sul terreno (su un pendio una gamba si piega) e la testa che sporge sopra.
 - **Fermo a terra = addormentato** per la fisica: cammina spostato dalla sua logica; lo svegliano esplosioni e
   terreno che manca.
 - **Camminata** (←/→ o A/D): avanza lungo la superficie; sale gradini fino a
@@ -285,7 +285,9 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
   mondo). Per le armi imbracciate (granata, fucile) l'angolo **oscilla lentamente** in
   piedi; da abbassati l'ampiezza è ridotta (valori da config).
 - **Sbalzato** da un'esplosione (sez. 5.13): diventa corpo balistico finché si assesta, poi torna a
-  camminare. In volo è inclinato e "nuota" con braccia e gambe, senza girare su se stesso (deciso con l'utente, 2026-12-17). Contro pareti, soffitto e bordi della mappa **rimbalza** e resta nella mappa.
+  camminare. Nel primo volo è inclinato e "nuota"; a ogni urto forte si gira di
+  mezzo giro (schiena, poi pancia), da fermo si rialza (deciso con l'utente, 2026-12-17). Niente ragdoll: il corpo è un
+  solo pezzo tirato da una molla smorzata (`Tumble`), gli arti sono pose; la traiettoria resta quella del cerchio. Contro pareti, soffitto e bordi della mappa **rimbalza** e resta nella mappa.
   **Nessun danno da urto, caduta o volo**: conta solo il danno dell'esplosione (deciso
   dall'utente, 2026-12-15).
 - **Caratteristiche** (deciso con l'utente, 2026-12-15), da 1 a 5, 3 = normale, uguali per giocatore e AI: **vita** (HP),
@@ -310,7 +312,7 @@ Controlli comuni: **rotella** = cambia arma (solo prima di sparare);
 
 - **Danno da esplosione**: lineare da `danno` al centro a 0 al bordo del raggio, applicato a
   **tutti** (fuoco amico sempre attivo). **Spinta**: sez. 5.13, con raggio più ampio del danno.
-- **Detriti**: a ogni cratere si generano N detriti (cerchietti) con velocità casuale verso
+- **Detriti**: a ogni cratere si generano N detriti (schegge irregolari che ruotano, fisica a cerchio) con velocità casuale verso
   l'esterno; rimbalzano fino a `maxBounces` poi spariscono; contano per `isSettled()`.
 - Il **turno termina dopo lo sparo** (dopo il secondo colpo per il fucile); il timer si
   ferma al primo sparo.
@@ -509,7 +511,8 @@ POST_UPDATE, in quest'ordine:
   calcola nulla. La lava fa luce per `water.lightReach` px sopra la superficie (160). Costo misurato: FPS entro
   2 dalla scena senza luce (10 esplosioni in un secondo, finestra e schermo intero).
 - Smoothing delle immagini sempre attivo, terreno compreso (deciso con l'utente, 2026-12-15): la grafica è dipinta, non pixel art.
-  La fisica resta esatta al pixel, perché usa la maschera e non l'immagine.
+  La fisica resta esatta al pixel, perché usa la maschera e non l'immagine. I pezzi dei personaggi sono pronti a circa il doppio
+  della misura a schermo: ruotati a misura esatta diventano sfocati, senza smoothing seghettati (provato il 2026-12-17).
 - Immagine mancante → ERROR nel log e sfumature generate dal codice: il gioco prosegue.
 
 ### 5.15 Marionette e squadre (deciso con l'utente, 2026-12-15)

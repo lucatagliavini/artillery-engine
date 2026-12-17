@@ -107,7 +107,7 @@ Personaggi, sempre in `game.properties` (le caratteristiche delle schede corregg
 |--------|---------|-------------|
 | `character.walkSpeed` / `character.maxStep` | 70 / 10 | velocità di camminata (px/s); gradino più alto superabile (px), limita anche la pendenza |
 | `character.jumpSpeedX` / `character.jumpSpeedY` | 140 / 330 | velocità del salto in avanti e verso l'alto (px/s) |
-| `character.height` | 52 | altezza delle figure (px); il corpo fisico resta un cerchio di raggio 11 |
+| `character.height` | 68 | altezza delle figure (px); il corpo fisico resta un cerchio di raggio 11 |
 | `character.jumpWindup` | 0.12 | tempo in cui si accuccia prima di staccare (s); 0 = salta subito |
 | `character.sway` / `character.crouchSway` / `character.swayPeriod` | 4 / 1 / 2.5 | oscillazione del mirino in piedi e da abbassato (gradi), durata di un'oscillazione (s) |
 | `character.blownSpeed` | 150 | spinta oltre cui un'esplosione fa volare via il personaggio (px/s) |

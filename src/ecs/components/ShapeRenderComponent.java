@@ -8,6 +8,8 @@ public class ShapeRenderComponent implements Component {
     public final Shape mShape;
     public int iColor;
     public boolean bFill;
+    /** Bordo attorno al riempimento (ARGB); 0 = nessuno. */
+    public int iOutline = 0;
     /** Ordine di disegno, vedi RenderLayer. */
     public int iLayer;
 

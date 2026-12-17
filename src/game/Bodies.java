@@ -20,6 +20,9 @@ import ecs.components.WaterBodyComponent;
 import ecs.components.WindAffectedComponent;
 import math.Vector2D;
 import math.shape.Circle;
+import math.shape.Polygon;
+
+import java.util.SplittableRandom;
 
 /** Crea i corpi fisici della partita componendo le entity. */
 public final class Bodies {
@@ -30,6 +33,8 @@ public final class Bodies {
     /** Rimbalzo di un personaggio sbalzato; negli altri stati non rimbalza. */
     public static final double BLOWN_BOUNCE = 0.35;
     private static final double DEBRIS_MASS = 0.3;
+    /** Rotazione massima di una scheggia in aria, oltre a quella data dal moto (rad/s). */
+    private static final double MAX_SPIN = 12.0;
 
 
     private Bodies() {
@@ -56,13 +61,39 @@ public final class Bodies {
         return shape(w, e, CHARACTER_RADIUS, 0xFFFFFFFF, RenderLayer.DUMMY);
     }
 
-    /** Detrito: leggero, mosso dal vento, vivace nei rimbalzi, sparisce al quinto o a fine vita (secondi). */
+    /** Detrito: scheggia irregolare, leggera, mossa dal vento, vivace nei rimbalzi; sparisce al quinto o a fine vita (secondi). */
     public static Entity debris(World w, double x, double y, double vx, double vy, double r, double fLifetime, int argb) {
         Entity e = body(w, x, y, vx, vy, r, DEBRIS_MASS, new BounceComponent(0.7, 0.5, 5));
         w.addComponent(e, new WindAffectedComponent(0.5));
         w.addComponent(e, new LifetimeComponent(fLifetime));
-        w.addComponent(e, new DebrisComponent());
-        return shape(w, e, r, argb, RenderLayer.DEBRIS);
+        // Aspetto ricavato dal moto: ogni scheggia e' diversa senza consumare la sequenza casuale della fisica.
+        SplittableRandom mLook = new SplittableRandom(Double.doubleToLongBits(vx) * 31 + Double.doubleToLongBits(vy));
+        w.addComponent(e, new DebrisComponent((mLook.nextDouble() - 0.5) * 2 * MAX_SPIN + vx / 60));
+        int iColor = shade(argb, 0.8 + 0.45 * mLook.nextDouble());
+        ShapeRenderComponent s = new ShapeRenderComponent(shard(mLook, r * (1.1 + 0.9 * mLook.nextDouble())), iColor, true, RenderLayer.DEBRIS);
+        s.iOutline = shade(iColor, 0.55);
+        w.addComponent(e, s);
+        return e;
+    }
+
+    /** Poligono convesso irregolare, allungato in una direzione a caso. */
+    private static Polygon shard(SplittableRandom r, double fRadius) {
+        int n = 4 + r.nextInt(3);
+        double fStretch = 0.55 + 0.35 * r.nextDouble();
+        Vector2D[] v = new Vector2D[n];
+        for (int i = 0; i < n; i++) {
+            // Vertici su un'ellisse ad angoli irregolari: spigoli diversi, mai rientranti.
+            double a = 2 * Math.PI * (i + 0.7 * r.nextDouble()) / n;
+            v[i] = new Vector2D(Math.cos(a) * fRadius, Math.sin(a) * fRadius * fStretch);
+        }
+        return new Polygon(v);
+    }
+
+    /** Colore piu' scuro (f < 1) o piu' chiaro (f > 1), stessa trasparenza. */
+    private static int shade(int argb, double f) {
+        int c = argb & 0xFF000000;
+        for (int i = 0; i <= 16; i += 8) c |= (int) Math.min(255, (argb >>> i & 255) * f) << i;
+        return c;
     }
 
     private static Entity body(World w, double x, double y, double vx, double vy, double r,

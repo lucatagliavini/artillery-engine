@@ -37,8 +37,8 @@ public final class Puppet {
     private static final double[][] SOLE = {{-50, 240}, {-31, 249}, {0, 254}, {60, 254}, {114, 249}, {130, 242}};
     /** Centro della suola, dove si misura il terreno. */
     private static final double SOLE_X = 30;
-    /** Ingombro di pugno e testa (centro rispetto al giunto, raggio): chi e' sbalzato poggia sul punto piu' basso. */
-    private static final double FIST_Y = 187, FIST_RADIUS = 55, HEAD_Y = -130, HEAD_RADIUS = 135;
+    /** Centro attorno a cui gira chi e' sbalzato: quanto sta sopra il bacino, e quanto sopra il terreno da steso. */
+    private static final double CENTER_Y = 90, LYING_Y = 165;
     /** Per accorciare una gamba il ginocchio si piega piu' della coscia: il piede resta quasi sotto l'anca. */
     private static final double KNEE_RATIO = 1.6;
     private static final double MAX_BEND = 80;
@@ -58,20 +58,25 @@ public final class Puppet {
      * @param bPlanted entrambi i piedi a terra; false nel passo, dove quello alzato resta alzato
      */
     public static List<Placed> layout(PuppetPose p, double fBuild, Ground mGround, boolean bPlanted) {
-        if (p.turn() != 0) return pieces(p, fBuild, -lowestTilted(p, fBuild));
         Foot mNear = foot(p.nearThigh(), p.nearKnee(), NEAR_HIP_X, fBuild);
         Foot mFar = foot(p.farThigh(), p.farKnee(), FAR_HIP_X, fBuild);
         double fHips = -Math.max(mNear.y(), mFar.y());
+        if (p.turn() != 0) {
+            // In piedi il centro sta alla sua altezza normale, da steso quasi a terra: in mezzo passa per gradi.
+            double a = Math.toRadians(p.turn() - p.slope() * Math.abs(Math.sin(Math.toRadians(p.turn()))));
+            double fCenter = (CENTER_Y - fHips) * Math.abs(Math.cos(a)) + LYING_Y * Math.abs(Math.sin(a));
+            return pieces(p, fBuild, new Joint(0, -fCenter, -p.turn()).child(0, CENTER_Y, 0));
+        }
         // Altezza dei piedi da terra nella posa in piano.
         double fNearUp = bPlanted ? 0 : -fHips - mNear.y(), fFarUp = bPlanted ? 0 : -fHips - mFar.y();
         double fNear = mGround.at(mNear.x()), fFar = mGround.at(mFar.x());
-        if (Double.isNaN(fNear) && Double.isNaN(fFar)) return pieces(p, fBuild, fHips);
+        if (Double.isNaN(fNear) && Double.isNaN(fFar)) return pieces(p, fBuild, new Joint(0, fHips, 0));
         if (Double.isNaN(fNear)) fNear = fFar;
         if (Double.isNaN(fFar)) fFar = fNear;
         fHips = Math.max(fNear - fNearUp - mNear.y(), fFar - fFarUp - mFar.y());
         double fNearBend = bend(p.nearThigh(), p.nearKnee(), NEAR_HIP_X, fBuild, fHips, fNearUp, fNear, mGround);
         double fFarBend = bend(p.farThigh(), p.farKnee(), FAR_HIP_X, fBuild, fHips, fFarUp, fFar, mGround);
-        return pieces(p.bent(fNearBend, fNearBend * KNEE_RATIO, fFarBend, fFarBend * KNEE_RATIO), fBuild, fHips);
+        return pieces(p.bent(fNearBend, fNearBend * KNEE_RATIO, fFarBend, fFarBend * KNEE_RATIO), fBuild, new Joint(0, fHips, 0));
     }
 
     /** Piega della coscia (gradi) che porta il piede a fUp dal terreno; fDefault = quota dove il terreno manca. */
@@ -92,8 +97,7 @@ public final class Puppet {
         return fHips + f.y() > (Double.isNaN(g) ? fDefault : g) - fUp + SOLE_DEPTH;
     }
 
-    private static List<Placed> pieces(PuppetPose p, double fBuild, double fHips) {
-        Joint mHips = new Joint(0, fHips, -p.turn());
+    private static List<Placed> pieces(PuppetPose p, double fBuild, Joint mHips) {
         Joint mTorso = mHips.child(0, 0, -p.lean());
         double fRise = 1 + p.breath();
         // Le braccia non seguono l'inclinazione del busto: i loro angoli sono rispetto alla verticale.
@@ -137,22 +141,6 @@ public final class Puppet {
         for (double[] v : SOLE) {
             // La gamba si allarga con la radice della corporatura (Part.SHIN).
             fMax = Math.max(fMax, mShin.child(v[0] * Math.sqrt(fBuild), v[1], 0).y);
-        }
-        return fMax;
-    }
-
-    /** Punto piu' basso, rispetto al bacino, di un corpo inclinato: piedi, pugni o testa. */
-    private static double lowestTilted(PuppetPose p, double fBuild) {
-        double fMax = Double.NEGATIVE_INFINITY;
-        for (Placed q : pieces(p, fBuild, 0)) {
-            if (q.layer() != Layer.FULL) continue;
-            Joint j = new Joint(q.x(), q.y(), -Math.toDegrees(q.angle()));
-            fMax = Math.max(fMax, switch (q.part()) {
-                case SHIN -> lowestSole(j, fBuild);
-                case FOREARM -> j.child(0, FIST_Y, 0).y + FIST_RADIUS;
-                case HEAD -> j.child(0, HEAD_Y, 0).y + HEAD_RADIUS;
-                default -> Double.NEGATIVE_INFINITY;
-            });
         }
         return fMax;
     }

@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M2c completata → M3 (personaggi e squadre) sul branch `m3-personaggi`: passi 1-8 fatti, mancano prova dell'utente, revisione del branch, merge e tag `m3`
+- **Stato:** M2c completata → M3 (personaggi e squadre) sul branch `m3-personaggi`: passi 1-8 fatti, mancano prova dell'utente, revisione del branch, merge e tag `m3`. **A inizio sessione** riproporre il messaggio "Da verificare" in fondo a `docs/sessions/SESSION_2026-12-17.md`
 
 ## Ambiente
 

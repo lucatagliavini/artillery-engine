@@ -41,7 +41,9 @@ public class PuppetTest {
             testInactiveIgnoresAim();
             testStatePoses();
             testShortFallKeepsPose();
-            testBlownTurnsAroundCenter();
+            testBlownSwims();
+            testJumpPhases();
+            testFeetFollowSlope();
         } finally {
             TextureLoader.clearCache();
             Settings.resetForTests();
@@ -60,11 +62,11 @@ public class PuppetTest {
             Sprite mShin = PuppetParts.build(sheet(fBuild), 0xFF3F73C4).get(Part.SHIN, false, PuppetParts.LEVELS.length - 1);
             List<PuppetPose> mPoses = new ArrayList<>();
             for (double t = 0; t < 3; t += 0.5) {
-                mPoses.add(PuppetPose.of(grounded(), false, 0, 0, t));
-                mPoses.add(PuppetPose.of(crouched(), true, 0, 0, t));
+                mPoses.add(PuppetPose.of(grounded(), false, 0, 0, t, 36));
+                mPoses.add(PuppetPose.of(crouched(), true, 0, 0, t, 36));
             }
-            for (int i = 0; i < 20; i++) mPoses.add(PuppetPose.of(walking(i * 1.7), true, 0, 0, 0));
-            mPoses.add(PuppetPose.of(airborne(0.5), true, 0, -200, 0));
+            for (int i = 0; i < 20; i++) mPoses.add(PuppetPose.of(walking(i * 1.7), true, 0, 0, 0, 36));
+            mPoses.add(PuppetPose.of(airborne(0.5), true, 0, -200, 0, 36));
             for (PuppetPose p : mPoses) {
                 double fLowest = Double.NEGATIVE_INFINITY;
                 for (Placed q : Puppet.layout(p, fBuild)) {
@@ -106,7 +108,7 @@ public class PuppetTest {
 
     /** Dal piu' lontano. In ogni arto prima i contorni e poi gli interni, che li coprono alla giuntura. */
     private static void testDrawOrder() {
-        List<Placed> l = Puppet.layout(PuppetPose.of(grounded(), false, 0, 0, 0), 1);
+        List<Placed> l = Puppet.layout(PuppetPose.of(grounded(), false, 0, 0, 0, 36), 1);
         LogTest.assertEquals(19, l.size(), "pezzi da disegnare");
         for (int i = 0; i < l.size(); i++) LogTest.assertEquals(i < 8, l.get(i).far(), "prima gli arti dietro");
         Part[][] mLimbs = {{Part.UPPER_ARM, Part.FOREARM}, {Part.THIGH, Part.SHIN}};
@@ -126,9 +128,9 @@ public class PuppetTest {
     }
 
     private static void testWalkCycle() {
-        PuppetPose a = PuppetPose.of(walking(0), false, 0, 0, 1);
-        PuppetPose b = PuppetPose.of(walking(34), false, 0, 0, 2);
-        PuppetPose h = PuppetPose.of(walking(17), false, 0, 0, 3);
+        PuppetPose a = PuppetPose.of(walking(0), false, 0, 0, 1, 36);
+        PuppetPose b = PuppetPose.of(walking(34), false, 0, 0, 2, 36);
+        PuppetPose h = PuppetPose.of(walking(17), false, 0, 0, 3, 36);
         List<Placed> la = Puppet.layout(a, 1), lb = Puppet.layout(b, 1);
         for (int i = 0; i < la.size(); i++) {
             assertNear(la.get(i).x(), lb.get(i).x(), 1e-6, "ciclo x");
@@ -148,7 +150,7 @@ public class PuppetTest {
                 for (CharacterComponent c : List.of(grounded(), crouched(), walking(5))) {
                     c.nFacing = nFacing;
                     c.fAim = Math.toRadians(nDeg);
-                    List<Placed> l = Puppet.layout(PuppetPose.of(c, true, 0, 0, 0.7), 1);
+                    List<Placed> l = Puppet.layout(PuppetPose.of(c, true, 0, 0, 0.7, 36), 1);
                     Placed mShoulder = find(l, Part.UPPER_ARM, false);
                     double[] v = at(find(l, Part.FOREARM, false), FIST_X, FIST_Y);
                     // La figura si disegna specchiata se guarda a sinistra.
@@ -163,39 +165,72 @@ public class PuppetTest {
     private static void testInactiveIgnoresAim() {
         CharacterComponent a = grounded(), b = grounded();
         b.fAim = -1;
-        LogTest.assertTrue(PuppetPose.of(a, false, 0, 0, 0).equals(PuppetPose.of(b, false, 0, 0, 0)), "chi non e' attivo non mira");
-        LogTest.assertTrue(!PuppetPose.of(a, true, 0, 0, 0).equals(PuppetPose.of(b, true, 0, 0, 0)), "l'attivo mira");
+        LogTest.assertTrue(PuppetPose.of(a, false, 0, 0, 0, 36).equals(PuppetPose.of(b, false, 0, 0, 0, 36)), "chi non e' attivo non mira");
+        LogTest.assertTrue(!PuppetPose.of(a, true, 0, 0, 0, 36).equals(PuppetPose.of(b, true, 0, 0, 0, 36)), "l'attivo mira");
     }
 
     private static void testStatePoses() {
-        PuppetPose g = PuppetPose.of(grounded(), false, 0, 0, 0);
-        PuppetPose a = PuppetPose.of(airborne(0.5), false, 0, -200, 0);
-        PuppetPose f = PuppetPose.of(airborne(0.5), false, 0, 300, 0);
-        PuppetPose b = PuppetPose.of(blown(0.5), true, 200, -200, 0);
+        PuppetPose g = PuppetPose.of(grounded(), false, 0, 0, 0, 36);
+        PuppetPose a = PuppetPose.of(airborne(0.5), false, 0, -200, 0, 36);
+        PuppetPose f = PuppetPose.of(airborne(0.5), false, 0, 300, 0, 36);
+        PuppetPose b = PuppetPose.of(blown(0.5), true, 200, -200, 0, 36);
         LogTest.assertTrue(!g.equals(a) && !g.equals(b) && !a.equals(b) && !a.equals(f), "pose diverse");
         LogTest.assertTrue(b.face() == Face.SHOCKED, "sbalzato spaventato");
-        LogTest.assertTrue(a.face() == Face.NORMAL && PuppetPose.of(airborne(0.5), true, 0, 0, 0).face() == Face.NORMAL, "in aria normale");
+        LogTest.assertTrue(a.face() == Face.NORMAL && PuppetPose.of(airborne(0.5), true, 0, 0, 0, 36).face() == Face.NORMAL, "in aria normale");
         LogTest.assertTrue(g.face() == Face.NORMAL, "non attivo normale");
-        LogTest.assertTrue(PuppetPose.of(grounded(), true, 0, 0, 0).face() == Face.AIMING, "attivo e fermo mira");
-        LogTest.assertTrue(PuppetPose.of(crouched(), true, 0, 0, 0).face() == Face.AIMING, "attivo e abbassato mira");
-        LogTest.assertTrue(PuppetPose.of(walking(3), true, 0, 0, 0).face() == Face.NORMAL, "in cammino normale");
+        LogTest.assertTrue(PuppetPose.of(grounded(), true, 0, 0, 0, 36).face() == Face.AIMING, "attivo e fermo mira");
+        LogTest.assertTrue(PuppetPose.of(crouched(), true, 0, 0, 0, 36).face() == Face.AIMING, "attivo e abbassato mira");
+        LogTest.assertTrue(PuppetPose.of(walking(3), true, 0, 0, 0, 36).face() == Face.NORMAL, "in cammino normale");
     }
 
     /** Un gradino in discesa dura pochi step in aria: le braccia non devono scattare in alto. */
     private static void testShortFallKeepsPose() {
-        PuppetPose g = PuppetPose.of(grounded(), false, 0, 0, 0);
-        PuppetPose s = PuppetPose.of(airborne(1 / 60.0), false, 0, 10, 0);
+        PuppetPose g = PuppetPose.of(grounded(), false, 0, 0, 0, 36);
+        PuppetPose s = PuppetPose.of(airborne(1 / 60.0), false, 0, 10, 0, 36);
         assertNear(g.nearArm(), s.nearArm(), 25, "braccio quasi fermo");
     }
 
-    /** Sbalzato: il corpo gira attorno a Puppet.CENTER, che resta fermo sopra l'origine. */
-    private static void testBlownTurnsAroundCenter() {
-        double fRadius = -1;
-        for (double t = 0; t < 2; t += 0.1) {
-            Placed p = find(Puppet.layout(PuppetPose.of(blown(t), false, 300, 0, 0), 1), Part.TORSO, false);
-            double r = Math.hypot(p.x(), p.y() + Puppet.CENTER);
-            if (fRadius >= 0) assertNear(fRadius, r, 1e-6, "distanza del busto dal centro a t=" + t);
-            fRadius = r;
+    /** Sbalzato: inclinato ma senza girare su se stesso; niente sotto l'origine; rallentando torna in piedi. */
+    private static void testBlownSwims() {
+        for (double t = 0; t < 3; t += 0.05) {
+            PuppetPose p = PuppetPose.of(blown(t), false, 300, 100, t, 36);
+            LogTest.assertTrue(p.turn() >= 0 && p.turn() < 85, "non gira: " + p.turn());
+            if (t > 0.2) LogTest.assertTrue(p.turn() > 45, "inclinato: " + p.turn());
+            for (Placed q : Puppet.layout(p, 1)) {
+                if (q.part() == Part.FOREARM) LogTest.assertTrue(at(q, FIST_X, FIST_Y)[1] < 0, "mano sopra il fondo a t=" + t);
+            }
+        }
+        LogTest.assertTrue(PuppetPose.of(stopped(), false, 5, 0, 1, 36).turn() == 0, "quasi fermo: in piedi");
+    }
+
+    /** Si accuccia, si distende allo stacco, raccoglie le gambe in alto e le ridistende scendendo. */
+    private static void testJumpPhases() {
+        CharacterComponent c = grounded();
+        c.fWindup = 0.99;
+        double fGather = PuppetPose.of(c, false, 0, 0, 0, 36).nearKnee();
+        CharacterComponent j = airborne(0.2);
+        j.bJumped = true;
+        double fPush = PuppetPose.of(j, false, 0, -330, 0, 36).nearKnee();
+        double fTuck = PuppetPose.of(j, false, 0, 0, 0, 36).nearKnee();
+        double fReach = PuppetPose.of(j, false, 0, 330, 0, 36).nearKnee();
+        LogTest.assertTrue(fGather > 80 && fPush < 20 && fTuck > 60 && fReach < 20,
+                "ginocchia " + fGather + " " + fPush + " " + fTuck + " " + fReach);
+    }
+
+    /** Su un pendio entrambi i piedi seguono il terreno: ne' sospesi ne' dentro (28 unita' = 1.4 px, compreso lo spessore della suola). */
+    private static void testFeetFollowSlope() {
+        for (double fSlope : new double[] {-0.8, -0.4, 0, 0.4, 0.8}) {
+            for (CharacterComponent c : List.of(grounded(), crouched())) {
+                List<Placed> l = Puppet.layout(PuppetPose.of(c, false, 0, 0, 0, 36), 1, x -> fSlope * x + 30, true);
+                for (boolean bFar : new boolean[] {false, true}) {
+                    Placed q = find(l, Part.SHIN, bFar);
+                    double fLowest = Double.NEGATIVE_INFINITY;
+                    for (double[] v : new double[][] {{-50, 240}, {-31, 249}, {0, 254}, {60, 254}, {114, 249}, {130, 242}}) {
+                        fLowest = Math.max(fLowest, at(q, v[0], v[1])[1]);
+                    }
+                    assertNear(fSlope * at(q, 30, 254)[0] + 30, fLowest, 28, "piede sul pendio " + fSlope + ", lontano " + bFar);
+                }
+            }
         }
     }
 
@@ -204,11 +239,11 @@ public class PuppetTest {
     private static List<PuppetPose> allPoses() {
         List<PuppetPose> l = new ArrayList<>();
         for (double t = 0; t < 2; t += 0.23) {
-            l.add(PuppetPose.of(grounded(), true, 0, 0, t));
-            l.add(PuppetPose.of(crouched(), false, 0, 0, t));
-            l.add(PuppetPose.of(walking(t * 50), true, 0, 0, t));
-            l.add(PuppetPose.of(airborne(t), true, 50, 400 * (t - 1), t));
-            l.add(PuppetPose.of(blown(t), true, 300, 100, t));
+            l.add(PuppetPose.of(grounded(), true, 0, 0, t, 36));
+            l.add(PuppetPose.of(crouched(), false, 0, 0, t, 36));
+            l.add(PuppetPose.of(walking(t * 50), true, 0, 0, t, 36));
+            l.add(PuppetPose.of(airborne(t), true, 50, 400 * (t - 1), t, 36));
+            l.add(PuppetPose.of(blown(t), true, 300, 100, t, 36));
         }
         return l;
     }
@@ -252,10 +287,18 @@ public class PuppetTest {
         return c;
     }
 
+    /** Sbalzato che ha finito di rimettersi in piedi. */
+    private static CharacterComponent stopped() {
+        CharacterComponent c = blown(1);
+        c.fSwim = 0;
+        return c;
+    }
+
     private static CharacterComponent blown(double fStateTime) {
         CharacterComponent c = airborne(0);
         c.enter(State.BLOWN);
         c.fStateTime = fStateTime;
+        c.fSwim = Math.min(1, fStateTime / 0.12);
         return c;
     }
 

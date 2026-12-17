@@ -219,7 +219,7 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents));
         this.mWorld.registerSystem(new LifetimeSystem());
         this.mWorld.registerSystem(new CharacterRenderSystem(this.mRenderer, this.mCamera, () -> this.mSquads.active(), mCharacter,
-                this.mCast, () -> this.mGameContainer.getGameLoop().getGameTime()));
+                this.mCast, this.mMask, () -> this.mGameContainer.getGameLoop().getGameTime()));
         this.mWorld.registerSystem(new RenderSystem(this.mRenderer));
         this.mSquads = this.createSquads(mCharacter);
         this.mCommand = CharacterCommand.NONE;

@@ -22,6 +22,7 @@ import graphics.renderer2d.Renderer2D;
 import graphics.renderer2d.Viewport;
 import javafx.scene.canvas.Canvas;
 import resources.TextureLoader;
+import terrain.TerrainMask;
 
 import java.util.Arrays;
 import java.util.List;
@@ -105,7 +106,7 @@ public class CharacterRenderTest {
         Entity mActive = mFirst;
         Renderer2D r = new Renderer2D(new Canvas(320, 200).getGraphicsContext2D(), new Viewport(320, 200));
         w.registerSystem(new CharacterRenderSystem(r, new Camera2D(0, 0, 1.0), () -> mActive, CharacterSettings.defaults(),
-                PuppetCast.load(mTeams), () -> 1.0));
+                PuppetCast.load(mTeams), new TerrainMask(320, 200), () -> 1.0));
         r.begin(0xFF000000);
         w.render(0);
         r.pushTransform();

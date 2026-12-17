@@ -14,6 +14,7 @@ import ecs.components.CircleColliderComponent;
 import ecs.components.SleepComponent;
 import ecs.components.TransformComponent;
 import ecs.components.VelocityComponent;
+import game.Bodies;
 import math.Vector2D;
 import terrain.TerrainMask;
 
@@ -25,8 +26,8 @@ import java.util.function.Function;
  */
 public final class CharacterControllerSystem implements GameSystem {
 
-    /** La mira parte dalle spalle, non dal centro del cerchio (px verso l'alto). */
-    public static final double AIM_HEIGHT = 10.0;
+    /** Altezza delle spalle rispetto a quella della figura. */
+    private static final double SHOULDERS = 21.0 / 36.0;
 
     private final TerrainMask mMask;
     private final CharacterSettings mSettings;
@@ -38,6 +39,11 @@ public final class CharacterControllerSystem implements GameSystem {
         this.mMask = mMask;
         this.mSettings = mSettings;
         this.mCommands = mCommands;
+    }
+
+    /** La mira parte dalle spalle: quanto stanno sopra il centro del cerchio (px). */
+    public static double aimHeight(CharacterSettings mSettings) {
+        return mSettings.height() * SHOULDERS - Bodies.CHARACTER_RADIUS;
     }
 
     @Override
@@ -56,8 +62,12 @@ public final class CharacterControllerSystem implements GameSystem {
     }
 
     private void move(World mWorld, Entity mEntity, CharacterComponent c, Vector2D vPos, CharacterCommand mCommand, double fDt) {
-        c.bCrouched = mCommand.crouch();
         c.bWalking = false;
+        if (c.fWindup > 0) {
+            this.windUp(mWorld, mEntity, c, fDt);
+            return;
+        }
+        c.bCrouched = mCommand.crouch();
         int nDir = c.bCrouched ? 0 : Integer.signum(mCommand.walk());
         if (nDir != 0) {
             c.nFacing = nDir;
@@ -66,9 +76,7 @@ public final class CharacterControllerSystem implements GameSystem {
         }
         if (c.bCrouched) return;
         if (mCommand.jump()) {
-            double vx = this.scaled(this.mSettings.jumpSpeedX(), c.mSheet.jump()), vy = this.scaled(this.mSettings.jumpSpeedY(), c.mSheet.jump());
-            launch(mWorld, mEntity, c, c.nFacing * vx, -vy);
-            Log.info(LogCategory.CHAR, c.mSheet.name() + " salta");
+            this.windUp(mWorld, mEntity, c, fDt);
             return;
         }
         double fSpeed = this.scaled(this.mSettings.walkSpeed(), c.mSheet.pace()), fDistance = fSpeed * fDt;
@@ -79,6 +87,16 @@ public final class CharacterControllerSystem implements GameSystem {
         c.fWalked += fDistance;
         c.bWalking = true;
         if (mResult == Walker.Result.FALLING) launch(mWorld, mEntity, c, nDir * fSpeed, 0.0);
+    }
+
+    /** Si accuccia e, a caricamento finito, stacca da terra. */
+    private void windUp(World mWorld, Entity mEntity, CharacterComponent c, double fDt) {
+        c.fWindup = this.mSettings.jumpWindup() <= 0 ? 1.0 : c.fWindup + fDt / this.mSettings.jumpWindup();
+        if (c.fWindup < 1.0) return;
+        double vx = this.scaled(this.mSettings.jumpSpeedX(), c.mSheet.jump()), vy = this.scaled(this.mSettings.jumpSpeedY(), c.mSheet.jump());
+        launch(mWorld, mEntity, c, c.nFacing * vx, -vy);
+        c.bJumped = true;
+        Log.info(LogCategory.CHAR, c.mSheet.name() + " salta");
     }
 
     /** Affida il corpo alla fisica con la velocita' data. */
@@ -92,7 +110,7 @@ public final class CharacterControllerSystem implements GameSystem {
 
     private void aim(CharacterComponent c, Vector2D vPos, CharacterCommand mCommand, double fDt) {
         if (Double.isFinite(mCommand.aimX()) && Double.isFinite(mCommand.aimY())) {
-            c.fAimBase = Math.atan2(mCommand.aimY() - (vPos.getY() - AIM_HEIGHT), mCommand.aimX() - vPos.getX());
+            c.fAimBase = Math.atan2(mCommand.aimY() - (vPos.getY() - aimHeight(this.mSettings)), mCommand.aimX() - vPos.getX());
         }
         c.fSwayTime = (c.fSwayTime + fDt) % this.mSettings.swayPeriod();
         double fSway = c.bCrouched ? this.mSettings.crouchSway() : this.mSettings.sway();

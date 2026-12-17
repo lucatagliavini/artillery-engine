@@ -30,6 +30,14 @@ public final class CharacterStateSystem implements GameSystem {
     /** Normale oltre cui il terreno conta come suolo: pendenze fino a circa 45 gradi. */
     private static final double GROUND_NY = -0.7;
 
+    /** Tempo in aria sotto cui l'atterraggio non si ammortizza (s): e' solo un gradino. */
+    private static final double MIN_LANDING_TIME = 0.25;
+
+    /** Velocita' oltre cui chi e' sbalzato e' del tutto inclinato (px/s): rallentando torna in piedi. */
+    private static final double SWIM_SPEED = 220.0;
+    /** Tempi per inclinarsi e per rimettersi in piedi (s). */
+    private static final double SWIM_IN = 0.12, SWIM_OUT = 0.35;
+
     private final CharacterSettings mSettings;
     private final PhysicsEvents mEvents;
     private final Set<Entity> mPushed = new HashSet<>();
@@ -61,7 +69,13 @@ public final class CharacterStateSystem implements GameSystem {
             } else if (!mSleep.bAsleep && c.state == State.GROUNDED) {
                 c.enter(State.AIRBORNE);
             }
+            updateSwim(c, mWorld.getComponent(mEntity, VelocityComponent.class).vVelocity.length(), fDeltaTime);
         });
+    }
+
+    private static void updateSwim(CharacterComponent c, double fSpeed, double fDt) {
+        double fTarget = c.state == State.BLOWN ? Math.min(1.0, fSpeed / SWIM_SPEED) : 0.0;
+        c.fSwim = fTarget > c.fSwim ? Math.min(fTarget, c.fSwim + fDt / SWIM_IN) : Math.max(fTarget, c.fSwim - fDt / SWIM_OUT);
     }
 
     private void onPushed(World mWorld, Pushed p) {
@@ -70,6 +84,9 @@ public final class CharacterStateSystem implements GameSystem {
         this.mPushed.add(p.entity());
         if (p.speed() >= this.mSettings.blownSpeed()) {
             c.enter(State.BLOWN);
+            // Vola a testa avanti: guarda dove sta andando.
+            double vx = mWorld.getComponent(p.entity(), VelocityComponent.class).vVelocity.getX();
+            if (vx != 0) c.nFacing = vx > 0 ? 1 : -1;
             mWorld.getComponent(p.entity(), BounceComponent.class).fBounciness = Bodies.BLOWN_BOUNCE;
             Log.info(LogCategory.CHAR, String.format(Locale.ROOT, "%s vola via (spinta %.0f px/s)", c.mSheet.name(), p.speed()));
         } else if (c.state == State.GROUNDED) {
@@ -90,7 +107,9 @@ public final class CharacterStateSystem implements GameSystem {
         if (c.state == State.BLOWN) {
             Log.info(LogCategory.CHAR, String.format(Locale.ROOT, "%s si ferma dopo un volo di %.1f s", c.mSheet.name(), c.fStateTime));
         }
+        boolean bLanding = c.state == State.AIRBORNE && c.fStateTime > MIN_LANDING_TIME;
         c.enter(State.GROUNDED);
+        c.bLanding = bLanding;
         mWorld.getComponent(mEntity, BounceComponent.class).fBounciness = 0.0;
     }
 

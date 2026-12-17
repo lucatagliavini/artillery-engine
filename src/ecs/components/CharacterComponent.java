@@ -34,6 +34,14 @@ public class CharacterComponent implements Component {
     public double fSwayTime = 0.0;
     /** Tempo trascorso nello stato corrente (s). */
     public double fStateTime = 0.0;
+    /** Caricamento del salto, da 0 (nessuno) a 1 (stacco): il personaggio si accuccia prima di saltare. */
+    public double fWindup = 0.0;
+    /** Quanto e' inclinato chi e' sbalzato: da 0 (in piedi) a 1; cambia per gradi, anche se un urto lo ferma di colpo. */
+    public double fSwim = 0.0;
+    /** In aria per un salto, non per una caduta. */
+    public boolean bJumped = false;
+    /** Appena atterrato da un salto o da una caduta: le gambe assorbono il colpo. */
+    public boolean bLanding = false;
     /** Strada percorsa camminando (px). */
     public double fWalked = 0.0;
 
@@ -46,6 +54,9 @@ public class CharacterComponent implements Component {
     public void enter(State mNew) {
         this.state = mNew;
         this.fStateTime = 0.0;
+        this.fWindup = 0.0;
+        this.bJumped = false;
+        this.bLanding = false;
         if (mNew == State.GROUNDED) return;
         this.bWalking = false;
         this.bCrouched = false;

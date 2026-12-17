@@ -7,6 +7,7 @@ package core.config;
  * @param walkSpeed velocita' di camminata (px/s)
  * @param jumpSpeedX velocita' in avanti del salto (px/s)
  * @param jumpSpeedY velocita' verso l'alto del salto (px/s)
+ * @param jumpWindup tempo in cui si accuccia prima di staccare (s)
  * @param maxStep gradino piu' alto superabile camminando (px); limita anche la pendenza
  * @param sway oscillazione del mirino in piedi (gradi)
  * @param crouchSway oscillazione del mirino da abbassato (gradi)
@@ -22,6 +23,7 @@ public record CharacterSettings(
         double walkSpeed,
         double jumpSpeedX,
         double jumpSpeedY,
+        double jumpWindup,
         double maxStep,
         double sway,
         double crouchSway,
@@ -46,6 +48,7 @@ public record CharacterSettings(
                 c.getDouble("character.walkSpeed", d.walkSpeed, 0.0, 500.0),
                 c.getDouble("character.jumpSpeedX", d.jumpSpeedX, 0.0, 2000.0),
                 c.getDouble("character.jumpSpeedY", d.jumpSpeedY, 0.0, 2000.0),
+                c.getDouble("character.jumpWindup", d.jumpWindup, 0.0, 1.0),
                 c.getDouble("character.maxStep", d.maxStep, 0.0, 11.0),
                 c.getDouble("character.sway", d.sway, 0.0, 45.0),
                 c.getDouble("character.crouchSway", d.crouchSway, 0.0, 45.0),
@@ -58,6 +61,6 @@ public record CharacterSettings(
     }
 
     public static CharacterSettings defaults() {
-        return new CharacterSettings(36.0, 70.0, 140.0, 330.0, 10.0, 4.0, 1.0, 2.5, 150.0, 100.0, 0.15, SpawnMode.RANDOM, 120.0);
+        return new CharacterSettings(52.0, 70.0, 140.0, 330.0, 0.12, 10.0, 4.0, 1.0, 2.5, 150.0, 100.0, 0.15, SpawnMode.RANDOM, 120.0);
     }
 }

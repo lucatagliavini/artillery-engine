@@ -39,6 +39,7 @@ public class CharacterSystemTest {
     private static final double PUSH = 2800.0;
     private static final int W = 1200, H = 600, FLOOR = 400;
     private static final CharacterSettings SETTINGS = CharacterSettings.defaults();
+    private static final double AIM = CharacterControllerSystem.aimHeight(SETTINGS);
 
     public static void runAllTests() {
         Log.configure(LogLevel.OFF, Map.of(), null);
@@ -184,8 +185,11 @@ public class CharacterSystemTest {
         Entity e = t.standing(300);
         t.mCommand = new CharacterCommand(0, true, false, Double.NaN, Double.NaN);
         t.w.update(DT);
-        LogTest.assertEquals(State.AIRBORNE, t.ch(e).state, "in aria");
+        LogTest.assertEquals(State.GROUNDED, t.ch(e).state, "prima si accuccia");
+        LogTest.assertTrue(t.ch(e).fWindup > 0, "caricamento iniziato");
         t.mCommand = CharacterCommand.NONE;
+        t.run(SETTINGS.jumpWindup());
+        LogTest.assertEquals(State.AIRBORNE, t.ch(e).state, "in aria");
         t.untilGrounded(e, 2);
         LogTest.assertTrue(t.pos(e).getX() > 350 + R, "oltre il muro: x " + t.pos(e).getX());
         near(FLOOR - R, t.pos(e).getY(), 0.1, "di nuovo a terra");
@@ -211,9 +215,9 @@ public class CharacterSystemTest {
         LogTest.assertTrue(s.pos(e).getX() == x, "abbassato non cammina");
         LogTest.assertTrue(s.ch(e).bCrouched && !s.ch(e).bWalking, "abbassato");
         LogTest.assertEquals(State.GROUNDED, s.ch(e).state, "abbassato non salta");
-        s.mCommand = aim(600, s.pos(e).getY() - 10, true);
+        s.mCommand = aim(600, s.pos(e).getY() - AIM, true);
         near(1, swayOf(s, e), 0.05, "oscillazione da abbassato");
-        s.mCommand = aim(600, s.pos(e).getY() - 10, false);
+        s.mCommand = aim(600, s.pos(e).getY() - AIM, false);
         near(4, swayOf(s, e), 0.05, "oscillazione in piedi");
         Scene t = new Scene();
         Entity mSteady = t.standing(300, sheet(3, 5, 3));
@@ -225,7 +229,7 @@ public class CharacterSystemTest {
         Entity e = s.standing(300);
         double[][] mCases = {{100, 0, 0}, {0, -100, -90}, {-100, 100, 135}};
         for (double[] c : mCases) {
-            s.mCommand = aim(s.pos(e).getX() + c[0], s.pos(e).getY() - 10 + c[1], true);
+            s.mCommand = aim(s.pos(e).getX() + c[0], s.pos(e).getY() - AIM + c[1], true);
             s.w.update(DT);
             near(c[2], Math.toDegrees(s.ch(e).fAim), SETTINGS.crouchSway() + 1e-6, "mira verso " + c[2]);
         }
@@ -289,7 +293,10 @@ public class CharacterSystemTest {
             s.run(0.2);
             mEnd[k] = new double[]{s.vel(e).getX(), s.vel(e).getY(), s.pos(e).getX()};
             s.mCommand = CharacterCommand.NONE;
+            LogTest.assertTrue(s.ch(e).fSwim > 0.9, "inclinato in volo");
             s.untilGrounded(e, 15);
+            s.run(0.4);
+            near(0, s.ch(e).fSwim, 0, "di nuovo in piedi");
             near(0, s.w.getComponent(e, BounceComponent.class).fBounciness, 0, "non rimbalza piu'");
         }
         LogTest.assertTrue(Arrays.equals(mEnd[0], mEnd[1]), "i comandi non cambiano il volo");

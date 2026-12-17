@@ -267,8 +267,8 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
 
 ### 5.6 Personaggi
 
-- Corpo: cerchio di raggio 11 px per la fisica; disegno a marionetta alto `character.height` px (36), coi piedi sul
-  fondo del cerchio e la testa che sporge sopra.
+- Corpo: cerchio di raggio 11 px per la fisica; disegno a marionetta alto `character.height` px (52, deciso
+  con l'utente il 2026-12-17; prima 36), coi piedi sul terreno (su un pendio una gamba si piega) e la testa che sporge sopra.
 - **Fermo a terra = addormentato** per la fisica: cammina spostato dalla sua logica; lo svegliano esplosioni e
   terreno che manca.
 - **Camminata** (←/→ o A/D): avanza lungo la superficie; sale gradini fino a
@@ -278,13 +278,14 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
   verso il cursore, così il braccio non mira mai all'indietro. Il salto va dove guarda.
 - **Salto** (↑ o W): impulso fisso in avanti nella direzione in cui guarda il personaggio;
   in volo è un cerchio balistico (senza rimbalzo, o rimbalzo molto basso); all'atterraggio
-  torna a camminare.
+  torna a camminare. Prima dello stacco si accuccia per `character.jumpWindup` secondi (0.12), poi si distende,
+  raccoglie le gambe nel punto più alto e le ridistende scendendo (deciso con l'utente, 2026-12-17).
 - **Abbassarsi** (↓ o S): fermo sul posto, riduce l'oscillazione del mirino (non cammina).
 - **Mirino**: segue sempre il cursore del mouse (angolo personaggio→cursore, in coordinate
   mondo). Per le armi imbracciate (granata, fucile) l'angolo **oscilla lentamente** in
   piedi; da abbassati l'ampiezza è ridotta (valori da config).
 - **Sbalzato** da un'esplosione (sez. 5.13): diventa corpo balistico finché si assesta, poi torna a
-  camminare. Contro pareti, soffitto e bordi della mappa **rimbalza** e resta nella mappa.
+  camminare. In volo è inclinato e "nuota" con braccia e gambe, senza girare su se stesso (deciso con l'utente, 2026-12-17). Contro pareti, soffitto e bordi della mappa **rimbalza** e resta nella mappa.
   **Nessun danno da urto, caduta o volo**: conta solo il danno dell'esplosione (deciso
   dall'utente, 2026-12-15).
 - **Caratteristiche** (deciso con l'utente, 2026-12-15), da 1 a 5, 3 = normale, uguali per giocatore e AI: **vita** (HP),

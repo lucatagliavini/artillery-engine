@@ -59,7 +59,7 @@ public class CharacterConfigTest {
     private static void testDefaults() throws Exception {
         load();
         LogTest.assertEquals(CharacterSettings.defaults(), Settings.character(), "valori base di default");
-        LogTest.assertEquals(36.0, Settings.character().height(), "altezza");
+        LogTest.assertEquals(52.0, Settings.character().height(), "altezza");
         LogTest.assertEquals(SpawnMode.RANDOM, Settings.character().spawnMode(), "modalita' di caduta");
     }
 

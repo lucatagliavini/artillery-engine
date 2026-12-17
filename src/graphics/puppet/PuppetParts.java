@@ -69,7 +69,7 @@ public final class PuppetParts {
     /** Altezza della figura ferma, con la testa a HEAD_SCALE, in unita' dello scheletro. */
     public static final double FIGURE_HEIGHT = 1043;
     /** Altezze in pixel della figura per cui i pezzi sono pronti. */
-    public static final int[] LEVELS = {48, 96, 192};
+    public static final int[] LEVELS = {56, 112, 224};
     public static final String MANNEQUIN = "base/mannequin.png";
 
     private static final int OUTLINE = 0xFF4A2008;

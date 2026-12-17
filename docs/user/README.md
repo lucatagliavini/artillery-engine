@@ -107,6 +107,8 @@ Personaggi, sempre in `game.properties` (le caratteristiche delle schede corregg
 |--------|---------|-------------|
 | `character.walkSpeed` / `character.maxStep` | 70 / 10 | velocità di camminata (px/s); gradino più alto superabile (px), limita anche la pendenza |
 | `character.jumpSpeedX` / `character.jumpSpeedY` | 140 / 330 | velocità del salto in avanti e verso l'alto (px/s) |
+| `character.height` | 52 | altezza delle figure (px); il corpo fisico resta un cerchio di raggio 11 |
+| `character.jumpWindup` | 0.12 | tempo in cui si accuccia prima di staccare (s); 0 = salta subito |
 | `character.sway` / `character.crouchSway` / `character.swayPeriod` | 4 / 1 / 2.5 | oscillazione del mirino in piedi e da abbassato (gradi), durata di un'oscillazione (s) |
 | `character.blownSpeed` | 150 | spinta oltre cui un'esplosione fa volare via il personaggio (px/s) |
 | `spawn.mode` / `spawn.distance` | RANDOM / 120 | squadre mescolate (`RANDOM`) o separate (`GROUPED`); distanza minima tra i personaggi (px) |
@@ -122,7 +124,7 @@ Squadre in `team1.properties` e `team2.properties`, una scheda per personaggio i
 | `skin` / `build` | `#FFFDB27F` / 1.0 | colore della pelle; corporatura (0.8-1.25) |
 | `stat.health`, `stat.pace`, `stat.jump`, `stat.steady`, `stat.arm`, `stat.bulk` | 3 | caratteristiche da 1 a 5: vita, passo, salto, mano ferma, braccio, stazza |
 
-Un foglio vuoto o mancante diventa il manichino. `character.height` (36) è l'altezza delle figure in px.
+Un foglio vuoto o mancante diventa il manichino.
 
 File `resources/config/map.properties` (mappa e terreno, commentato):
 

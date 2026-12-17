@@ -19,8 +19,13 @@ public final class Puppet {
      */
     public record Placed(Part part, Layer layer, boolean far, double x, double y, double angle) {}
 
-    /** Altezza sopra l'origine del centro attorno a cui gira chi e' sbalzato. */
-    public static final double CENTER = 489;
+    /** Terreno sotto la figura: quota alla distanza x dall'origine, positiva se piu' in basso dei piedi; NaN se non c'e'. */
+    @FunctionalInterface
+    public interface Ground {
+        Ground FLAT = x -> 0;
+
+        double at(double x);
+    }
 
     // Giunti, misurati sul manichino; spalle e anche si allargano con la corporatura.
     private static final double FAR_SHOULDER_X = 98, FAR_SHOULDER_Y = -256, NEAR_SHOULDER_X = -100, NEAR_SHOULDER_Y = -250;
@@ -28,23 +33,67 @@ public final class Puppet {
     private static final double FAR_HIP_X = 44, NEAR_HIP_X = -42, HIP_Y = -18;
     private static final double KNEE_X = -10, KNEE_Y = 186.56;
     private static final double NECK_X = 12, NECK_Y = -322;
-    /** Distanza del bacino da CENTER. */
-    private static final double TURN_Y = 60;
     /** Profilo della suola rispetto al ginocchio, dal tacco alla punta (uguale in tutti i fogli entro 6 unita'). */
     private static final double[][] SOLE = {{-50, 240}, {-31, 249}, {0, 254}, {60, 254}, {114, 249}, {130, 242}};
+    /** Centro della suola, dove si misura il terreno. */
+    private static final double SOLE_X = 30;
+    /** Ingombro di pugno e testa (centro rispetto al giunto, raggio): chi e' sbalzato poggia sul punto piu' basso. */
+    private static final double FIST_Y = 187, FIST_RADIUS = 55, HEAD_Y = -130, HEAD_RADIUS = 135;
+    /** Per accorciare una gamba il ginocchio si piega piu' della coscia: il piede resta quasi sotto l'anca. */
+    private static final double KNEE_RATIO = 1.6;
+    private static final double MAX_BEND = 80;
+    /** Quanto una scarpa puo' coprire il terreno (circa 1 px): senza, basterebbe un dislivello minimo per alzare il ginocchio. */
+    private static final double SOLE_DEPTH = 20;
 
     private Puppet() {
     }
 
     /** Pezzi in ordine di disegno, dal piu' lontano; quelli degli arti piu' volte, per fondere le giunture (Layer). fBuild = corporatura della scheda (1 = manichino). */
     public static List<Placed> layout(PuppetPose p, double fBuild) {
-        Joint mHips;
-        if (p.turn() == 0) {
-            double fGround = Math.max(lowest(p.nearThigh(), p.nearKnee(), fBuild), lowest(p.farThigh(), p.farKnee(), fBuild));
-            mHips = new Joint(0, -fGround, 0);
-        } else {
-            mHips = new Joint(0, -CENTER, -p.turn()).child(0, TURN_Y, 0);
+        return layout(p, fBuild, Ground.FLAT, false);
+    }
+
+    /**
+     * Come sopra, coi piedi sul terreno dato: il bacino scende verso il piede piu' basso e l'altra gamba si piega.
+     * @param bPlanted entrambi i piedi a terra; false nel passo, dove quello alzato resta alzato
+     */
+    public static List<Placed> layout(PuppetPose p, double fBuild, Ground mGround, boolean bPlanted) {
+        if (p.turn() != 0) return pieces(p, fBuild, -lowestTilted(p, fBuild));
+        Foot mNear = foot(p.nearThigh(), p.nearKnee(), NEAR_HIP_X, fBuild);
+        Foot mFar = foot(p.farThigh(), p.farKnee(), FAR_HIP_X, fBuild);
+        double fHips = -Math.max(mNear.y(), mFar.y());
+        // Altezza dei piedi da terra nella posa in piano.
+        double fNearUp = bPlanted ? 0 : -fHips - mNear.y(), fFarUp = bPlanted ? 0 : -fHips - mFar.y();
+        double fNear = mGround.at(mNear.x()), fFar = mGround.at(mFar.x());
+        if (Double.isNaN(fNear) && Double.isNaN(fFar)) return pieces(p, fBuild, fHips);
+        if (Double.isNaN(fNear)) fNear = fFar;
+        if (Double.isNaN(fFar)) fFar = fNear;
+        fHips = Math.max(fNear - fNearUp - mNear.y(), fFar - fFarUp - mFar.y());
+        double fNearBend = bend(p.nearThigh(), p.nearKnee(), NEAR_HIP_X, fBuild, fHips, fNearUp, fNear, mGround);
+        double fFarBend = bend(p.farThigh(), p.farKnee(), FAR_HIP_X, fBuild, fHips, fFarUp, fFar, mGround);
+        return pieces(p.bent(fNearBend, fNearBend * KNEE_RATIO, fFarBend, fFarBend * KNEE_RATIO), fBuild, fHips);
+    }
+
+    /** Piega della coscia (gradi) che porta il piede a fUp dal terreno; fDefault = quota dove il terreno manca. */
+    private static double bend(double fThigh, double fKnee, double fHipX, double fBuild, double fHips, double fUp, double fDefault, Ground mGround) {
+        double fLow = 0, fHigh = MAX_BEND;
+        if (!tooLow(fThigh, fKnee, fHipX, fBuild, fHips, fUp, fDefault, mGround)) return 0;
+        for (int i = 0; i < 10; i++) {
+            double b = (fLow + fHigh) / 2;
+            if (tooLow(fThigh + b, fKnee + b * KNEE_RATIO, fHipX, fBuild, fHips, fUp, fDefault, mGround)) fLow = b;
+            else fHigh = b;
         }
+        return fHigh;
+    }
+
+    private static boolean tooLow(double fThigh, double fKnee, double fHipX, double fBuild, double fHips, double fUp, double fDefault, Ground mGround) {
+        Foot f = foot(fThigh, fKnee, fHipX, fBuild);
+        double g = mGround.at(f.x());
+        return fHips + f.y() > (Double.isNaN(g) ? fDefault : g) - fUp + SOLE_DEPTH;
+    }
+
+    private static List<Placed> pieces(PuppetPose p, double fBuild, double fHips) {
+        Joint mHips = new Joint(0, fHips, -p.turn());
         Joint mTorso = mHips.child(0, 0, -p.lean());
         double fRise = 1 + p.breath();
         // Le braccia non seguono l'inclinazione del busto: i loro angoli sono rispetto alla verticale.
@@ -75,13 +124,35 @@ public final class Puppet {
         l.add(mUpperJoint.place(mUpper, Layer.CORE, bFar));
     }
 
-    /** Distanza verticale dal bacino al punto piu' basso della scarpa. */
-    private static double lowest(double fThigh, double fKnee, double fBuild) {
-        Joint mShin = new Joint(0, HIP_Y, fThigh).child(KNEE_X, KNEE_Y, -fKnee);
+    /** Piede rispetto al bacino: x del centro della suola, y del suo punto piu' basso. */
+    private record Foot(double x, double y) {}
+
+    private static Foot foot(double fThigh, double fKnee, double fHipX, double fBuild) {
+        Joint mShin = new Joint(fHipX * fBuild, HIP_Y, fThigh).child(KNEE_X, KNEE_Y, -fKnee);
+        return new Foot(mShin.child(SOLE_X, SOLE[2][1], 0).x, lowestSole(mShin, fBuild));
+    }
+
+    private static double lowestSole(Joint mShin, double fBuild) {
         double fMax = Double.NEGATIVE_INFINITY;
         for (double[] v : SOLE) {
             // La gamba si allarga con la radice della corporatura (Part.SHIN).
             fMax = Math.max(fMax, mShin.child(v[0] * Math.sqrt(fBuild), v[1], 0).y);
+        }
+        return fMax;
+    }
+
+    /** Punto piu' basso, rispetto al bacino, di un corpo inclinato: piedi, pugni o testa. */
+    private static double lowestTilted(PuppetPose p, double fBuild) {
+        double fMax = Double.NEGATIVE_INFINITY;
+        for (Placed q : pieces(p, fBuild, 0)) {
+            if (q.layer() != Layer.FULL) continue;
+            Joint j = new Joint(q.x(), q.y(), -Math.toDegrees(q.angle()));
+            fMax = Math.max(fMax, switch (q.part()) {
+                case SHIN -> lowestSole(j, fBuild);
+                case FOREARM -> j.child(0, FIST_Y, 0).y + FIST_RADIUS;
+                case HEAD -> j.child(0, HEAD_Y, 0).y + HEAD_RADIUS;
+                default -> Double.NEGATIVE_INFINITY;
+            });
         }
         return fMax;
     }

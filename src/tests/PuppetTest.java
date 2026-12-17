@@ -10,6 +10,7 @@ import graphics.puppet.Puppet;
 import graphics.puppet.Puppet.Placed;
 import graphics.puppet.PuppetParts;
 import graphics.puppet.PuppetParts.Face;
+import graphics.puppet.PuppetParts.Layer;
 import graphics.puppet.PuppetParts.Part;
 import graphics.puppet.PuppetParts.Sprite;
 import graphics.puppet.PuppetPose;
@@ -67,7 +68,7 @@ public class PuppetTest {
             for (PuppetPose p : mPoses) {
                 double fLowest = Double.NEGATIVE_INFINITY;
                 for (Placed q : Puppet.layout(p, fBuild)) {
-                    if (q.part() == Part.SHIN) fLowest = Math.max(fLowest, lowest(mShin, q));
+                    if (q.part() == Part.SHIN && q.layer() == Layer.FULL) fLowest = Math.max(fLowest, lowest(mShin, q));
                 }
                 assertNear(0, fLowest, 6, "piede a terra, corporatura " + fBuild + ", " + p);
             }
@@ -103,14 +104,25 @@ public class PuppetTest {
         assertNear(v[1], mLower.y(), 0.01, mName + " y");
     }
 
-    /** Dieci pezzi, dal piu' lontano: arti dietro, gamba vicina, busto, testa, braccio vicino sopra tutto. */
+    /** Dal piu' lontano. In ogni arto prima i contorni e poi gli interni, che li coprono alla giuntura. */
     private static void testDrawOrder() {
         List<Placed> l = Puppet.layout(PuppetPose.of(grounded(), false, 0, 0, 0), 1);
-        LogTest.assertTrue(l.size() == 10, "dieci pezzi: " + l.size());
-        for (int i = 0; i < 4; i++) LogTest.assertTrue(l.get(i).far(), "prima gli arti dietro");
-        LogTest.assertTrue(l.indexOf(find(l, Part.TORSO, false)) > l.indexOf(find(l, Part.THIGH, false)), "busto sopra le gambe");
-        LogTest.assertTrue(l.indexOf(find(l, Part.HEAD, false)) > l.indexOf(find(l, Part.TORSO, false)), "testa sopra il busto");
-        LogTest.assertTrue(l.get(9).part() == Part.UPPER_ARM && !l.get(9).far(), "braccio vicino davanti a tutto");
+        LogTest.assertEquals(19, l.size(), "pezzi da disegnare");
+        for (int i = 0; i < l.size(); i++) LogTest.assertEquals(i < 8, l.get(i).far(), "prima gli arti dietro");
+        Part[][] mLimbs = {{Part.UPPER_ARM, Part.FOREARM}, {Part.THIGH, Part.SHIN}};
+        for (Part[] mLimb : mLimbs) {
+            for (boolean bFar : new boolean[] {false, true}) {
+                int nInk = Math.max(l.indexOf(find(l, mLimb[0], bFar)), l.indexOf(find(l, mLimb[1], bFar)));
+                int nCore = Math.min(l.indexOf(find(l, mLimb[0], Layer.CORE, bFar)), l.indexOf(find(l, mLimb[1], Layer.CORE, bFar)));
+                LogTest.assertTrue(nInk < nCore, "interni sopra i contorni: " + mLimb[0]);
+            }
+        }
+        int nTorso = l.indexOf(find(l, Part.TORSO, false));
+        LogTest.assertTrue(nTorso > l.indexOf(find(l, Part.THIGH, Layer.CORE, false)), "busto sopra le gambe");
+        LogTest.assertTrue(nTorso > l.indexOf(find(l, Part.UPPER_ARM, false)), "contorno della spalla dietro il busto");
+        LogTest.assertTrue(nTorso < l.indexOf(find(l, Part.UPPER_ARM, Layer.OPEN, false)), "braccio davanti al busto");
+        LogTest.assertTrue(l.indexOf(find(l, Part.HEAD, false)) > nTorso, "testa sopra il busto");
+        LogTest.assertTrue(l.get(18).part() == Part.UPPER_ARM && l.get(18).layer() == Layer.CORE, "braccio vicino davanti a tutto");
     }
 
     private static void testWalkCycle() {
@@ -202,7 +214,11 @@ public class PuppetTest {
     }
 
     private static Placed find(List<Placed> l, Part mPart, boolean bFar) {
-        return l.stream().filter(p -> p.part() == mPart && p.far() == bFar).findFirst().orElseThrow();
+        return find(l, mPart, Layer.FULL, bFar);
+    }
+
+    private static Placed find(List<Placed> l, Part mPart, Layer mLayer, boolean bFar) {
+        return l.stream().filter(p -> p.part() == mPart && p.layer() == mLayer && p.far() == bFar).findFirst().orElseThrow();
     }
 
     /** Punto del pezzo (rispetto al perno) nelle coordinate della figura. */
@@ -244,7 +260,7 @@ public class PuppetTest {
     }
 
     private static CharacterSheet sheet(double fBuild) {
-        return new CharacterSheet("prova", "Prova", "", "", "", 0xFFB97A50, fBuild, 3, 3, 3, 3, 3, 3);
+        return new CharacterSheet("prova", "Prova", "", "", "", 0, 0xFFB97A50, fBuild, 3, 3, 3, 3, 3, 3);
     }
 
     private static void assertNear(double fExpected, double fActual, double fTolerance, String mMessage) {

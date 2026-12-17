@@ -1,7 +1,9 @@
 package graphics.puppet;
 
+import graphics.puppet.PuppetParts.Layer;
 import graphics.puppet.PuppetParts.Part;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**********************************************************************************************
@@ -15,7 +17,7 @@ public final class Puppet {
      * @param far arto dietro al corpo (versione scurita)
      * @param angle rotazione attorno al perno in radianti, oraria a schermo come Renderer2D.rotate
      */
-    public record Placed(Part part, boolean far, double x, double y, double angle) {}
+    public record Placed(Part part, Layer layer, boolean far, double x, double y, double angle) {}
 
     /** Altezza sopra l'origine del centro attorno a cui gira chi e' sbalzato. */
     public static final double CENTER = 489;
@@ -34,7 +36,7 @@ public final class Puppet {
     private Puppet() {
     }
 
-    /** Dieci pezzi in ordine di disegno, dal piu' lontano. fBuild = corporatura della scheda (1 = manichino). */
+    /** Pezzi in ordine di disegno, dal piu' lontano; quelli degli arti piu' volte, per fondere le giunture (Layer). fBuild = corporatura della scheda (1 = manichino). */
     public static List<Placed> layout(PuppetPose p, double fBuild) {
         Joint mHips;
         if (p.turn() == 0) {
@@ -50,17 +52,27 @@ public final class Puppet {
         Joint mNearArm = mTorso.child(NEAR_SHOULDER_X * fBuild, NEAR_SHOULDER_Y * fRise, p.nearArm() + p.lean());
         Joint mFarLeg = mHips.child(FAR_HIP_X * fBuild, HIP_Y, p.farThigh());
         Joint mNearLeg = mHips.child(NEAR_HIP_X * fBuild, HIP_Y, p.nearThigh());
-        return List.of(
-                mFarArm.child(ELBOW_X, ELBOW_Y, p.farElbow()).place(Part.FOREARM, true),
-                mFarArm.place(Part.UPPER_ARM, true),
-                mFarLeg.child(KNEE_X, KNEE_Y, -p.farKnee()).place(Part.SHIN, true),
-                mFarLeg.place(Part.THIGH, true),
-                mNearLeg.child(KNEE_X, KNEE_Y, -p.nearKnee()).place(Part.SHIN, false),
-                mNearLeg.place(Part.THIGH, false),
-                mTorso.place(Part.TORSO, false),
-                mTorso.child(NECK_X, NECK_Y * fRise, p.head()).place(Part.HEAD, false),
-                mNearArm.child(ELBOW_X, ELBOW_Y, p.nearElbow()).place(Part.FOREARM, false),
-                mNearArm.place(Part.UPPER_ARM, false));
+        Joint mFarFore = mFarArm.child(ELBOW_X, ELBOW_Y, p.farElbow());
+        Joint mNearFore = mNearArm.child(ELBOW_X, ELBOW_Y, p.nearElbow());
+        Joint mNeck = mTorso.child(NECK_X, NECK_Y * fRise, p.head());
+        List<Placed> l = new ArrayList<>(19);
+        limb(l, Part.FOREARM, mFarFore, Part.UPPER_ARM, mFarArm, Layer.FULL, true);
+        limb(l, Part.SHIN, mFarLeg.child(KNEE_X, KNEE_Y, -p.farKnee()), Part.THIGH, mFarLeg, Layer.FULL, true);
+        limb(l, Part.SHIN, mNearLeg.child(KNEE_X, KNEE_Y, -p.nearKnee()), Part.THIGH, mNearLeg, Layer.FULL, false);
+        // Contorno della spalla dove sporge dal busto; davanti al busto il braccio e' aperto in alto.
+        l.add(mNearArm.place(Part.UPPER_ARM, Layer.FULL, false));
+        l.add(mTorso.place(Part.TORSO, Layer.FULL, false));
+        l.add(mNeck.place(Part.HEAD, Layer.FULL, false));
+        limb(l, Part.FOREARM, mNearFore, Part.UPPER_ARM, mNearArm, Layer.OPEN, false);
+        return l;
+    }
+
+    /** Prima i due pezzi col contorno, poi i due interni: alla giuntura resta solo il colore. */
+    private static void limb(List<Placed> l, Part mLower, Joint mLowerJoint, Part mUpper, Joint mUpperJoint, Layer mUpperInk, boolean bFar) {
+        l.add(mLowerJoint.place(mLower, Layer.FULL, bFar));
+        l.add(mUpperJoint.place(mUpper, mUpperInk, bFar));
+        l.add(mLowerJoint.place(mLower, Layer.CORE, bFar));
+        l.add(mUpperJoint.place(mUpper, Layer.CORE, bFar));
     }
 
     /** Distanza verticale dal bacino al punto piu' basso della scarpa. */
@@ -83,8 +95,8 @@ public final class Puppet {
             return new Joint(this.x + dx * c + dy * s, this.y - dx * s + dy * c, this.degrees + fDegrees);
         }
 
-        Placed place(Part mPart, boolean bFar) {
-            return new Placed(mPart, bFar, this.x, this.y, -Math.toRadians(this.degrees));
+        Placed place(Part mPart, Layer mLayer, boolean bFar) {
+            return new Placed(mPart, mLayer, bFar, this.x, this.y, -Math.toRadians(this.degrees));
         }
     }
 }

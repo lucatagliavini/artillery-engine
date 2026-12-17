@@ -64,7 +64,7 @@ public class CharacterSystemTest {
     }
 
     private static CharacterSheet sheet(int nPace, int nSteady, int nBulk) {
-        return new CharacterSheet("t", "Test", "", "", "", 0xFFFDB27F, 1.0, 3, nPace, 3, nSteady, 3, nBulk);
+        return new CharacterSheet("t", "Test", "", "", "", 0, 0xFFFDB27F, 1.0, 3, nPace, 3, nSteady, 3, nBulk);
     }
 
     private static CharacterCommand walk(int nDir) {

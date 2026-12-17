@@ -23,11 +23,33 @@ Le foto e i nomi veri restano fuori dal repository.
 | `heads/<id>.png` | una persona: testa normale e testa spaventata (`sistemista_1` approvata il 2026-12-15: allegarla come riferimento di stile; `consulente_1` approvata il 2026-12-16) |
 | `tops/sistemiste.png`, `bottoms/femminili.png` | corpo femminile: camicia verde, maglietta rossa; completo blu, jeans, beige, marrone (2026-12-17) |
 | `tops/sistemiste_nero.png`, `bottoms/femminili_nero.png` | variante nera: maglietta, camicia; jeans con scarpe diverse (2026-12-17) |
+| `tops/casual`, `tecnici`, `eleganti`, `comodi`, `donna`; `bottoms/casual`, `eleganti` | vestiti in **colore chiave**, buoni per ogni squadra (2026-12-17) |
 | `accessories/<nome>.png` | oggetti dei capitani |
 
 Le **mani** (pugno tondo) le disegna il codice. La **pelle** di avambracci nudi e gambe nude si disegna **grigia** come
 il manichino: il codice la colora come quella della testa. Nei pezzi con pelle nuda niente bianco o grigio nei vestiti
 (es. calze): verrebbero colorati anche loro.
+
+**Colore chiave** (2026-12-17): le parti col colore della squadra si disegnano in ciano `#19B5D6`, ombra `#128AA6`, e il codice le
+ricolora (`team` in `kits.properties`; pantaloni più chiari o scuri con `bottom.tone` nella scheda). Da aggiungere al comando:
+
+```text
+KEY COLOR: code replaces ONE color with the team color. Every area called KEY has exactly two flat tones: base cyan #19B5D6 and
+shadow #128AA6. Use cyan ONLY there; no other blue, teal, turquoise or green in the sheet. Rounded ends at the joints have the flat
+base tone. Cuffs only on the forearm; the torso has no sleeve stubs.
+```
+
+**Busto a tre quarti** (2026-12-17): senza indicazioni esce frontale, con cravatta e bottoni al centro. Allegare `docs/assets/guida_busto.png`
+e aggiungere:
+
+```text
+TORSO IN THREE-QUARTER VIEW FACING RIGHT, like the head and the legs. In the guide image the red curve is the FRONT CENTER LINE of the
+body: collar opening, buttons, tie, zip, cords and front pocket follow it, at about 70-75% of the torso width from the left edge, never
+in the middle. The near side of the chest is wide, the far side is a narrow foreshortened strip. Near shoulder round and big, far
+shoulder mostly hidden. Chest and belly curve out to the right, the back is almost straight. Do not draw the red line or the head.
+```
+
+Il **contorno** si disegna sempre, spesso 9 px come nel manichino: alle giunture lo toglie il codice.
 
 ## 1. Istruzioni del progetto (da incollare)
 

@@ -44,7 +44,7 @@ public class SquadsTest {
 
     private static TeamSettings team(String mName, int iColor) {
         List<CharacterSheet> l = new ArrayList<>();
-        for (int i = 1; i <= 4; i++) l.add(new CharacterSheet(mName + i, mName + i, "", "", "", 0, 1.0, 3, 3, 3, 3, 3, 3));
+        for (int i = 1; i <= 4; i++) l.add(new CharacterSheet(mName + i, mName + i, "", "", "", 0, 0, 1.0, 3, 3, 3, 3, 3, 3));
         return new TeamSettings(mName, iColor, l);
     }
 

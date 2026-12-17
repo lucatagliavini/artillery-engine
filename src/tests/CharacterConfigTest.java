@@ -87,6 +87,7 @@ public class CharacterConfigTest {
                         head=h
                         top=sistemisti.1
                         bottom=classici.B
+                        bottom.tone=-0.4
                         skin=#FF010203
                         build=1.2
                         stat.health=1
@@ -96,7 +97,7 @@ public class CharacterConfigTest {
                         stat.arm=2
                         stat.bulk=1
                         """);
-        LogTest.assertEquals(new CharacterSheet("x", "Tizio", "h", "sistemisti.1", "classici.B", 0xFF010203, 1.2, 1, 2, 4, 5, 2, 1),
+        LogTest.assertEquals(new CharacterSheet("x", "Tizio", "h", "sistemisti.1", "classici.B", -0.4, 0xFF010203, 1.2, 1, 2, 4, 5, 2, 1),
                 Settings.teams().get(1).members().get(0), "scheda letta");
         LogTest.assertEquals("Prova", Settings.teams().get(1).name(), "nome della squadra");
         LogTest.assertEquals(0xFF112233, Settings.teams().get(1).color(), "colore della squadra");

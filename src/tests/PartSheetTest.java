@@ -9,6 +9,7 @@ import graphics.Texture;
 import graphics.puppet.PartSheet;
 import graphics.puppet.PuppetParts;
 import graphics.puppet.PuppetParts.Face;
+import graphics.puppet.PuppetParts.Layer;
 import graphics.puppet.PuppetParts.Part;
 import graphics.puppet.PuppetParts.Sprite;
 import resources.TextureLoader;
@@ -42,7 +43,10 @@ public class PartSheetTest {
             testFaces();
             testNeckPivot();
             testSkinOnlyWhereListed();
+            testTeamColor();
             testFistFollowsForearm();
+            testLayers();
+            testNoLineAtWrist();
             testFarIsDarker();
             testLevels();
             testRepositorySheets();
@@ -74,7 +78,7 @@ public class PartSheetTest {
     }
 
     private static CharacterSheet sheet(String mHead, String mTop, String mBottom) {
-        return new CharacterSheet("x", "x", mHead, mTop, mBottom, SKIN, 1.0, 3, 3, 3, 3, 3, 3);
+        return new CharacterSheet("x", "x", mHead, mTop, mBottom, 0, SKIN, 1.0, 3, 3, 3, 3, 3, 3);
     }
 
     /** Fogli finti per nome; il manichino e' quello vero. */
@@ -253,6 +257,34 @@ public class PartSheetTest {
         assertNear(a.pivotY(), b.pivotY(), 0.01, "altezza del perno");
     }
 
+    /** Ombra di TEAM quanto quella del ciano chiave (140 su 181). */
+    private static final int TEAM_SHADOW = 0xFF305997;
+
+    /** Fogli elencati con "team": il ciano chiave diventa il colore della squadra, ombre e bordi compresi; il resto no. */
+    private static void testTeamColor() throws Exception {
+        int iKey = 0xFF19B5D6, iKeyShadow = 0xFF138CA6, iCream = 0xFFF2E6C9;
+        Texture mTop = rect(rect(blank(), 100, 60, 300, 400, iKey), 100, 60, 100, 400, iCream);
+        rect(mTop, 300, 60, 100, 400, iKeyShadow);
+        Map<String, Texture> mSheets = Map.of("tops/t.png", mTop, "bottoms/b.png", rect(blank(), 100, 60, 150, 400, iKey));
+        String mKits = "top.t.1=team\nbottom.b.A=team\n";
+        Sprite s = build(sheet("", "t.1", ""), mSheets, mKits).get(Part.TORSO, false, TOP_LEVEL);
+        LogTest.assertTrue(share(s, TEAM) > 0.25, "base col colore della squadra");
+        LogTest.assertTrue(share(s, TEAM_SHADOW) > 0.25, "ombra della squadra");
+        LogTest.assertTrue(share(s, iCream) > 0.25, "crema invariato");
+        LogTest.assertTrue(share(build(sheet("", "t.1", ""), mSheets, "").get(Part.TORSO, false, TOP_LEVEL), iKey) > 0.25,
+                "foglio non elencato invariato");
+        assertPremultiplied(s.texture(), "colore della squadra");
+
+        // I pantaloni sono piu' chiari o piu' scuri della maglia, secondo la scheda.
+        double[] fLight = new double[3];
+        for (int i = 0; i < 3; i++) {
+            CharacterSheet c = new CharacterSheet("x", "x", "", "", "b.A", (i - 1) * 0.4, SKIN, 1.0, 3, 3, 3, 3, 3, 3);
+            Texture t = build(c, mSheets, mKits).get(Part.THIGH, false, TOP_LEVEL).texture();
+            fLight[i] = t.getPixel(t.getWidth() / 2, t.getHeight() / 2) >> 8 & 255;
+        }
+        LogTest.assertTrue(fLight[0] + 20 < fLight[1] && fLight[1] + 20 < fLight[2], "tono scuro < squadra < chiaro");
+    }
+
     private static void testSkinOnlyWhereListed() throws Exception {
         Texture mTop = blank();
         for (int i = 0; i < 6; i++) rect(mTop, (i % 3) * 512 + 180, (i / 3) * 512 + 60, 140, 340, GRAY);
@@ -292,6 +324,39 @@ public class PartSheetTest {
         assertNear(1, fSkin[2] / fSkin[0], 0.05, "pugno con avambraccio largo");
     }
 
+    /** CORE: il pezzo senza contorno; OPEN: contorno che manca solo in alto, alla spalla. */
+    private static void testLayers() throws Exception {
+        int iInk = 0xFF4A2008;
+        Texture mTop = rect(rect(blank(), 512 + 180, 60, 140, 400, iInk), 512 + 190, 70, 120, 380, GREEN);
+        PuppetParts p = build(sheet("", "t.1", ""), Map.of("tops/t.png", mTop), "");
+        Sprite mFull = p.get(Part.UPPER_ARM, false, TOP_LEVEL);
+        Sprite mCore = p.get(Part.UPPER_ARM, Layer.CORE, false, TOP_LEVEL);
+        Sprite mOpen = p.get(Part.UPPER_ARM, Layer.OPEN, false, TOP_LEVEL);
+        LogTest.assertTrue(share(mFull, iInk) > 0.05, "intero col contorno");
+        LogTest.assertTrue(share(mCore, iInk) == 0 && share(mCore, GREEN) > 0.95, "interno senza contorno");
+        assertNear(mFull.pivotX(), mCore.pivotX(), 1e-9, "stesso perno");
+        LogTest.assertEquals(mFull.texture().getHeight(), mCore.texture().getHeight(), "stessa misura");
+        int h = mOpen.texture().getHeight(), x = mOpen.texture().getWidth() / 2;
+        LogTest.assertTrue(alpha(mOpen.texture().getPixel(x, 1)) < 30, "spalla aperta");
+        LogTest.assertTrue(near(mOpen.texture().getPixel(x, h - 3), iInk, 30), "contorno al gomito");
+        assertPremultiplied(mCore.texture(), "interno");
+        assertPremultiplied(mOpen.texture(), "spalla aperta");
+    }
+
+    /** Dal gomito al centro del pugno nessuna riga scura; il pugno ha comunque il contorno fuori. */
+    private static void testNoLineAtWrist() throws Exception {
+        Texture mTop = rect(blank(), 1024 + 180, 60, 139, 311, GRAY);
+        Sprite s = build(sheet("", "t.1", ""), Map.of("tops/t.png", mTop), "top.t.1=fore").get(Part.FOREARM, false, TOP_LEVEL);
+        int x = (int) (s.pivotX() - 2 / s.scale());
+        int nFist = (int) (s.pivotY() + 186 / s.scale());
+        for (int y = (int) s.pivotY(); y <= nFist; y++) {
+            LogTest.assertTrue((s.texture().getPixel(x, y) >> 16 & 255) > 130, "riga scura al polso, y=" + y);
+        }
+        boolean bInk = false;
+        for (int y = nFist; y < s.texture().getHeight(); y++) bInk |= near(s.texture().getPixel(x, y), 0xFF4A2008, 40) && alpha(s.texture().getPixel(x, y)) > 250;
+        LogTest.assertTrue(bInk, "contorno sotto il pugno");
+    }
+
     private static void testFarIsDarker() throws Exception {
         Texture mTop = rect(blank(), 1024 + 180, 60, 140, 340, 0xFFC8C864);
         PuppetParts p = build(sheet("", "t.1", ""), Map.of("tops/t.png", mTop), "");
@@ -322,10 +387,12 @@ public class PartSheetTest {
     }
 
     private static void testRepositorySheets() {
-        for (String mName : new String[] {"tops/sistemisti.png", "tops/consulenti.png", "tops/sistemiste.png", "tops/sistemiste_nero.png"}) {
+        for (String mName : new String[] {"tops/sistemisti.png", "tops/consulenti.png", "tops/sistemiste.png", "tops/sistemiste_nero.png",
+                "tops/casual.png", "tops/tecnici.png", "tops/eleganti.png", "tops/comodi.png", "tops/donna.png"}) {
             for (int i = 0; i < 6; i++) assertCell(mName, 3, 2, i);
         }
-        for (String mName : new String[] {"bottoms/classici.png", "bottoms/femminili.png", "bottoms/femminili_nero.png"}) {
+        for (String mName : new String[] {"bottoms/classici.png", "bottoms/femminili.png", "bottoms/femminili_nero.png",
+                "bottoms/casual.png", "bottoms/eleganti.png"}) {
             for (int i = 0; i < 8; i++) assertCell(mName, 4, 2, i);
         }
         for (int i = 0; i < 2; i++) assertCell("heads/sistemista_1.png", 2, 1, i);

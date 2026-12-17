@@ -11,6 +11,7 @@ import resources.TextureLoader;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -45,6 +46,18 @@ public final class PuppetParts {
         }
     }
 
+    /**
+     * Versioni di un pezzo. Disegnando prima i pezzi interi di un arto e poi i loro interni, il contorno sparisce alle
+     * giunture e resta solo attorno alla figura.
+     */
+    public enum Layer {
+        FULL,
+        /** Senza contorno. */
+        CORE,
+        /** Senza contorno alla spalla (solo braccio vicino), cosi' si fonde col busto. */
+        OPEN
+    }
+
     /** Espressioni, nell'ordine delle celle dei fogli a sei teste. */
     public enum Face {NORMAL, SHOCKED, AIMING, PAIN, JOY, KO}
 
@@ -60,6 +73,12 @@ public final class PuppetParts {
     public static final String MANNEQUIN = "base/mannequin.png";
 
     private static final int OUTLINE = 0xFF4A2008;
+    /** Spessore del contorno nei fogli (9 px) piu' la sfumatura verso il colore. */
+    private static final double OUTLINE_WIDTH = 10;
+    /** Fin dove il braccio vicino e' senza contorno sotto la spalla, in pixel del manichino. */
+    private static final double SHOULDER_OPEN = 70;
+    /** Verso cui vanno i pantaloni piu' scuri e piu' chiari della maglia. */
+    private static final int DARK = 0xFF2B2A33, LIGHT = 0xFFF5E8D0;
     /** Pugno rispetto al perno dell'avambraccio, in pixel del manichino: centro, poi angolo e misura dei tre dischi. */
     private static final double FIST_X = -2, FIST_Y = 212;
     private static final double[][] FIST = {{-64, -62, 128, 124}, {-54, -52, 108, 104}, {-54, -52, 96, 92}};
@@ -67,8 +86,12 @@ public final class PuppetParts {
     /** Pezzo a piena risoluzione: perno e scale (unita' dello scheletro per pixel) ancora distinte sui due assi. */
     private record Raw(Texture texture, double pivotX, double pivotY, double scaleX, double scaleY) {}
 
-    private final Map<Part, Sprite[]> mNear = new EnumMap<>(Part.class);
-    private final Map<Part, Sprite[]> mFar = new EnumMap<>(Part.class);
+    /** Riga di kits.properties: vestito nel ciano chiave da colorare, pezzi con pelle nuda. */
+    private record Kit(boolean team, Set<Part> skin) {}
+
+    private record Key(Part part, Layer layer, boolean far) {}
+
+    private final Map<Key, Sprite[]> mSprites = new HashMap<>();
     private final Map<Face, Sprite[]> mFaces = new EnumMap<>(Face.class);
 
     private PuppetParts() {
@@ -88,20 +111,21 @@ public final class PuppetParts {
         Part[] mTopParts = {Part.TORSO, Part.UPPER_ARM, Part.FOREARM};
         Texture mTop = load(mSheets, "tops", c.top());
         int nRow = Math.max(0, "12".indexOf(variant(c.top())));
-        Set<Part> mSkin = skinParts(mKits, "top." + c.top());
+        Kit mKit = kit(mKits, "top." + c.top());
         for (int i = 0; i < mTopParts.length; i++) {
             PartSheet.Piece mPiece = (mTop == null) ? null : PartSheet.piece(mTop, 3, 2, i, nRow);
-            p.add(mTopParts[i], mPiece, mMold, c, iTeamColor, mSkin);
+            p.add(mTopParts[i], mPiece, mMold, c, iTeamColor, mKit);
         }
 
         Part[] mBottomParts = {Part.THIGH, Part.SHIN};
         Texture mBottom = load(mSheets, "bottoms", c.bottom());
         int nOutfit = Math.max(0, "ABCD".indexOf(variant(c.bottom())));
-        mSkin = skinParts(mKits, "bottom." + c.bottom());
+        mKit = kit(mKits, "bottom." + c.bottom());
+        int iBottom = tone(iTeamColor, c.bottomTone());
         for (int i = 0; i < mBottomParts.length; i++) {
             PartSheet.Piece mPiece = (mBottom == null) ? null
                     : PartSheet.piece(mBottom, 4, 2, nOutfit % 2 * 2 + i, nOutfit / 2);
-            p.add(mBottomParts[i], mPiece, mMold, c, iTeamColor, mSkin);
+            p.add(mBottomParts[i], mPiece, mMold, c, iBottom, mKit);
         }
 
         p.addHeads(c.head().isEmpty() ? null : mSheets.apply("heads/" + c.head() + ".png"), mMold, c);
@@ -109,7 +133,12 @@ public final class PuppetParts {
     }
 
     public Sprite get(Part mPart, boolean bFar, int nLevel) {
-        return (bFar ? this.mFar : this.mNear).get(mPart)[nLevel];
+        return this.get(mPart, Layer.FULL, bFar, nLevel);
+    }
+
+    /** Busto e testa hanno solo FULL; OPEN esiste solo per il braccio vicino. */
+    public Sprite get(Part mPart, Layer mLayer, boolean bFar, int nLevel) {
+        return this.mSprites.get(new Key(mPart, mLayer, bFar))[nLevel];
     }
 
     public Sprite head(Face mFace, int nLevel) {
@@ -147,11 +176,19 @@ public final class PuppetParts {
         return mSheets.apply(mFolder + "/" + mRef.substring(0, mRef.lastIndexOf('.')) + ".png");
     }
 
-    private static Set<Part> skinParts(ConfigLoader mKits, String mKey) {
+    /** Colore della squadra, piu' scuro (fTone < 0) o piu' chiaro (fTone > 0) e meno acceso. */
+    private static int tone(int iTeamColor, double fTone) {
+        return PartSheet.blend(0xFF000000 | iTeamColor, fTone < 0 ? DARK : LIGHT, Math.abs(fTone));
+    }
+
+    private static Kit kit(ConfigLoader mKits, String mKey) {
         Set<Part> mParts = EnumSet.noneOf(Part.class);
-        if (!mKits.has(mKey)) return mParts;
+        boolean bTeam = false;
+        if (!mKits.has(mKey)) return new Kit(false, mParts);
         for (String mName : mKits.getString(mKey, "").split(",")) {
             switch (mName.trim()) {
+                case "team" -> bTeam = true;
+                case "torso" -> mParts.add(Part.TORSO);
                 case "upper" -> mParts.add(Part.UPPER_ARM);
                 case "fore" -> mParts.add(Part.FOREARM);
                 case "thigh" -> mParts.add(Part.THIGH);
@@ -160,18 +197,19 @@ public final class PuppetParts {
                 default -> Log.warn(LogCategory.RENDER, mKey + ": pezzo '" + mName.trim() + "' sconosciuto");
             }
         }
-        return mParts;
+        return new Kit(bTeam, mParts);
     }
 
     // ---- montaggio ----
 
-    private void add(Part mPart, PartSheet.Piece mPiece, Texture mMoldSheet, CharacterSheet c, int iTeamColor, Set<Part> mSkin) {
+    private void add(Part mPart, PartSheet.Piece mPiece, Texture mMoldSheet, CharacterSheet c, int iColor, Kit mKit) {
         PartSheet.Piece mMold = mold(mMoldSheet, mPart);
         Texture t;
         if (mPiece == null) {
-            t = PartSheet.tint(mMold.texture(), iTeamColor);
+            t = PartSheet.tint(mMold.texture(), iColor);
         } else {
-            t = mSkin.contains(mPart) ? PartSheet.tint(mPiece.texture(), c.skin()) : mPiece.texture();
+            t = mKit.skin().contains(mPart) ? PartSheet.tint(mPiece.texture(), c.skin()) : mPiece.texture();
+            if (mKit.team()) t = PartSheet.recolor(t, iColor);
         }
         // Pixel del foglio per pixel del manichino: i pezzi disegnati piu' grandi tornano a misura.
         double k = (double) t.getHeight() / mMold.texture().getHeight();
@@ -183,8 +221,24 @@ public final class PuppetParts {
             double fSlim = Math.min(1, t.getWidth() / (k * mMold.texture().getWidth()));
             mRaw = withFist(mRaw, k, fSlim, c.skin());
         }
-        this.mNear.put(mPart, levels(mRaw, false));
-        this.mFar.put(mPart, levels(mRaw, true));
+        this.put(mPart, Layer.FULL, mRaw);
+        if (mPart == Part.TORSO) return;
+        this.put(mPart, Layer.CORE, peel(mRaw, Double.POSITIVE_INFINITY));
+        if (mPart == Part.UPPER_ARM) {
+            double fOpen = mRaw.pivotY() + SHOULDER_OPEN * k;
+            this.mSprites.put(new Key(mPart, Layer.OPEN, false), levels(peel(mRaw, fOpen), false));
+        }
+    }
+
+    private void put(Part mPart, Layer mLayer, Raw r) {
+        Sprite[] mNear = levels(r, false);
+        this.mSprites.put(new Key(mPart, mLayer, false), mNear);
+        // Il busto non sta mai dietro: niente copia scurita.
+        this.mSprites.put(new Key(mPart, mLayer, true), mPart == Part.TORSO ? mNear : levels(r, true));
+    }
+
+    private static Raw peel(Raw r, double fBottom) {
+        return new Raw(PartSheet.peel(r.texture(), OUTLINE_WIDTH, fBottom), r.pivotX(), r.pivotY(), r.scaleX(), r.scaleY());
     }
 
     private static PartSheet.Piece mold(Texture mSheet, Part mPart) {
@@ -204,7 +258,8 @@ public final class PuppetParts {
         for (int i = 0; i < FIST.length; i++) {
             double[] f = FIST[i];
             double q = k * fSlim;
-            PartSheet.ellipse(t, cx + f[0] * q, cy + f[1] * q, f[2] * q, f[3] * q, iColors[i]);
+            // Il contorno va sotto l'avambraccio: cosi' circonda la mano senza tagliare il polso.
+            PartSheet.ellipse(t, cx + f[0] * q, cy + f[1] * q, f[2] * q, f[3] * q, iColors[i], i == 0);
         }
         return new Raw(t, r.pivotX() + nSide, r.pivotY(), r.scaleX(), r.scaleY());
     }
@@ -230,8 +285,8 @@ public final class PuppetParts {
                     : PartSheet.cut(mSheet, nCols, nRows, i % nCols, i / nCols);
             this.mFaces.put(mFace, (t == null) ? mDefault : levels(head(t, mMold, k), false));
         }
-        this.mNear.put(Part.HEAD, mDefault);
-        this.mFar.put(Part.HEAD, mDefault);
+        this.mSprites.put(new Key(Part.HEAD, Layer.FULL, false), mDefault);
+        this.mSprites.put(new Key(Part.HEAD, Layer.FULL, true), mDefault);
     }
 
     /** Testa di un foglio, agganciata dal centro e dal fondo del collo: barba e capelli non la spostano. */

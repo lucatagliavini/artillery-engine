@@ -8,6 +8,7 @@ package core.config;
  * @param head foglio della testa in resources/characters/heads (vuoto = manichino)
  * @param top sopra: foglio e riga, es. sistemisti.1 (vuoto = manichino)
  * @param bottom sotto: foglio e completo, es. classici.B (vuoto = manichino)
+ * @param bottomTone pantaloni rispetto al colore della squadra: negativo = piu' scuri, positivo = piu' chiari, 0 = uguali
  * @param skin colore della pelle (ARGB)
  * @param build corporatura: larghezza della figura, 1 = normale
  * @param health vita
@@ -23,6 +24,7 @@ public record CharacterSheet(
         String head,
         String top,
         String bottom,
+        double bottomTone,
         int skin,
         double build,
         int health,
@@ -38,6 +40,7 @@ public record CharacterSheet(
                 c.getString("head", ""),
                 c.getString("top", ""),
                 c.getString("bottom", ""),
+                c.getDouble("bottom.tone", 0.0, -1.0, 1.0),
                 c.getColor("skin", 0xFFFDB27F),
                 c.getDouble("build", 1.0, 0.8, 1.25),
                 stat(c, "health"), stat(c, "pace"), stat(c, "jump"),

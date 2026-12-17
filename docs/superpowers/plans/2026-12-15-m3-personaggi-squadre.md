@@ -266,7 +266,15 @@ colpo a segno, M4; vittoria, M6), `AIMING` (attivo, a terra e fermo), `NORMAL`. 
 - [ ] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
 - [ ] **Step 5:** commit `feat(puppet): scheletro e pose`.
 
+- **Vestiti e contorni** (2026-12-17, deciso con l'utente): squadra = colore della maglia (Consulenti blu, Sistemisti arancioni), dato
+  dal codice sul ciano chiave dei fogli. Contorno solo attorno alla figura: `Puppet.layout` dà 19 pezzi con `Layer` (`FULL`, `CORE`,
+  `OPEN`); il disegno usa `PuppetParts.get(part, layer, far, level)`.
+
 ### Task 8: Marionette in partita e chiusura
+
+**Caricamento** (misure del 2026-12-17, 8 personaggi): lettura dei fogli circa 0.7 s, pezzi circa 0.9 s in fila o 0.5 s in parallelo; i
+fogli letti occupano circa 100 MB. In questo task: pezzi in parallelo, una volta sola dopo la scelta delle squadre, poi fogli tolti dalla
+memoria. Niente cache su disco per ora.
 
 **Files:** Create `src/graphics/puppet/CharacterRenderSystem.java`; Modify `src/states/MatchState.java`, `CLAUDE.md`, `docs/user/README.md`, design (stato M3); Test: visivo
 

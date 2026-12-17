@@ -95,7 +95,7 @@ public class SpawnPlannerTest {
     /** Caduta vera, sulle mappe di default e su quelle della configurazione del gioco. */
     private static void testDropsStayDry() {
         MapSettings[] mMaps = {defaults(), MapSettings.from(ConfigLoader.load(Path.of("resources", "config", "map.properties")))};
-        CharacterSheet mSheet = new CharacterSheet("t", "Test", "", "", "", 0, 1.0, 3, 3, 3, 3, 3, 3);
+        CharacterSheet mSheet = new CharacterSheet("t", "Test", "", "", "", 0, 0, 1.0, 3, 3, 3, 3, 3, 3);
         CharacterSettings cs = CharacterSettings.defaults();
         for (MapSettings ms : mMaps) {
             for (int nSeed = 1; nSeed <= 10; nSeed++) {

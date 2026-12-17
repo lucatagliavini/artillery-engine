@@ -26,6 +26,7 @@ public class TextureLoader {
     // Path base per le risorse:
     private static String BASE_RESOURCES_PATH = "resources/textures/";
     private static final String BACKGROUNDS_PATH = "resources/backgrounds/";
+    private static final String CHARACTERS_PATH = "resources/characters/";
 
 
     /** Carica una texture da file con caching automatico. */
@@ -53,6 +54,20 @@ public class TextureLoader {
     /** Carica uno sfondo da resources/backgrounds/ (senza cache: ne serve uno per mappa). */
     public static Texture loadBackground(String filename) {
         return loadFromPath(BACKGROUNDS_PATH + filename);
+    }
+
+    /** Carica un foglio da resources/characters/ con cache (anche dei fogli assenti); null con un solo WARN se manca. */
+    public static Texture loadCharacterSheet(String filename) {
+        String path = CHARACTERS_PATH + filename;
+        if (mTextureCache.containsKey(path)) return mTextureCache.get(path);
+        Texture texture = null;
+        if (new File(path).exists() || TextureLoader.class.getClassLoader().getResource(path) != null) {
+            texture = loadFromPath(path);
+        } else {
+            Log.warn(LogCategory.RENDER, "Foglio '" + path + "' assente: uso il manichino");
+        }
+        mTextureCache.put(path, texture);
+        return texture;
     }
 
     /** Carica una texture da file senza usare la cache. */

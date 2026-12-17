@@ -218,6 +218,11 @@ Decisioni:
   2026-12-16). A 1.0 il collo è largo quanto il colletto o di più e sporge davanti e dietro. La testa del manichino, usata come
   ripiego, resta a 1.0: il suo collo è già giusto. `character.height` si riferisce alla figura con la testa a 0.82.
 
+- **Dall'esecuzione** (2026-12-17): `Part`, `Face` e `Sprite` stanno dentro `PuppetParts`; la corporatura è già nella larghezza dei
+  pezzi, quindi `Puppet.layout` la usa solo per le posizioni. L'altezza della figura è `PuppetParts.FIGURE_HEIGHT` (1043): il Task 7 usa
+  questa al posto di `Puppet.HEIGHT`. Un pixel diventa semitrasparente solo entro 4 px dallo sfondo (la scarpa cremisi di `classici.D`
+  si anneriva) e le macchie sotto 64 px si scartano (un pixel sporco staccava dal collo la testa di Fabry con dolore).
+
 - [ ] **Step 1: test** (fogli finti costruiti in memoria, più i file veri):
   - `testKey`: magenta → alpha 0, colore pieno → alpha 255; nessun pixel con più colore che alpha.
   - `testEmptyCell` e `testMissingSheet`: `build` riesce, i pezzi mancanti hanno il colore della squadra.

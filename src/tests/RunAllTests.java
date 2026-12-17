@@ -25,6 +25,7 @@ public class RunAllTests {
         CharacterSystemTest.runAllTests();
         SpawnPlannerTest.runAllTests();
         SquadsTest.runAllTests();
+        PartSheetTest.runAllTests();
         CameraControllerTest.runAllTests();
         ParallaxBackgroundTest.runAllTests();
         DebugScriptTest.runAllTests();

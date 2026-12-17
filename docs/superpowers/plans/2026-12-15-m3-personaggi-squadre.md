@@ -206,7 +206,7 @@ Decisioni:
 - Alpha dal magenta e pulizia dell'alone: porta `key()` di `docs/prototypes/Puppet.java`, poi premoltiplica.
 - **Misura**: ogni pezzo (per le teste vedi sotto) si scala perché la sua altezza sia quella del pezzo del manichino; il perno è quello del manichino, orizzontalmente rispetto al centro del pezzo. Perni e scale: costruttore di `Puppet.java`.
 - Griglie: manichino 3×2; `tops` 3×2, riga = completo; `bottoms` 4×2, A-D = coppie di celle; `heads` 2×1 (normale, spaventata) oppure 3×2 (le sei di `Face`).
-- **Pelle**: solo nei pezzi elencati in `kits.properties`, dove si colorano i pixel neutri (max − min < 22, verde > 90) in proporzione a 203. Valori iniziali: `top.sistemisti.1=upper,fore`, `top.sistemisti.2=upper,fore`. Altrove bianchi e grigi restano com'erano.
+- **Pelle**: solo nei pezzi elencati in `kits.properties`, dove si colorano i pixel neutri (max − min < 22, verde > 110) in proporzione a 203. Valori iniziali: `top.sistemisti.1=upper,fore`, `top.sistemisti.2=upper,fore`. Altrove bianchi e grigi restano com'erano.
 - Pugno tondo aggiunto all'avambraccio. Pezzi dietro = scuriti (0.74, 0.74, 0.78).
 - **Livelli**: figura alta 48, 96 e 192 px, ridotti con media d'area, 1 px trasparente attorno. Si usa il più piccolo non inferiore all'altezza a schermo: ridurre al volo da 400 px sfarfalla.
 - Foglio assente o cella vuota → pezzo del manichino tinto: vestiti col colore della squadra, testa col colore della pelle.

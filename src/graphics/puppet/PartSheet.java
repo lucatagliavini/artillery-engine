@@ -16,6 +16,8 @@ public final class PartSheet {
     private static final int MIN_ALPHA = 16;
     /** Macchie isolate con meno pixel di cosi' sono rumore del disegno, non un pezzo. */
     private static final int MIN_SHAPE = 64;
+    /** Grigi piu' scuri di cosi' sono vestiti neri o contorni, non pelle da colorare (la pelle in ombra sta sopra 150). */
+    private static final int MIN_SKIN_GRAY = 110;
 
     /** Pezzo ritagliato e posizione del suo angolo nel foglio. */
     record Piece(Texture texture, int x, int y) {}
@@ -139,7 +141,7 @@ public final class PartSheet {
                 int g = (p >> 8 & 255) * 255 / a;
                 int b = (p & 255) * 255 / a;
                 boolean bNeutral = Math.max(r, Math.max(g, b)) - Math.min(r, Math.min(g, b)) < 22;
-                if (bNeutral && g > 90) p = a << 24 | shade(iColor, Math.min(1.1, g / 203.0), a);
+                if (bNeutral && g > MIN_SKIN_GRAY) p = a << 24 | shade(iColor, Math.min(1.1, g / 203.0), a);
             }
             mOut.setPixel(i, p);
         }

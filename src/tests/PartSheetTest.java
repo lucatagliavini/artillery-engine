@@ -265,6 +265,12 @@ public class PartSheetTest {
         LogTest.assertTrue(share(b.get(Part.UPPER_ARM, false, TOP_LEVEL), GRAY) > 0.9, "completo non elencato = grigio");
         LogTest.assertTrue(share(b.get(Part.FOREARM, false, TOP_LEVEL), SKIN) > 0.1, "il pugno ha sempre la pelle");
 
+        // Il riflesso di una manica nera e' un grigio scuro: non e' pelle.
+        int iHighlight = 0xFF5A5F69;
+        Texture mBlack = rect(blank(), 512 + 180, 60, 140, 340, iHighlight);
+        PuppetParts d = build(sheet("", "t.1", ""), Map.of("tops/t.png", mBlack), mKits);
+        LogTest.assertTrue(share(d.get(Part.UPPER_ARM, false, TOP_LEVEL), iHighlight) > 0.9, "riflesso del nero invariato");
+
         Settings.load(Settings.DEFAULT_CONFIG_DIR, null);
         Log.configure(LogLevel.OFF, Map.of(), null);
         PuppetParts c = PuppetParts.build(sheet("", "sistemisti.1", "classici.B"), TEAM);

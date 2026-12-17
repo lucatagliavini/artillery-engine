@@ -182,7 +182,7 @@ BLACK CLOTHES: base color #3E424D, shadow tone #2C2F38, at most one soft highlig
 Outline unchanged. Every part keeps exactly the same size, shape and position.
 ```
 
-I riflessi devono restare sotto il grigio 90: oltre, nei pezzi con pelle nuda il codice li colorerebbe come pelle.
+I riflessi devono restare sotto il grigio 110: oltre, nei pezzi con pelle nuda il codice li colorerebbe come pelle.
 
 ## 4. Teste
 

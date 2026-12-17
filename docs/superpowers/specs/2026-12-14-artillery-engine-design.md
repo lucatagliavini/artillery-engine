@@ -624,6 +624,7 @@ Piano: `plans/2026-12-15-m3-personaggi-squadre.md`.
 *Accettazione*: un personaggio sale una pendenza dolce e si ferma davanti a un muro alto
 (headless su mappa costruita a mano); salta sopra il muro; spawn rispetta distanza minima e
 non finisce in acqua (test headless su 100 seed). Visivo: 8 marionette distinguibili a 36 px, 60 FPS.
+*Stato (2026-12-17)*: implementata; mancano prova dell'utente, revisione del branch e tag `m3`.
 
 **M4 — Armi ed esplosioni**
 `WeaponSystem` (carica, rotella), granata, fucile (hitscan su maschera + personaggi),

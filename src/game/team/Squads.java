@@ -7,8 +7,6 @@ import core.log.LogCategory;
 import ecs.Entity;
 import ecs.World;
 import ecs.components.CharacterComponent;
-import ecs.components.RenderLayer;
-import ecs.components.ShapeRenderComponent;
 import ecs.systems.PhysicsEvents;
 import ecs.systems.PhysicsEvents.Removed;
 import game.Bodies;
@@ -46,7 +44,6 @@ public final class Squads {
             List<Entity> mList = new ArrayList<>();
             for (int i = 0; i < Math.min(mOwn.size(), mTeam.members().size()); i++) {
                 Entity e = Bodies.character(mWorld, mOwn.get(i).x(), mOwn.get(i).y(), mTeam.members().get(i), t, mSettings);
-                mWorld.getComponent(e, ShapeRenderComponent.class).iColor = mTeam.color();
                 mList.add(e);
             }
             if (mList.size() < mTeam.members().size()) {
@@ -66,7 +63,6 @@ public final class Squads {
 
     /** Passa il turno al prossimo vivo, alternando le squadre. */
     public void next() {
-        this.setLayer(RenderLayer.CHARACTER);
         this.mActive = null;
         for (int k = 1; k <= this.mMembers.size(); k++) {
             int t = (this.nTeam + k) % this.mMembers.size();
@@ -77,7 +73,6 @@ public final class Squads {
                 this.nTeam = t;
                 this.nLast[t] = n;
                 this.mActive = mList.get(n);
-                this.setLayer(RenderLayer.CHARACTER_ACTIVE);
                 Log.info(LogCategory.MATCH, "Tocca a " + this.name(t, n) + " (" + this.mTeams.get(t).name() + ")");
                 return;
             }
@@ -115,10 +110,5 @@ public final class Squads {
 
     private String name(int t, int n) {
         return this.mTeams.get(t).members().get(n).name();
-    }
-
-    private void setLayer(int iLayer) {
-        Entity e = this.active();
-        if (e != null) this.mWorld.getComponent(e, ShapeRenderComponent.class).iLayer = iLayer;
     }
 }

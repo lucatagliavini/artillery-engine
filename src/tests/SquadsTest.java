@@ -9,8 +9,6 @@ import core.log.LogLevel;
 import ecs.Entity;
 import ecs.World;
 import ecs.components.CharacterComponent;
-import ecs.components.RenderLayer;
-import ecs.components.ShapeRenderComponent;
 import ecs.components.TransformComponent;
 import ecs.systems.PhysicsEvents;
 import game.team.SpawnPlanner.Spot;
@@ -90,18 +88,13 @@ public class SquadsTest {
         Entity e = c.s.alive(1).get(2);
         LogTest.assertEquals("B3", c.w.getComponent(e, CharacterComponent.class).mSheet.name(), "scheda");
         LogTest.assertEquals(1, c.w.getComponent(e, CharacterComponent.class).nTeam, "squadra");
-        LogTest.assertEquals(0xFF00FF00, c.w.getComponent(e, ShapeRenderComponent.class).iColor, "colore");
         LogTest.assertTrue(c.w.getComponent(e, TransformComponent.class).vPosition.getX() == 600, "terzo posto della squadra");
     }
 
     private static void testRotation() {
         Scene c = new Scene(8);
         LogTest.assertEquals("A1", c.name(), "primo");
-        Entity mFirst = c.s.active();
-        LogTest.assertEquals(RenderLayer.CHARACTER_ACTIVE, c.w.getComponent(mFirst, ShapeRenderComponent.class).iLayer, "davanti agli altri");
         LogTest.assertEquals("B1 A2 B2 A3 B3 A4 B4 A1", c.turns(8), "giro completo");
-        c.s.next();
-        LogTest.assertEquals(RenderLayer.CHARACTER, c.w.getComponent(mFirst, ShapeRenderComponent.class).iLayer, "non piu' di turno");
     }
 
     private static void testSkipsRemoved() {

@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M2c completata → M3 (personaggi e squadre) in corso sul branch `m3-personaggi`, passi 1-7 di 8 fatti
+- **Stato:** M2c completata → M3 (personaggi e squadre) sul branch `m3-personaggi`: passi 1-8 fatti, mancano prova dell'utente, revisione del branch, merge e tag `m3`
 
 ## Ambiente
 
@@ -53,7 +53,7 @@ src/
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi; contatto e avanzamento esatti di un cerchio), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
 ├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), CameraShake, ParallaxBackground, Viewport
-├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli), Puppet (scheletro: angoli → posizione dei pezzi)
+├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli), Puppet (scheletro: angoli → posizione dei pezzi), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), CharacterRenderSystem (disegno in partita e mirino)
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
 │                             #   components/ (dati) e systems/ (Motion, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries, PhysicsEvents: urti, spinte e corpi rimossi)

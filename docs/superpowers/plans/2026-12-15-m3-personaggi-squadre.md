@@ -303,8 +303,8 @@ memoria. Niente cache su disco per ora.
 Piedi a `y + r`; specchiato se `nFacing == -1`; `BLOWN` ruota attorno al centro. Ordine: fermi, in movimento, attivo. Livello scelto da altezza × zoom × scala della finestra.
 Smoothing già attivo su tutto il canvas. Pezzi costruiti una volta per scheda e riusati tra le mappe. Mirino: puntino a 60 px lungo `fAim`, solo per l'attivo. Rimossi i cerchi del Task 5.
 
-- [ ] **Step 1:** implementa; BUILD+TEST → verde.
-- [ ] **Step 2:** script di debug a zoom 1 e 2, `light.ambient` 1 e 0.5: fermo, cammina, salta, abbassato, esplosione accanto a tre personaggi, uno in acqua. Controllare ogni PNG: piedi a terra, nessun alone viola, squadre distinguibili.
-- [ ] **Step 3:** FPS nel log con 8 personaggi e 10 esplosioni in un secondo: entro 2 FPS dalla stessa scena su `main`, altrimenti fermarsi e misurare.
+- [x] **Step 1:** implementa; BUILD+TEST → verde.
+- [x] **Step 2:** script di debug a zoom 1 e 2, `light.ambient` 1 e 0.5: fermo, cammina, salta, abbassato, esplosione accanto a tre personaggi, uno in acqua. Controllare ogni PNG: piedi a terra, nessun alone viola, squadre distinguibili.
+- [x] **Step 3:** FPS nel log con 8 personaggi e 10 esplosioni in un secondo: entro 2 FPS dalla stessa scena su `main`, altrimenti fermarsi e misurare.
 - [ ] **Step 4:** prova dell'utente con mouse e tastiera: passo, salto, attrito dopo un volo (l'utente lo trovava "un po' artificioso"), direzione da fermo.
 - [ ] **Step 5:** aggiorna `CLAUDE.md` (stato, package, fogli), `docs/user/README.md` (tasti, schede) e il design; commit `feat(puppet): marionette in partita`. Merge e tag `m3` solo dopo l'ok dell'utente.

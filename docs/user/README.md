@@ -3,7 +3,7 @@
 Game engine 2D in Java/JavaFX per un gioco di artiglieria a turni su terreno distruttibile
 (genere "Worms-like"). Stato: milestone **M2** completata (terreno, acqua dinamica, corpi fisici, esplosioni) — all'avvio viene generata una
 mappa procedurale distruttibile circondata da acqua che si increspa, esplorabile con la camera.
-In corso **M3**: due squadre da quattro personaggi, per ora cerchi colorati, che camminano, saltano, mirano e volano via con le esplosioni.
+In corso **M3**: due squadre da quattro personaggi animati (Consulenti in blu, Sistemisti in arancione) che camminano, saltano, mirano e volano via con le esplosioni.
 
 ## Requisiti
 
@@ -33,7 +33,7 @@ In corso **M3**: due squadre da quattro personaggi, per ora cerchi colorati, che
 | A / D o ← / → | Il personaggio di turno cammina |
 | W o ↑ | Salta in avanti, nel verso in cui guarda |
 | S o ↓ (tenuto) | Sta abbassato: mirino più fermo, ma non cammina e non salta |
-| Mouse | Mira; da fermo il personaggio guarda verso il cursore |
+| Mouse | Mira (puntino bianco); da fermo il personaggio guarda verso il cursore |
 | I J K L | Spostano la camera |
 | Tasto centrale del mouse (trascina) | Sposta la camera |
 | Ctrl + rotella | Zoom verso il punto sotto il cursore (fino alla mappa intera) |
@@ -111,7 +111,18 @@ Personaggi, sempre in `game.properties` (le caratteristiche delle schede corregg
 | `character.blownSpeed` | 150 | spinta oltre cui un'esplosione fa volare via il personaggio (px/s) |
 | `spawn.mode` / `spawn.distance` | RANDOM / 120 | squadre mescolate (`RANDOM`) o separate (`GROUPED`); distanza minima tra i personaggi (px) |
 
-Squadre in `team1.properties` e `team2.properties`, una scheda per personaggio in `characters/<id>.properties`.
+Squadre in `team1.properties` e `team2.properties`, una scheda per personaggio in `characters/<id>.properties`:
+
+| Chiave | Default | Significato |
+|--------|---------|-------------|
+| `name` | id del file | nome mostrato in gioco |
+| `head` | vuoto | testa: foglio in `resources/characters/heads/`, senza estensione |
+| `top` / `bottom` | vuoto | vestiti: `<foglio>.<variante>` in `tops/` (varianti 1-2) e `bottoms/` (varianti A-D) |
+| `bottom.tone` | 0 | pantaloni rispetto al colore della squadra: da -1 (più scuri) a 1 (più chiari) |
+| `skin` / `build` | `#FFFDB27F` / 1.0 | colore della pelle; corporatura (0.8-1.25) |
+| `stat.health`, `stat.pace`, `stat.jump`, `stat.steady`, `stat.arm`, `stat.bulk` | 3 | caratteristiche da 1 a 5: vita, passo, salto, mano ferma, braccio, stazza |
+
+Un foglio vuoto o mancante diventa il manichino. `character.height` (36) è l'altezza delle figure in px.
 
 File `resources/config/map.properties` (mappa e terreno, commentato):
 

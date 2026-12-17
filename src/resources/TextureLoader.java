@@ -56,8 +56,11 @@ public class TextureLoader {
         return loadFromPath(BACKGROUNDS_PATH + filename);
     }
 
-    /** Carica un foglio da resources/characters/ con cache (anche dei fogli assenti); null con un solo WARN se manca. */
-    public static Texture loadCharacterSheet(String filename) {
+    /**
+     * Carica un foglio da resources/characters/ con cache (anche dei fogli assenti); null con un solo WARN se manca.
+     * Sincronizzato: i pezzi dei personaggi si costruiscono in parallelo.
+     */
+    public static synchronized Texture loadCharacterSheet(String filename) {
         String path = CHARACTERS_PATH + filename;
         if (mTextureCache.containsKey(path)) return mTextureCache.get(path);
         Texture texture = null;
@@ -68,6 +71,11 @@ public class TextureLoader {
         }
         mTextureCache.put(path, texture);
         return texture;
+    }
+
+    /** Toglie dalla cache i fogli dei personaggi: servono solo per costruire i pezzi. */
+    public static synchronized void clearCharacterSheets() {
+        mTextureCache.keySet().removeIf(k -> k.startsWith(CHARACTERS_PATH));
     }
 
     /** Carica una texture da file senza usare la cache. */

@@ -37,6 +37,8 @@ import game.character.PlayerControls;
 import game.team.SpawnPlanner;
 import game.team.Squads;
 import graphics.Texture;
+import graphics.puppet.CharacterRenderSystem;
+import graphics.puppet.PuppetCast;
 import graphics.renderer2d.Camera2D;
 import graphics.renderer2d.CameraController;
 import graphics.renderer2d.CameraShake;
@@ -68,8 +70,6 @@ public class MatchState extends GameState {
     public static final String STATE_NAME = "MATCH_STATE";
     /** Raggio del cratere che da' il tremolio massimo (px). */
     private static final double FULL_SHAKE_RADIUS = 80.0;
-    /** Lunghezza della linea del mirino (px). */
-    private static final double AIM_LINE = 60.0;
     private static final String TERRAIN_ATLAS = "terrains/terrain_atlas.png";
 
     protected Renderer2D mRenderer;
@@ -97,6 +97,8 @@ public class MatchState extends GameState {
 
     protected PhysicsEvents mEvents;
     protected Squads mSquads;
+    /** Pezzi dei personaggi: non dipendono dalla mappa. */
+    protected PuppetCast mCast;
     protected PlayerControls mPlayerControls;
     /** Comando per il personaggio di turno, letto dagli input e consumato dallo step. */
     protected CharacterCommand mCommand = CharacterCommand.NONE;
@@ -146,6 +148,7 @@ public class MatchState extends GameState {
         if (!Settings.map().background().isEmpty()) {
             this.mBackgroundImage = TextureLoader.loadBackground(Settings.map().background());
         }
+        this.mCast = PuppetCast.load(Settings.teams());
         this.generateMap(TerrainGenerator.resolveSeed(Settings.map().seed()));
         this.setPhase(StatePhase.LOADED);
     }
@@ -215,6 +218,8 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(this.mExplosions);
         this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents));
         this.mWorld.registerSystem(new LifetimeSystem());
+        this.mWorld.registerSystem(new CharacterRenderSystem(this.mRenderer, this.mCamera, () -> this.mSquads.active(), mCharacter,
+                this.mCast, () -> this.mGameContainer.getGameLoop().getGameTime()));
         this.mWorld.registerSystem(new RenderSystem(this.mRenderer));
         this.mSquads = this.createSquads(mCharacter);
         this.mCommand = CharacterCommand.NONE;
@@ -291,18 +296,6 @@ public class MatchState extends GameState {
         this.centerOnActive();
     }
 
-    /** Linea del mirino del personaggio di turno. */
-    private void drawAim() {
-        Entity e = this.mSquads.active();
-        if (e == null) return;
-        Vector2D vPos = this.mWorld.getComponent(e, TransformComponent.class).vPosition;
-        double fAim = this.mWorld.getComponent(e, CharacterComponent.class).fAim;
-        double x = vPos.getX(), y = vPos.getY() - CharacterControllerSystem.AIM_HEIGHT;
-        this.mRenderer.setStrokeColor(0xFFFFFFFF);
-        this.mRenderer.setStrokeWidth(2.0);
-        this.mRenderer.drawLine(x, y, x + Math.cos(fAim) * AIM_LINE, y + Math.sin(fAim) * AIM_LINE);
-    }
-
     /** Media mobile esponenziale per i tempi mostrati nell'overlay. */
     private static double ema(double fOld, double fNew) {
         return fOld * 0.95 + fNew * 0.05;
@@ -330,7 +323,6 @@ public class MatchState extends GameState {
                 this.mWaterRenderer.drawBack(this.mRenderer, fX0, fX1, fBottom);
                 this.mTerrainRenderer.draw(this.mRenderer);
                 this.mWorld.render(fAlpha);
-                this.drawAim();
                 if (!bBubblesOnTop) this.mParticleRenderer.drawBubbles(this.mRenderer, this.mParticles);
                 this.mWaterRenderer.drawFront(this.mRenderer, fX0, fX1, fBottom);
                 if (bBubblesOnTop) this.mParticleRenderer.drawBubbles(this.mRenderer, this.mParticles);

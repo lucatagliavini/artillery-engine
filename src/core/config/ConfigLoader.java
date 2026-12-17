@@ -28,7 +28,8 @@ public final class ConfigLoader {
 
     private final Path mSource;
     private final Properties mProperties;
-    private final Map<String, String> mEffective = new TreeMap<>();
+    /** Sincronizzata: i kit dei vestiti sono letti da piu' thread (PuppetCast). */
+    private final Map<String, String> mEffective = Collections.synchronizedMap(new TreeMap<>());
 
 
     private ConfigLoader(Path mSource, Properties mProperties) {

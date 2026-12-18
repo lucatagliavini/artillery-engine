@@ -110,17 +110,31 @@ public final class WeaponCatalog {
         return Collections.unmodifiableList(this.mWeapons);
     }
 
-    /** Armi di default in ordine di categoria; un default che non esiste viene saltato con ERROR. */
+    /** Arma personale del capitano; vuota se l'id e' vuoto, non esiste (ERROR) o non e' da capitano (ERROR). */
+    public Optional<WeaponDef> captainWeapon(String mId) {
+        if (mId.isEmpty()) return Optional.empty();
+        Optional<WeaponDef> w = this.get(mId);
+        if (w.isEmpty() || !w.get().captainOnly()) {
+            Log.error(LogCategory.WEAPON, "captain.weapon: '" + mId + "' " + (w.isEmpty() ? "non esiste" : "non e' un'arma da capitano"));
+            return Optional.empty();
+        }
+        return w;
+    }
+
+    /** Armi di default in ordine di categoria; un default che non esiste, di un'altra categoria o da capitano viene saltato con ERROR. */
     public List<WeaponDef> defaults(WeaponRules r) {
         List<WeaponDef> mOut = new ArrayList<>();
-        String[][] mWanted = {{"weapons.default.arma", r.defaultArma()}, {"weapons.default.esplosivo", r.defaultEsplosivo()},
-                {"weapons.default.incursione", r.defaultIncursione()}};
-        for (String[] m : mWanted) {
-            Optional<WeaponDef> w = this.get(m[1]);
-            if (w.isPresent()) {
-                mOut.add(w.get());
+        String[] mIds = {r.defaultArma(), r.defaultEsplosivo(), r.defaultIncursione()};
+        for (WeaponCategory mCategory : WeaponCategory.values()) {
+            String mKey = "weapons.default." + mCategory.name().toLowerCase(Locale.ROOT), mId = mIds[mCategory.ordinal()];
+            Optional<WeaponDef> w = this.get(mId);
+            if (w.isEmpty()) {
+                Log.error(LogCategory.WEAPON, mKey + ": nessuna arma '" + mId + "', la categoria resta vuota");
+            } else if (w.get().category() != mCategory || w.get().captainOnly()) {
+                Log.error(LogCategory.WEAPON, mKey + ": '" + mId + "' non e' un'arma di squadra della categoria "
+                        + mCategory.label() + ", la categoria resta vuota");
             } else {
-                Log.error(LogCategory.WEAPON, m[0] + ": nessuna arma '" + m[1] + "', la categoria resta vuota");
+                mOut.add(w.get());
             }
         }
         return mOut;

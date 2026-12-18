@@ -70,6 +70,13 @@ public class WeaponCatalogTest {
         LogTest.assertEquals(List.of("spara_ticket", "bug_critico", "aggiornamento_forzato"), d.stream().map(WeaponDef::id).toList(), "armi di default");
         WeaponRules r = new WeaponRules("spara_ticket", "manca", "aggiornamento_forzato", false, false, 8.0);
         LogTest.assertEquals(2, c.defaults(r).size(), "default inesistente saltato");
+        WeaponRules mWrong = new WeaponRules("bug_critico", "reboot_del_capo", "aggiornamento_forzato", false, false, 8.0);
+        LogTest.assertEquals(List.of("aggiornamento_forzato"), c.defaults(mWrong).stream().map(WeaponDef::id).toList(),
+                "default di un'altra categoria o da capitano saltati");
+        LogTest.assertEquals("reboot_del_capo", c.captainWeapon("reboot_del_capo").orElseThrow().id(), "arma del capitano");
+        LogTest.assertTrue(c.captainWeapon("bug_critico").isEmpty(), "un'arma di squadra non e' da capitano");
+        LogTest.assertTrue(c.captainWeapon("").isEmpty(), "nessuna arma");
+        LogTest.assertTrue(c.captainWeapon("manca").isEmpty(), "arma inesistente");
     }
 
     /** game.properties uguale ai default del codice. */

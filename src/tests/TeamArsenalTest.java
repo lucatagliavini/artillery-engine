@@ -41,6 +41,7 @@ public class TeamArsenalTest {
             testGiveAll();
             testNothingLeft();
             testTeamCaptain();
+            testCaptainWeaponNotTeamWeapon();
         } finally {
             Log.configure(LogLevel.INFO, Map.of(), null);
         }
@@ -157,6 +158,15 @@ public class TeamArsenalTest {
         a.nextCategory(false);
         a.cycle(1, false);
         LogTest.assertTrue(a.selected(false) == null, "e nessun errore");
+    }
+
+    /** Un'arma di squadra passata come arma del capitano viene rifiutata: niente colpi infiniti per tutti. */
+    private static void testCaptainWeaponNotTeamWeapon() {
+        TeamArsenal a = new TeamArsenal(CATALOG.defaults(WeaponRules.defaults()), Optional.of(BUG));
+        LogTest.assertEquals(List.of(BUG), a.available(WeaponCategory.ESPLOSIVO, true), "una sola volta");
+        LogTest.assertTrue(a.consume(AIR, false), "incursione usata");
+        TeamArsenal b = new TeamArsenal(List.of(TICKET), Optional.of(AIR));
+        LogTest.assertEquals(0, b.ammo(AIR), "non diventa infinita");
     }
 
     private static void testTeamCaptain() throws IOException {

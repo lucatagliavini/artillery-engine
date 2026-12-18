@@ -1,5 +1,8 @@
 package game.weapon;
 
+import core.log.Log;
+import core.log.LogCategory;
+
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -23,6 +26,10 @@ public final class TeamArsenal {
 
     public TeamArsenal(List<WeaponDef> mStart, Optional<WeaponDef> mCaptainWeapon) {
         for (WeaponDef w : mStart) this.add(w, w.ammo());
+        if (mCaptainWeapon.isPresent() && !mCaptainWeapon.get().captainOnly()) {
+            Log.error(LogCategory.WEAPON, "'" + mCaptainWeapon.get().id() + "' non e' un'arma da capitano (captain.only=false): ignorata");
+            mCaptainWeapon = Optional.empty();
+        }
         this.mCaptainWeapon = mCaptainWeapon;
         if (!mStart.isEmpty()) this.mCategory = mStart.getFirst().category();
     }

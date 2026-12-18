@@ -2,6 +2,7 @@ package tests;
 
 import core.config.ConfigLoader;
 import core.config.WeaponRules;
+import core.Settings;
 import core.log.Log;
 import core.log.LogLevel;
 import game.weapon.WeaponCatalog;
@@ -30,6 +31,7 @@ public class WeaponCatalogTest {
             testLabels();
             testIdentity();
             testParamsDefaults();
+            testValuesLogged();
         } finally {
             Log.configure(LogLevel.INFO, Map.of(), null);
         }
@@ -121,6 +123,22 @@ public class WeaponCatalogTest {
         WeaponCatalog c = WeaponCatalog.load(mRoot);
         LogTest.assertEquals(new WeaponParams.Thrown(900.0, 1.2, true), c.get("l").orElseThrow().params(), "default del lanciato");
         LogTest.assertEquals(new WeaponParams.Direct(1, 5.0, 2000.0), c.get("d").orElseThrow().params(), "default del diretto");
+    }
+
+    /** Valori effettivi delle armi nel log di avvio (regola del progetto). */
+    private static void testValuesLogged() throws IOException {
+        Path mLogs = Files.createTempDirectory("log");
+        try {
+            Settings.load(Settings.DEFAULT_CONFIG_DIR, mLogs);
+            String mLog = Files.readString(mLogs.resolve("engine.log"));
+            LogTest.assertTrue(mLog.contains("config turn.settleTimeout = 8.0"), "regole delle armi nel log");
+            LogTest.assertTrue(mLog.contains("config weapons.default.arma = spara_ticket"), "armi di default nel log");
+            LogTest.assertTrue(mLog.contains("weapon bug_critico speed.max = 900.0"), "parametri dell'arma nel log");
+            LogTest.assertTrue(mLog.contains("weapon reboot_del_capo captain.only = true"), "arma del capitano nel log");
+        } finally {
+            Settings.resetForTests();
+            Log.configure(LogLevel.OFF, Map.of(), null);
+        }
     }
 
     private static void write(Path mDir, String mText) throws IOException {

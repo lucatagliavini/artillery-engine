@@ -94,6 +94,7 @@ public final class Settings {
         MapSettings mMapSettings = MapSettings.from(mMapConfig);
         WaterSettings mWaterSettings = WaterSettings.from(mMapConfig);
         CharacterSettings mCharacterSettings = CharacterSettings.from(mConfig);
+        WeaponRules mWeaponRulesSettings = WeaponRules.from(mConfig);
 
         Log.configure(mSettings.logLevel(), mSettings.logLevelOverrides(), mSettings.logToFile() ? mLogDir : null);
         logValues("config", mConfig);
@@ -109,9 +110,9 @@ public final class Settings {
         mPhysics = mPhysicsSettings;
         mExplosion = mExplosionSettings;
         mCharacter = mCharacterSettings;
+        mWeaponRules = mWeaponRulesSettings;
         mTeams = List.copyOf(mTeamSettings);
         mKits = ConfigLoader.load(mConfigDir.resolve(KITS_CONFIG_FILE));
-        mWeaponRules = WeaponRules.from(mConfig);
         mWeapons = WeaponCatalog.load(WEAPONS_DIR);
 
         mCurrent = mSettings;

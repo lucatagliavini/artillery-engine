@@ -2,6 +2,7 @@ package graphics.puppet;
 
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
+import game.character.Tumble;
 import graphics.puppet.PuppetParts.Face;
 import math.MathUtils;
 
@@ -12,7 +13,7 @@ import math.MathUtils;
  * @param head inclinazione della testa all'indietro
  * @param breath respiro: frazione di cui si alzano spalle e testa
  * @param turn inclinazione in avanti di tutto il corpo, gambe comprese; diversa da 0 solo per chi e' sbalzato
- * @param slope pendenza del terreno su cui si stende chi e' sbalzato, nello stesso verso di turn
+ * @param slope pendenza del terreno su cui e' disteso chi e' sbalzato, nello stesso verso di turn
  */
 public record PuppetPose(
         double lean, double head,
@@ -55,11 +56,24 @@ public record PuppetPose(
      */
     public static PuppetPose of(CharacterComponent c, boolean bActive, double vx, double vy, double fTime, double fHeight) {
         PuppetPose p = standing(c, bActive, vy, fTime, fHeight);
+        if (c.bRising) return rising(c, p, fTime);
         if (c.fTilt == 0) return p;
-        // Vale anche appena atterrato, mentre si rialza.
         PuppetPose mFlight = flight(c, Math.hypot(vx, vy), fTime).withFace(c.state == State.BLOWN ? Face.SHOCKED : p.face);
         double fFromUpright = Math.abs(Math.IEEEremainder(c.fTilt, 360));
         return p.mix(mFlight, smooth(fFromUpright / FLIGHT_TILT)).turned(c.fTilt, c.bTouched ? c.fLieSlope : 0);
+    }
+
+    /**
+     * Si rialza dopo un volo: dalla posa in cui si e' fermato raccoglie braccia e gambe restando disteso, si raddrizza
+     * raccolto, poi da abbassato si alza nella posa normale p.
+     */
+    private static PuppetPose rising(CharacterComponent c, PuppetPose p, double fTime) {
+        double fTuck = Tumble.tuck(c), fRoll = Tumble.roll(c), fStand = Tumble.stand(c);
+        PuppetPose mBall = crouch(fTime);
+        if (fStand > 0) return mBall.mix(p, fStand);
+        PuppetPose mStart = idle(fTime).mix(flight(c, 0, fTime), smooth(Math.abs(c.fRiseFrom) / FLIGHT_TILT));
+        return mStart.mix(mBall, fTuck).withFace(fRoll < 0.5 ? Face.SHOCKED : Face.NORMAL)
+                .turned(c.fTilt, c.fRiseSlope * (1 - fRoll));
     }
 
     private static PuppetPose standing(CharacterComponent c, boolean bActive, double vy, double fTime, double fHeight) {
@@ -90,9 +104,13 @@ public record PuppetPose(
                 30 * a, 8 + 46 * Math.max(0, b), -30 * a, 8 + 46 * Math.max(0, -b), 0.01 * Math.sin(2 * p), 0, Face.NORMAL);
     }
 
+    /**
+     * Abbassato: raccolto come in un salto mortale, ginocchia alte e busto in avanti. Il piede e' fisso allo stinco,
+     * quindi la piega del ginocchio e' uguale all'angolo della coscia: stinco verticale, suola piatta a terra.
+     */
     private static PuppetPose crouch(double t) {
         double s = Math.sin(t * 2.4);
-        return new PuppetPose(16, 10, 30 + s, 60, 30, 60, 74, 118, 58, 112, 0, 0, Face.NORMAL);
+        return new PuppetPose(34, 22 + s, 64 + s, 74, 58, 82, 104, 104, 92, 92, 0.008 * s, 0, Face.NORMAL);
     }
 
     /** Caricamento del salto: accucciato, busto avanti, braccia indietro per lo slancio. */
@@ -109,7 +127,7 @@ public record PuppetPose(
         return TUCK.mix(REACH, smooth(vy / LANDING_SPEED));
     }
 
-    /** Sbalzato: in aria braccia e gambe nuotano; a terra il corpo e' lungo disteso. */
+    /** Sbalzato: in aria braccia e gambe nuotano e restano indietro quando il corpo gira; sul suolo e' lungo disteso. */
     private static PuppetPose flight(CharacterComponent c, double fSpeed, double t) {
         double k = 0.25 + 0.75 * smooth(fSpeed / SWIM_SPEED);
         double a = k * Math.sin(t * 11), b = k * Math.cos(t * 11);
@@ -120,6 +138,7 @@ public record PuppetPose(
         return mSwim.mix(LYING, smooth(c.fLying));
     }
 
+    /** Disteso che scivola: braccia avanti oltre la testa, gambe quasi tese. */
     private static final PuppetPose LYING = new PuppetPose(-2, -14, 142, 16, 166, 10, 6, 10, -8, 14, 0, 0, Face.SHOCKED);
 
     // ---- composizione ----

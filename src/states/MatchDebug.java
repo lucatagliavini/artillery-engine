@@ -6,6 +6,7 @@ import core.debug.DebugScript;
 import core.debug.PngWriter;
 import core.log.Log;
 import core.log.LogCategory;
+import ecs.components.TransformComponent;
 import ecs.systems.PhysicsQueries;
 import effects.ParticleSystem;
 import game.Bodies;
@@ -256,6 +257,12 @@ final class MatchDebug {
                         a.size() > 2 ? Double.parseDouble(a.get(2)) : Settings.camera().debugCarveRadius());
                 case "explode" -> this.debugExplode(Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)),
                         a.size() > 2 ? Double.parseDouble(a.get(2)) : Settings.camera().debugCarveRadius());
+                case "blast" -> {
+                    // Esplosione a (dx, dy) px dal personaggio di turno.
+                    Vector2D v = this.mMatch.mWorld.getComponent(this.mMatch.mSquads.active(), TransformComponent.class).vPosition;
+                    this.debugExplode(v.getX() + Double.parseDouble(a.get(0)), v.getY() + Double.parseDouble(a.get(1)),
+                            a.size() > 2 ? Double.parseDouble(a.get(2)) : Settings.camera().debugCarveRadius());
+                }
                 case "zoom" -> this.mMatch.mCameraController.setTargetZoom(Double.parseDouble(a.get(0)));
                 case "move" -> this.mMatch.mCameraController.moveTo(Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)));
                 case "snap" -> this.mMatch.mCameraController.snap();

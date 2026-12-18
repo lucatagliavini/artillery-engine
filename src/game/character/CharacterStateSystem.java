@@ -12,15 +12,18 @@ import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
 import ecs.components.CircleColliderComponent;
 import ecs.components.SleepComponent;
+import ecs.components.TransformComponent;
 import ecs.components.VelocityComponent;
 import ecs.systems.PhysicsEvents;
 import ecs.systems.PhysicsEvents.Impact;
 import ecs.systems.PhysicsEvents.Pushed;
 import game.Bodies;
+import math.Vector2D;
 
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**********************************************************************************************
  * Transizioni di stato dei personaggi, da cio' che la fisica ha fatto nello step: spinte, atterraggi, sonno,
@@ -37,11 +40,17 @@ public final class CharacterStateSystem implements GameSystem {
     private final CharacterSettings mSettings;
     private final PhysicsEvents mEvents;
     private final Set<Entity> mPushed = new HashSet<>();
-
+    /** Chi spara: il personaggio di turno; null se nessuno. */
+    private final Supplier<Entity> mShooter;
 
     public CharacterStateSystem(CharacterSettings mSettings, PhysicsEvents mEvents) {
+        this(mSettings, mEvents, () -> null);
+    }
+
+    public CharacterStateSystem(CharacterSettings mSettings, PhysicsEvents mEvents, Supplier<Entity> mShooter) {
         this.mSettings = mSettings;
         this.mEvents = mEvents;
+        this.mShooter = mShooter;
     }
 
     @Override
@@ -60,9 +69,7 @@ public final class CharacterStateSystem implements GameSystem {
             if (!(e instanceof Impact i) || this.mPushed.contains(i.entity())) continue;
             CharacterComponent c = character(mWorld, i.entity());
             if (c == null) continue;
-            if (c.state == State.BLOWN) {
-                Tumble.impact(c, i.nx(), i.ny(), i.speed(), mWorld.getComponent(i.entity(), VelocityComponent.class).vVelocity.getX());
-            } else if (c.state == State.AIRBORNE && i.ny() < GROUND_NY) {
+            if (c.state == State.AIRBORNE && i.ny() < GROUND_NY) {
                 stop(mWorld, i.entity(), c);
             }
         }
@@ -72,8 +79,10 @@ public final class CharacterStateSystem implements GameSystem {
             } else if (!mSleep.bAsleep && c.state == State.GROUNDED) {
                 c.enter(State.AIRBORNE);
             }
-            Tumble.update(c, mWorld.getComponent(mEntity, VelocityComponent.class).vVelocity.getY(),
-                    mWorld.getComponent(mEntity, CircleColliderComponent.class).bContact, fDeltaTime);
+            Vector2D v = mWorld.getComponent(mEntity, VelocityComponent.class).vVelocity;
+            CircleColliderComponent mCollider = mWorld.getComponent(mEntity, CircleColliderComponent.class);
+            Tumble.update(c, v.getX(), v.getY(), mCollider.bContact, mCollider.fNormalX, mCollider.fNormalY, fDeltaTime);
+            lookBack(c, mWorld.getComponent(mEntity, TransformComponent.class).vPosition.getX());
         });
     }
 
@@ -87,10 +96,26 @@ public final class CharacterStateSystem implements GameSystem {
             double vx = mWorld.getComponent(p.entity(), VelocityComponent.class).vVelocity.getX();
             Tumble.start(c, vx == 0 ? c.nFacing : vx > 0 ? 1 : -1);
             mWorld.getComponent(p.entity(), BounceComponent.class).fBounciness = Bodies.BLOWN_BOUNCE;
+            c.fLookX = this.shooterX(mWorld, p);
             Log.info(LogCategory.CHAR, String.format(Locale.ROOT, "%s vola via (spinta %.0f px/s)", c.mSheet.name(), p.speed()));
         } else if (c.state == State.GROUNDED) {
             c.enter(State.AIRBORNE);
         }
+    }
+
+    /** Dove guardera' rialzandosi: chi ha sparato; se ha colpito se stesso o non c'e', il punto dell'esplosione. */
+    private double shooterX(World mWorld, Pushed p) {
+        Entity mShooter = this.mShooter.get();
+        if (mShooter == null || mShooter.equals(p.entity())) return p.fromX();
+        TransformComponent t = mWorld.getComponent(mShooter, TransformComponent.class);
+        return t == null ? p.fromX() : t.vPosition.getX();
+    }
+
+    /** Finito il volo si gira verso chi ha sparato: se si rialza, quando e' abbassato e sta per alzarsi. */
+    private static void lookBack(CharacterComponent c, double x) {
+        if (Double.isNaN(c.fLookX) || c.state != State.GROUNDED || (c.bRising && Tumble.stand(c) <= 0)) return;
+        if (Math.abs(c.fLookX - x) > 1) c.nFacing = c.fLookX > x ? 1 : -1;
+        c.fLookX = Double.NaN;
     }
 
     /** Salto o caduta che tocca il suolo: si ferma subito, senza scivolare. Chi e' sbalzato invece rotola. */

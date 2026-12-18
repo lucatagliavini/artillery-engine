@@ -6,6 +6,7 @@ import core.log.Log;
 import core.log.LogLevel;
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
+import game.character.Tumble;
 import graphics.puppet.Puppet;
 import graphics.puppet.Puppet.Placed;
 import graphics.puppet.PuppetParts;
@@ -42,6 +43,7 @@ public class PuppetTest {
             testStatePoses();
             testShortFallKeepsPose();
             testTiltIsContinuous();
+            testRiseIsGrounded();
             testJumpPhases();
             testFeetFollowSlope();
         } finally {
@@ -200,6 +202,39 @@ public class PuppetTest {
             if (mLast != null) LogTest.assertTrue(Math.hypot(q.x() - mLast[0], q.y() - mLast[1]) < 40, "scatto a " + f + " gradi");
             mLast = new double[] {q.x(), q.y()};
             if (f % 180 == 90) LogTest.assertTrue(q.y() > -300, "steso vicino a terra: " + q.y());
+        }
+    }
+
+    /** Scarto ammesso tra il punto piu' basso di chi si rialza e il terreno (unita' dello scheletro). */
+    private static final double RISE_GAP = 60;
+
+    /** Si rialza: da disteso si raccoglie e si alza senza scatti, sempre appoggiato al terreno. */
+    private static void testRiseIsGrounded() {
+        PuppetParts mParts = PuppetParts.build(sheet(1), 0xFF3F73C4);
+        int nLevel = PuppetParts.LEVELS.length - 1;
+        CharacterComponent c = grounded();
+        c.bTouched = true;
+        c.fLying = 1;
+        c.bRising = true;
+        c.fRiseFrom = 90;
+        double[] mLast = null;
+        for (double u = 0; u <= 1.0001; u += 0.01) {
+            c.fRise = Math.min(1, u);
+            c.fTilt = c.fRiseFrom * (1 - Tumble.roll(c));
+            List<Placed> l = Puppet.layout(PuppetPose.of(c, false, 0, 0, 1, 36), 1, Puppet.Ground.FLAT, true);
+            Placed q = find(l, Part.TORSO, false);
+            if (mLast != null) LogTest.assertTrue(Math.hypot(q.x() - mLast[0], q.y() - mLast[1]) < 40, "scatto a " + u);
+            mLast = new double[] {q.x(), q.y()};
+            if (u < 0.05) LogTest.assertTrue(q.y() > -300, "disteso vicino a terra: " + q.y());
+            // Punto piu' basso sui pixel veri dei pezzi: ne' sospeso ne' dentro il terreno (0).
+            double fLowest = Double.NEGATIVE_INFINITY;
+            for (Placed r : l) {
+                if (r.layer() != Layer.FULL) continue;
+                Sprite sp = r.part() == Part.HEAD ? mParts.head(Face.SHOCKED, nLevel) : mParts.get(r.part(), r.far(), nLevel);
+                fLowest = Math.max(fLowest, lowest(sp, r));
+            }
+            if (System.getProperty("dbgrise") != null) System.out.printf("u=%.2f lowest=%.0f%n", u, fLowest);
+            assertNear(0, fLowest, RISE_GAP, "appoggiato a terra a " + u);
         }
     }
 

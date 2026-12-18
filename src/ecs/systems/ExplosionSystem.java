@@ -99,7 +99,7 @@ public final class ExplosionSystem implements GameSystem {
             double fDv = this.pushSpeed(e, mTransform.vPosition, mMass.fMass, mCollider == null ? 0.0 : mCollider.fRadius);
             if (!(fDv > 0.0)) return;
             double fSpeed = this.push(e, mTransform.vPosition, mVelocity.vVelocity, fDv);
-            this.mEvents.add(new PhysicsEvents.Pushed(mEntity, fDv));
+            this.mEvents.add(new PhysicsEvents.Pushed(mEntity, fDv, e.x(), e.y()));
             mPushed[0]++;
             mFastest[0] = Math.max(mFastest[0], fSpeed);
             SleepComponent mSleep = mWorld.getComponent(mEntity, SleepComponent.class);

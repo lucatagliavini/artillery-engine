@@ -39,12 +39,20 @@ public class CharacterComponent implements Component {
     /** Inclinazione in avanti di tutto il corpo (gradi, 0 = in piedi) e sua velocita' (gradi/s): le muove Tumble. */
     public double fTilt = 0.0;
     public double fTiltSpeed = 0.0;
-    /** Volo: ha gia' toccato terra, mezzi giri fatti, pendenza su cui e' steso (gradi, positiva in discesa). */
+    /** Volo: ha gia' toccato il suolo, e la pendenza su cui e' disteso (gradi, positiva se scende nel verso in cui guarda). */
     public boolean bTouched = false;
-    public int nHalfTurns = 0;
+    /** Volo: si e' staccato dal terreno da cui e' partito. */
+    public boolean bLifted = false;
     public double fLieSlope = 0.0;
-    /** Quanto e' steso a contatto col terreno, da 0 (in aria) a 1. */
+    /** Quanto braccia e gambe sono distese a contatto col suolo, da 0 (in aria) a 1. */
     public double fLying = 0.0;
+    /** Si rialza dopo un volo: avanzamento da 0 a 1, inclinazione e pendenza da cui e' partito. */
+    public boolean bRising = false;
+    public double fRise = 0.0;
+    public double fRiseFrom = 0.0;
+    public double fRiseSlope = 0.0;
+    /** Dopo un volo, appena si alza, si gira verso questa x del mondo (chi ha sparato); NaN = nessuna. */
+    public double fLookX = Double.NaN;
     /** In aria per un salto, non per una caduta. */
     public boolean bJumped = false;
     /** Appena atterrato da un salto o da una caduta: le gambe assorbono il colpo. */

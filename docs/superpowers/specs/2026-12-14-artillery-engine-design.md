@@ -280,13 +280,17 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
   in volo è un cerchio balistico (senza rimbalzo, o rimbalzo molto basso); all'atterraggio
   torna a camminare. Prima dello stacco si accuccia per `character.jumpWindup` secondi (0.12), poi si distende,
   raccoglie le gambe nel punto più alto e le ridistende scendendo (deciso con l'utente, 2026-12-17).
-- **Abbassarsi** (↓ o S): fermo sul posto, riduce l'oscillazione del mirino (non cammina).
+- **Abbassarsi** (↓ o S): fermo sul posto, raccolto come in un salto mortale con i piedi piatti a terra; riduce
+  l'oscillazione del mirino (non cammina).
 - **Mirino**: segue sempre il cursore del mouse (angolo personaggio→cursore, in coordinate
   mondo). Per le armi imbracciate (granata, fucile) l'angolo **oscilla lentamente** in
   piedi; da abbassati l'ampiezza è ridotta (valori da config).
 - **Sbalzato** da un'esplosione (sez. 5.13): diventa corpo balistico finché si assesta, poi torna a
-  camminare. Nel primo volo è inclinato e "nuota"; a ogni urto forte si gira di
-  mezzo giro (schiena, poi pancia), da fermo si rialza (deciso con l'utente, 2026-12-17). Niente ragdoll: il corpo è un
+  camminare. Nel primo volo è inclinato e "nuota", tanto più quanto va veloce; toccato il suolo si distende lungo
+  il pendio (testa nel verso del volo, fino a 60°) e ci scivola sopra. Da fermo si rialza in 1.2 s, sempre appoggiato
+  al terreno: porta le ginocchia sotto di sé, si raddrizza raccolto, poi da abbassato si alza; solo allora cammina.
+  Appena si alza si gira verso chi ha sparato (il personaggio di turno al momento dell'esplosione; se ha colpito se
+  stesso, verso l'esplosione). Le capriole a ogni urto sono state provate e scartate (deciso con l'utente, 2026-12-18). Niente ragdoll: il corpo è un
   solo pezzo tirato da una molla smorzata (`Tumble`), gli arti sono pose; la traiettoria resta quella del cerchio. Contro pareti, soffitto e bordi della mappa **rimbalza** e resta nella mappa.
   **Nessun danno da urto, caduta o volo**: conta solo il danno dell'esplosione (deciso
   dall'utente, 2026-12-15).

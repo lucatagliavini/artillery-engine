@@ -133,6 +133,8 @@ public final class TerrainCollisionSystem implements GameSystem {
             }
             bContact = true;
             double nx = c.nx(), ny = c.ny(), vn = vx * nx + vy * ny;
+            mCollider.fNormalX = nx;
+            mCollider.fNormalY = ny;
             if (vn >= -1e-6) {
                 // Contatto di striscio: non frena, il corpo scorre lungo il terreno.
                 double fRest = fMove - fAdvance;

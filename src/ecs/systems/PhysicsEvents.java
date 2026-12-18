@@ -34,8 +34,9 @@ public final class PhysicsEvents implements GameSystem {
     /**
      * Corpo spinto da un'esplosione, uno per esplosione.
      * @param speed velocita' data dalla spinta (px/s), non quella totale del corpo
+     * @param fromX centro dell'esplosione, con fromY
      */
-    public record Pushed(Entity entity, double speed) implements Event {
+    public record Pushed(Entity entity, double speed, double fromX, double fromY) implements Event {
     }
 
     /** Corpo tolto dal mondo dalla fisica; l'entity e' gia' distrutta, resta valida come identita'. */

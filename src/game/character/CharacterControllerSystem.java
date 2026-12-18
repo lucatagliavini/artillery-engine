@@ -29,9 +29,6 @@ public final class CharacterControllerSystem implements GameSystem {
     /** Altezza delle spalle rispetto a quella della figura. */
     private static final double SHOULDERS = 21.0 / 36.0;
 
-    /** Inclinazione entro cui chi si rialza puo' gia' muoversi (gradi). */
-    private static final double STANDING_TILT = 20.0;
-
     private final TerrainMask mMask;
     private final CharacterSettings mSettings;
     private final Function<Entity, CharacterCommand> mCommands;
@@ -67,7 +64,7 @@ public final class CharacterControllerSystem implements GameSystem {
     private void move(World mWorld, Entity mEntity, CharacterComponent c, Vector2D vPos, CharacterCommand mCommand, double fDt) {
         c.bWalking = false;
         // Si sta ancora rialzando dopo un volo.
-        if (Math.abs(c.fTilt) > STANDING_TILT) return;
+        if (c.bRising) return;
         if (c.fWindup > 0) {
             this.windUp(mWorld, mEntity, c, fDt);
             return;

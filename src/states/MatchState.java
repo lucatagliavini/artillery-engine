@@ -217,7 +217,7 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(new TerrainCollisionSystem(this.mMask, mPhysics, this.mEvents));
         this.mWorld.registerSystem(this.mWaterSystem);
         this.mWorld.registerSystem(this.mExplosions);
-        this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents));
+        this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents, () -> this.mSquads.active()));
         this.mWorld.registerSystem(new DebrisSpinSystem());
         this.mWorld.registerSystem(new LifetimeSystem());
         this.mWorld.registerSystem(new CharacterRenderSystem(this.mRenderer, this.mCamera, () -> this.mSquads.active(), mCharacter,

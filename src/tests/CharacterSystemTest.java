@@ -27,9 +27,7 @@ import game.character.CharacterStateSystem;
 import math.Vector2D;
 import terrain.TerrainMask;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -55,6 +53,8 @@ public class CharacterSystemTest {
         testFallsWhenGroundRemoved();
         testBlownWhileWalking();
         testTumble();
+        testLiesAlongSlope();
+        testLooksAtShooter();
         testBlownOnLandingStep();
         testBulk();
         testWeakPush();
@@ -85,6 +85,8 @@ public class CharacterSystemTest {
         final World w = new World();
         final ExplosionSystem x;
         CharacterCommand mCommand = CharacterCommand.NONE;
+        /** Chi spara, per CharacterStateSystem. */
+        Entity mShooter = null;
 
         Scene() {
             TerrainCollisionTest.fill(this.m, 0, FLOOR, W, H, TerrainMask.DIRT);
@@ -98,7 +100,7 @@ public class CharacterSystemTest {
             this.w.registerSystem(new MotionSystem(ps, () -> 0.0));
             this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, ev));
             this.w.registerSystem(this.x);
-            this.w.registerSystem(new CharacterStateSystem(SETTINGS, ev));
+            this.w.registerSystem(new CharacterStateSystem(SETTINGS, ev, () -> this.mShooter));
             this.w.registerSystem(new LifetimeSystem());
         }
 
@@ -298,14 +300,14 @@ public class CharacterSystemTest {
             s.mCommand = CharacterCommand.NONE;
             LogTest.assertTrue(s.ch(e).fTilt > 40 && s.ch(e).fTilt < 90, "inclinato in volo: " + s.ch(e).fTilt);
             s.untilGrounded(e, 15);
-            s.run(1.2);
+            s.run(1.5);
             near(0, s.ch(e).fTilt, 0, "di nuovo in piedi");
             near(0, s.w.getComponent(e, BounceComponent.class).fBounciness, 0, "non rimbalza piu'");
         }
         LogTest.assertTrue(Arrays.equals(mEnd[0], mEnd[1]), "i comandi non cambiano il volo");
     }
 
-    /** Ogni rimbalzo forte lo gira di mezzo giro: prima di schiena, poi di pancia. */
+    /** Niente capriole: inclinato in volo, poi disteso sul suolo; fermo si rialza con calma e solo dopo cammina. */
     private static void testTumble() {
         Scene s = new Scene();
         Entity e = s.standing(600);
@@ -313,22 +315,67 @@ public class CharacterSystemTest {
         s.w.update(DT);
         CharacterComponent c = s.ch(e);
         LogTest.assertEquals(1, c.nFacing, "guarda dove vola");
-        double[] mMax = {0};
-        TerrainCollisionTest.run(s.w, 0.3, () -> mMax[0] = Math.max(mMax[0], c.fTilt));
-        LogTest.assertTrue(!c.bTouched && mMax[0] < 90, "nel primo volo non gira: " + mMax[0]);
-        List<Integer> mTurns = new ArrayList<>();
+        double fMin = 0, fMax = 0, fFlight = 0;
         for (int i = 0; i < 2000 && c.state == State.BLOWN; i++) {
             s.w.update(DT);
-            if (mTurns.isEmpty() || mTurns.getLast() != c.nHalfTurns) mTurns.add(c.nHalfTurns);
+            fMin = Math.min(fMin, c.fTilt);
+            fMax = Math.max(fMax, c.fTilt);
+            if (!c.bTouched) fFlight = Math.max(fFlight, c.fTilt);
         }
-        LogTest.assertTrue(mTurns.size() >= 3 && mTurns.subList(0, 3).equals(List.of(0, 1, 2)), "schiena e poi pancia: " + mTurns);
+        LogTest.assertTrue(fFlight > 40 && fFlight < 90, "inclinato nel primo volo: " + fFlight);
+        LogTest.assertTrue(fMax < 120 && fMin > -10, "non gira su se stesso: " + fMin + ".." + fMax);
+        LogTest.assertTrue(c.fTilt > 60, "fermo, ancora disteso: " + c.fTilt);
         double x = s.pos(e).getX();
         s.mCommand = walk(1);
         s.run(0.05);
         near(x, s.pos(e).getX(), 0, "mentre si rialza non cammina");
-        s.run(1.2);
+        s.run(2.0);
         near(0, c.fTilt, 0, "in piedi");
         LogTest.assertTrue(s.pos(e).getX() > x, "ora cammina");
+    }
+
+    /** Rialzandosi guarda chi ha sparato (a destra, oltre dove atterra); se non c'e', l'esplosione (a sinistra). */
+    private static void testLooksAtShooter() {
+        for (boolean bShooter : new boolean[] {false, true}) {
+            Scene s = new Scene();
+            Entity e = s.standing(500);
+            if (bShooter) s.mShooter = s.standing(1150);
+            s.x.explode(s.pos(e).getX() - 25, FLOOR - 5, 40, PUSH * 0.6);
+            s.w.update(DT);
+            CharacterComponent c = s.ch(e);
+            LogTest.assertEquals(1, c.nFacing, "vola guardando avanti");
+            s.untilGrounded(e, 15);
+            LogTest.assertTrue(s.pos(e).getX() < 1100, "atterra prima del tiratore: " + s.pos(e).getX());
+            s.run(0.1);
+            LogTest.assertEquals(1, c.nFacing, "non si gira mentre si raccoglie");
+            s.run(2.0);
+            LogTest.assertEquals(bShooter ? 1 : -1, c.nFacing, bShooter ? "guarda chi ha sparato" : "guarda l'esplosione");
+        }
+    }
+
+    /** Su un pendio che scende nel verso del volo il corpo si distende lungo il pendio, testa a valle. */
+    private static void testLiesAlongSlope() {
+        Scene s = new Scene();
+        // Rampa di pendenza 0.5 (26.6 gradi) che scende verso destra fino al suolo.
+        for (int x = 0; x < 600; x++) TerrainCollisionTest.fill(s.m, x, FLOOR - 300 + x / 2, x + 1, FLOOR, TerrainMask.DIRT);
+        Entity e = Bodies.character(s.w, 200, FLOOR - 200 - R - 5, sheet(3, 3, 3), 0, SETTINGS);
+        s.run(0.5);
+        s.x.explode(s.pos(e).getX() - 25, s.pos(e).getY() + 5, 30, PUSH * 0.4);
+        s.w.update(DT);
+        CharacterComponent c = s.ch(e);
+        LogTest.assertEquals(State.BLOWN, c.state, "sbalzato");
+        double fSum = 0;
+        int n = 0;
+        for (int i = 0; i < 2000 && c.state == State.BLOWN && s.pos(e).getX() < 560; i++) {
+            s.w.update(DT);
+            if (c.fLying > 0.99 && s.pos(e).getX() > 260) {
+                fSum += c.fTilt;
+                n++;
+            }
+        }
+        LogTest.assertTrue(n > 10, "scivola disteso sulla rampa: " + n + " step");
+        double fSlope = Math.toDegrees(Math.atan(0.5));
+        near(90 + fSlope, fSum / n, 8, "disteso lungo il pendio");
     }
 
     /** Esplosione nello stesso step in cui tocca terra: vince la spinta, non l'atterraggio. */

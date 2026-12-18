@@ -1,6 +1,6 @@
 # M4 — Armi: categorie, inventario di squadra, armi da file
 
-Data: 2026-12-18 · Stato: da approvare · Sostituisce la parte "armi" della M4 nel design
+Data: 2026-12-18 · Stato: approvato · Sostituisce la parte "armi" della M4 nel design
 `2026-12-14-artillery-engine-design.md` (sez. armi e milestone M4); danni e punti vita sono un task a parte.
 
 ## 1. Scopo e perché
@@ -19,7 +19,7 @@ con nomi seri, armi con nomi ridicoli.
    i bonus raccolti (che arrivano più avanti): aggiungere un'arma o munizioni all'inventario è un'operazione esistente
    e testata, anche se in partita ancora nessuno la chiama.
 4. **Capitano**: `captain=<scheda>` nel file della squadra. Ha **un'arma personale in più**, usabile **solo nel suo
-   turno**, con munizioni proprie; compare nella sua categoria solo quando gioca lui; se il capitano muore la squadra
+   turno**, con munizioni infinite; compare nella sua categoria solo quando gioca lui; se il capitano muore la squadra
    la perde (oggi la morte non esiste: il comportamento arriva col task danni, ma la regola "solo nel suo turno" basta).
 5. **Armi descritte da file**: una cartella per arma con immagini e `arma.properties`. Il comportamento si sceglie tra
    pochi tipi scritti in Java: `diretto`, `lanciato`, `dal_cielo`. Arma nuova con tipo esistente = solo file.
@@ -162,7 +162,7 @@ destra, impugnatura in basso a sinistra), fotogrammi in fila, tabella dei fogli 
   nell'inventario** (bonus futuri). Tasto debug **F4** = "dai tutte le armi" alla squadra di turno, per provarle
   con la rotella.
 - **Arma del capitano**: in `captain.weapon=<id>` nel file della squadra; usa uno dei 3 tipi esistenti (nessun
-  tipo nuovo in M4); munizioni **per partita**.
+  tipo nuovo in M4); munizioni **infinite** (deciso dall'utente: bonus fisso finché il capitano è in campo).
 - **Tasto centrale**: click senza movimento = categoria successiva; trascinamento = spostamento della camera di
   debug, come oggi (soglia di pochi pixel).
 - **Testa verso il colpo**: ruota fino a ±70° rispetto al corpo; se il proiettile è dietro, la testa si

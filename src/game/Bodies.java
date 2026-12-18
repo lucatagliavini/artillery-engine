@@ -30,8 +30,7 @@ public final class Bodies {
     /** Raggio (px) e massa relativa di un personaggio: riferimento per la massa delle sfere. */
     public static final double CHARACTER_RADIUS = 11.0;
     public static final double CHARACTER_MASS = 4.0;
-    /** Rimbalzo di un personaggio sbalzato; negli altri stati non rimbalza. */
-    public static final double BLOWN_BOUNCE = 0.35;
+    /** Massa relativa di una scheggia. */
     private static final double DEBRIS_MASS = 0.3;
     /** Rotazione massima di una scheggia in aria, oltre a quella data dal moto (rad/s). */
     private static final double MAX_SPIN = 12.0;

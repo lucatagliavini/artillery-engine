@@ -149,14 +149,14 @@ public record PuppetPose(
         double fArm = Math.toDegrees(Math.atan2(fForward, fDown));
         double fRise = -Math.toDegrees(Math.asin(MathUtils.clamp(fDown, -1, 1)));
         return new PuppetPose(this.lean, this.head + fRise * 0.25, fArm - AIM_ELBOW, AIM_ELBOW, this.farArm, this.farElbow,
-                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, this.turn, mFace);
+                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, this.turn, mFace, this.slope);
     }
 
     /** Stessa posa con cosce e ginocchia piu' piegate (gradi). */
     PuppetPose bent(double fNearThigh, double fNearKnee, double fFarThigh, double fFarKnee) {
         return new PuppetPose(this.lean, this.head, this.nearArm, this.nearElbow, this.farArm, this.farElbow,
                 this.nearThigh + fNearThigh, this.nearKnee + fNearKnee, this.farThigh + fFarThigh, this.farKnee + fFarKnee,
-                this.breath, this.turn, this.face);
+                this.breath, this.turn, this.face, this.slope);
     }
 
     /** Posa intermedia: u = 0 questa, u = 1 l'altra (di cui prende la faccia). */
@@ -166,7 +166,7 @@ public record PuppetPose(
                 lerp(this.farArm, o.farArm, u), lerp(this.farElbow, o.farElbow, u),
                 lerp(this.nearThigh, o.nearThigh, u), lerp(this.nearKnee, o.nearKnee, u),
                 lerp(this.farThigh, o.farThigh, u), lerp(this.farKnee, o.farKnee, u),
-                lerp(this.breath, o.breath, u), lerp(this.turn, o.turn, u), o.face);
+                lerp(this.breath, o.breath, u), lerp(this.turn, o.turn, u), o.face, lerp(this.slope, o.slope, u));
     }
 
     private PuppetPose turned(double fTurn, double fSlope) {
@@ -176,7 +176,7 @@ public record PuppetPose(
 
     private PuppetPose withFace(Face mFace) {
         return new PuppetPose(this.lean, this.head, this.nearArm, this.nearElbow, this.farArm, this.farElbow,
-                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, this.turn, mFace);
+                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, this.turn, mFace, this.slope);
     }
 
     /** Da 0 a 1 con partenza e arrivo morbidi. */

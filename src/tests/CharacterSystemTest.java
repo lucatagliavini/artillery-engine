@@ -292,7 +292,7 @@ public class CharacterSystemTest {
             s.w.update(DT);
             LogTest.assertEquals(State.BLOWN, s.ch(e).state, "sbalzato");
             LogTest.assertTrue(!s.ch(e).bWalking, "non cammina in volo");
-            near(Bodies.BLOWN_BOUNCE, s.w.getComponent(e, BounceComponent.class).fBounciness, 0, "rimbalza");
+            near(SETTINGS.blownBounce(), s.w.getComponent(e, BounceComponent.class).fBounciness, 0, "rimbalza");
             // Con o senza tasto premuto il volo e' identico.
             if (k == 1) s.mCommand = CharacterCommand.NONE;
             s.run(0.2);

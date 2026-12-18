@@ -13,6 +13,8 @@ package core.config;
  * @param crouchSway oscillazione del mirino da abbassato (gradi)
  * @param swayPeriod durata di un'oscillazione (s)
  * @param blownSpeed velocita' della spinta oltre cui il personaggio vola via rotolando (px/s)
+ * @param blownBounce rimbalzo di chi e' sbalzato (0 = nessuno, 1 = elastico)
+ * @param riseTime tempo per rialzarsi da fermo dopo un volo, in cui non si muove (s)
  * @param health punti vita
  * @param statStep effetto di ogni punto di caratteristica sopra o sotto 3 (frazione)
  * @param spawnMode disposizione delle squadre
@@ -29,6 +31,8 @@ public record CharacterSettings(
         double crouchSway,
         double swayPeriod,
         double blownSpeed,
+        double blownBounce,
+        double riseTime,
         double health,
         double statStep,
         SpawnMode spawnMode,
@@ -54,6 +58,8 @@ public record CharacterSettings(
                 c.getDouble("character.crouchSway", d.crouchSway, 0.0, 45.0),
                 c.getDouble("character.swayPeriod", d.swayPeriod, 0.1, 60.0),
                 c.getDouble("character.blownSpeed", d.blownSpeed, 0.0, 2000.0),
+                c.getDouble("character.blownBounce", d.blownBounce, 0.0, 0.95),
+                c.getDouble("character.riseTime", d.riseTime, 0.3, 5.0),
                 c.getDouble("character.health", d.health, 1.0, 10000.0),
                 c.getDouble("character.statStep", d.statStep, 0.0, 0.45),
                 c.getEnum("spawn.mode", SpawnMode.class, d.spawnMode),
@@ -61,6 +67,6 @@ public record CharacterSettings(
     }
 
     public static CharacterSettings defaults() {
-        return new CharacterSettings(68.0, 70.0, 140.0, 330.0, 0.12, 10.0, 4.0, 1.0, 2.5, 150.0, 100.0, 0.15, SpawnMode.RANDOM, 120.0);
+        return new CharacterSettings(68.0, 70.0, 140.0, 330.0, 0.12, 10.0, 4.0, 1.0, 2.5, 150.0, 0.35, 1.2, 100.0, 0.15, SpawnMode.RANDOM, 120.0);
     }
 }

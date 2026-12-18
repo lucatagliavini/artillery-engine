@@ -17,7 +17,6 @@ import ecs.components.VelocityComponent;
 import ecs.systems.PhysicsEvents;
 import ecs.systems.PhysicsEvents.Impact;
 import ecs.systems.PhysicsEvents.Pushed;
-import game.Bodies;
 import math.Vector2D;
 
 import java.util.HashSet;
@@ -81,7 +80,8 @@ public final class CharacterStateSystem implements GameSystem {
             }
             Vector2D v = mWorld.getComponent(mEntity, VelocityComponent.class).vVelocity;
             CircleColliderComponent mCollider = mWorld.getComponent(mEntity, CircleColliderComponent.class);
-            Tumble.update(c, v.getX(), v.getY(), mCollider.bContact, mCollider.fNormalX, mCollider.fNormalY, fDeltaTime);
+            Tumble.update(c, v.getX(), v.getY(), mCollider.bContact, mCollider.fNormalX, mCollider.fNormalY,
+                    this.mSettings.riseTime(), fDeltaTime);
             lookBack(c, mWorld.getComponent(mEntity, TransformComponent.class).vPosition.getX());
         });
     }
@@ -95,7 +95,7 @@ public final class CharacterStateSystem implements GameSystem {
             // Vola a testa avanti: guarda dove sta andando.
             double vx = mWorld.getComponent(p.entity(), VelocityComponent.class).vVelocity.getX();
             Tumble.start(c, vx == 0 ? c.nFacing : vx > 0 ? 1 : -1);
-            mWorld.getComponent(p.entity(), BounceComponent.class).fBounciness = Bodies.BLOWN_BOUNCE;
+            mWorld.getComponent(p.entity(), BounceComponent.class).fBounciness = this.mSettings.blownBounce();
             c.fLookX = this.shooterX(mWorld, p);
             Log.info(LogCategory.CHAR, String.format(Locale.ROOT, "%s vola via (spinta %.0f px/s)", c.mSheet.name(), p.speed()));
         } else if (c.state == State.GROUNDED) {

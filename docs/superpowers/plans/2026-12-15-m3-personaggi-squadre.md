@@ -78,16 +78,16 @@ Scheda: `name`, `head` (nome in `heads/`), `top` (`sistemisti.1` = foglio e riga
 `team1` = Consulenti, `#FF3F73C4`, `consulente_1..4`; `team2` = Sistemisti, `#FF7F9C6C`, `sistemista_1..4`. Nomi inventati; `sistemista_1` è "Marko", `consulente_1` è "Fabry".
 Sistemisti: sopra `sistemisti.1`/`.2` alternati, sotto `classici.B`/`.D`. Consulenti: `consulenti.1`/`.2` (foglio in arrivo), sotto `classici.A`/`.C`.
 
-- [ ] **Step 1: test** in `CharacterConfigTest` (cartella temporanea come in `ConfigTest`):
+- [x] **Step 1: test** in `CharacterConfigTest` (cartella temporanea come in `ConfigTest`):
   - `testScaled`: `scaled(100, 3, .15)==100`, `scaled(100, 5, .15)==130`, `scaled(100, 1, .15)==70`.
   - `testMissingSheetFile`: id senza file → nome = id, tutte le caratteristiche 3, build 1.
   - `testInvalidStat`: `stat.pace=9` → 3.
   - `testMembers`: `members=a, b,,c` → id `a`, `b`, `c`; elenco vuoto → 4 schede di default `<squadra>_1..4` ed ERROR.
   - `testRepositoryFiles`: i file del repository danno 2 squadre da 4 con id tutti diversi.
-- [ ] **Step 2:** BUILD+TEST → non compila (`CharacterSettings` assente).
-- [ ] **Step 3:** implementa record, file e lettura in `Settings.load` (valori effettivi nel log come gli altri).
-- [ ] **Step 4:** BUILD+TEST → verde.
-- [ ] **Step 5:** commit `feat(characters): schede e squadre da configurazione`.
+- [x] **Step 2:** BUILD+TEST → non compila (`CharacterSettings` assente).
+- [x] **Step 3:** implementa record, file e lettura in `Settings.load` (valori effettivi nel log come gli altri).
+- [x] **Step 4:** BUILD+TEST → verde.
+- [x] **Step 5:** commit `feat(characters): schede e squadre da configurazione`.
 
 ### Task 2: Camminata sulla maschera
 
@@ -102,7 +102,7 @@ Algoritmo (la regola vale sia per i gradini sia per le pendenze: si sale al mass
 2. **Passo**: a `x + nDir·fDistance` alza il cerchio quanto basta, stesso limite; se non basta → `BLOCKED`.
 3. **Appoggio**: `sweep` verso il basso per al massimo `2·fDistance + 1` px; trovato → ci si ferma a 0.01 px dal terreno (`MOVED`), altrimenti `FALLING`.
 
-- [ ] **Step 1: test** (r = 11, passo 0.6, `fMaxStep` 10, ripetuto finché serve):
+- [x] **Step 1: test** (r = 11, passo 0.6, `fMaxStep` 10, ripetuto finché serve):
   - `testFlat`: 100 passi → +60 px, `y` invariata entro 0.05.
   - `testGentleSlope`: rampa di 25° lunga 200 px → arriva in cima, sempre appoggiato (`TerrainQuery.supported` con extra 1).
   - `testSteepSlopeBlocks`: rampa di 60° → `BLOCKED`, salita totale < 11 px.
@@ -112,8 +112,8 @@ Algoritmo (la regola vale sia per i gradini sia per le pendenze: si sale al mass
   - `testCliff`: bordo di un precipizio → `FALLING`, mai prima che il centro superi il bordo.
   - `testDownhill`: discesa di 30° → sempre `MOVED`.
   - `testNeverInside`: 2000 passi a destra e sinistra su mappa generata (seed 1-10) → `touch(..., 0)` sempre null.
-- [ ] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
-- [ ] **Step 5:** commit `feat(characters): camminata con gradini e pendenze`.
+- [x] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
+- [x] **Step 5:** commit `feat(characters): camminata con gradini e pendenze`.
 
 ### Task 3: Stato, salto, mira, volo
 
@@ -138,7 +138,7 @@ Regole:
   `AIRBORNE` con `Impact` di normale `ny < -0.7` → `GROUNDED` subito. Qualunque stato con `bAsleep` → `GROUNDED`, rimbalzo 0.
 - Log INFO `CHAR` per salto, volo e atterraggio dopo un volo.
 
-- [ ] **Step 1: test** (mondo con i sistemi veri, comando sostituibile dal test):
+- [x] **Step 1: test** (mondo con i sistemi veri, comando sostituibile dal test):
   - `testLandsAndStands`: cade da 100 px → `GROUNDED` entro 1 s, poi per 2 s posizione identica; `PhysicsQueries.isSettled` vero.
   - `testWalkSpeed`: 1 s a destra in piano → +70 px ± 2; con `pace` 5 → +91 ± 2.
   - `testJumpOverWall`: muro alto 40 px e largo 10, a 40 px di distanza: camminando resta bloccato; saltando da lì lo supera e torna `GROUNDED`.
@@ -148,8 +148,8 @@ Regole:
   - `testBlownWhileWalking`: esplosione a ridosso con `walk=1` premuto → `BLOWN`, velocità non modificata dai comandi, alla fine `GROUNDED`.
   - `testBulk`: stessa esplosione, `bulk` 5 parte più lento di `bulk` 1 nel rapporto 0.7/1.3 ± 1%.
   - `testWeakPush`: spinta da 50 px/s → `AIRBORNE`, non `BLOWN`.
-- [ ] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde, test di M2 compresi.
-- [ ] **Step 5:** commit `feat(characters): salto, mira, volo e atterraggio`.
+- [x] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde, test di M2 compresi.
+- [x] **Step 5:** commit `feat(characters): salto, mira, volo e atterraggio`.
 
 ### Task 4: Punti di caduta
 
@@ -162,15 +162,15 @@ differisce al massimo di `r` (così all'atterraggio non scivola). Spazio libero 
 `RANDOM`: colonne mescolate, squadre alternate. `GROUPED`: squadra 0 nella metà sinistra delle colonne valide, squadra 1 nella destra.
 Non bastano → distanza dimezzata con WARN fino a 2r; ancora insufficienti → i posti trovati, squadre alternate, ed ERROR.
 
-- [ ] **Step 1: test**:
+- [x] **Step 1: test**:
   - `testHundredSeeds`: seed 1-100, mappa 3840×1080 con i default → 8 posti, distanza orizzontale ≥ 120, superficie sopra l'acqua di almeno 30 px.
   - `testDropsStayDry`: seed 1-10, caduta simulata con i sistemi di M2 e Task 3 → 8 personaggi `GROUNDED`, nessuno sott'acqua.
   - `testGrouped`: massimo `x` della squadra 0 < minimo `x` della squadra 1.
   - `testCrowdedMap`: un'isola larga 200 px → 8 posti più vicini tra loro; isola larga 30 px → meno di 8, ritorna in meno di 1 s.
   - `testNoLand`: tutta acqua → lista vuota.
   - `testSameSeed`: stesso `Random` → stessi posti.
-- [ ] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
-- [ ] **Step 5:** commit `feat(teams): punti di caduta delle squadre`.
+- [x] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
+- [x] **Step 5:** commit `feat(teams): punti di caduta delle squadre`.
 
 ### Task 5: Squadre in partita e comandi
 
@@ -181,14 +181,14 @@ Non bastano → distanza dimezzata con WARN fino a 2r; ancora insufficienti → 
 - `PlayerControls(KeyInput, MouseInput, Camera2D)`; `CharacterCommand read()`. Tasti: A/← , D/→, W/↑ salto (solo `isJustPressed`), S/↓ abbassato.
 - I comandi vanno solo a `active()`; agli altri `CharacterCommand.NONE`.
 
-- [ ] **Step 1: test** `testRotation` (8 vivi: squadre alternate, dopo 8 `next()` si torna al primo), `testSkipsRemoved`, `testActiveRemoved` (attivo rimosso → `active()` è un altro vivo), `testNobodyLeft` (`active()` null, `next()` non lancia).
-- [ ] **Step 2:** BUILD+TEST → non compila.
-- [ ] **Step 3:** implementa e collega: `buildWorld` crea le squadre e registra i due sistemi; `read()` va chiamato in `onHandleInputs` e conservato fino all'update.
+- [x] **Step 1: test** `testRotation` (8 vivi: squadre alternate, dopo 8 `next()` si torna al primo), `testSkipsRemoved`, `testActiveRemoved` (attivo rimosso → `active()` è un altro vivo), `testNobodyLeft` (`active()` null, `next()` non lancia).
+- [x] **Step 2:** BUILD+TEST → non compila.
+- [x] **Step 3:** implementa e collega: `buildWorld` crea le squadre e registra i due sistemi; `read()` va chiamato in `onHandleInputs` e conservato fino all'update.
   Fino al Task 8 i personaggi si vedono come cerchi del colore della squadra (layer `CHARACTER`, attivo `CHARACTER_ACTIVE`) con la linea del mirino.
   La camera segue l'attivo solo mentre si muove, così IJKL resta usabile.
   Debug: **Tab** = `next()`; comandi dello script `walk <-1|0|1> <secondi>`, `jump`, `crouch <secondi>`, `aim <x> <y>`, `next`. Overlay: nome, squadra e stato dell'attivo.
-- [ ] **Step 4:** BUILD+TEST → verde; script di debug con `walk`, `jump`, `explode`, tre `shot` → controllare i PNG in `logs/shots/` e l'assenza di WARN/ERROR inattesi nel log.
-- [ ] **Step 5:** commit `feat(teams): squadre in partita e comandi del giocatore`.
+- [x] **Step 4:** BUILD+TEST → verde; script di debug con `walk`, `jump`, `explode`, tre `shot` → controllare i PNG in `logs/shots/` e l'assenza di WARN/ERROR inattesi nel log.
+- [x] **Step 5:** commit `feat(teams): squadre in partita e comandi del giocatore`.
 
 ### Task 6: Ritaglio dei fogli
 
@@ -223,7 +223,7 @@ Decisioni:
   questa al posto di `Puppet.HEIGHT`. Un pixel diventa semitrasparente solo entro 4 px dallo sfondo (la scarpa cremisi di `classici.D`
   si anneriva) e le macchie sotto 64 px si scartano (un pixel sporco staccava dal collo la testa di Fabry con dolore).
 
-- [ ] **Step 1: test** (fogli finti costruiti in memoria, più i file veri):
+- [x] **Step 1: test** (fogli finti costruiti in memoria, più i file veri):
   - `testKey`: magenta → alpha 0, colore pieno → alpha 255; nessun pixel con più colore che alpha.
   - `testEmptyCell` e `testMissingSheet`: `build` riesce, i pezzi mancanti hanno il colore della squadra.
   - `testScaledToMold`: un pezzo disegnato più grande del 16% dà la stessa altezza in unità dello scheletro (± 1%).
@@ -232,8 +232,8 @@ Decisioni:
   - `testSkinOnlyWhereListed`: avambraccio elencato → colore della pelle; scarpa bianca di `classici.B` → ancora bianca.
   - `testLevels`: 36 → 48 px, 72 → 96, 108 → 192, 400 → 192.
   - `testRepositorySheets`: `sistemisti.1/.2` e `classici.A-D`, `consulenti.1/.2` e le teste `sistemista_1` (2×1), `sistemista_1_6` e `consulente_1_6` (3×2) danno tutti i pezzi senza ripiego.
-- [ ] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
-- [ ] **Step 5:** commit `feat(puppet): pezzi dei personaggi dai fogli`.
+- [x] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
+- [x] **Step 5:** commit `feat(puppet): pezzi dei personaggi dai fogli`.
 
 ### Task 7: Scheletro e pose
 
@@ -254,17 +254,17 @@ colpo a segno, M4; vittoria, M6), `AIMING` (attivo, a terra e fermo), `NORMAL`. 
 - **Dall'esecuzione** (2026-12-17): `PuppetPose.of(c, bActive, vx, vy, fTime)`: serve sapere chi è di turno. `Placed.angle` è in radianti,
   orario come `Renderer2D.rotate`. Piedi a terra entro 6 unità (0.2 px), misurati sui pixel delle scarpe: la suola è curva e i livelli
   hanno quella risoluzione. In aria la posa di salto entra in 0.15 s, così i gradini in discesa non fanno scattare le braccia; le gambe
-  si distendono cadendo. Sbalzato: gira attorno a `Puppet.CENTER` (489 sopra i piedi) a velocità costante; nel Task 8 va visto quando
-  il corpo rallenta a terra e quanto la figura entra nel terreno.
+  si distendono cadendo. Sbalzato: vedi le note del Task 8 (la rotazione a velocità costante attorno a `Puppet.CENTER` è stata
+  sostituita da `Tumble`).
 
-- [ ] **Step 1: test**:
+- [x] **Step 1: test**:
   - `testFeetOnGround`: per fermo, abbassato e 20 fasi del passo, il punto più basso delle scarpe è a 0 ± 1 unità.
   - `testJointsConnected`: in ogni posa gomito e ginocchio coincidono tra i due pezzi (± 0.01).
   - `testWalkCycle`: `fWalked` 0 e 34 → stessa posa; a 17 le gambe sono scambiate.
   - `testArmFollowsAim`: `fAim` 0, +45°, −45° → direzione spalla-pugno entro 15°.
   - `testStatePoses`: `GROUNDED`, `AIRBORNE`, `BLOWN` danno pose diverse; solo `BLOWN` usa `SHOCKED`; attivo e fermo → `AIMING`, in cammino o non attivo → `NORMAL`.
-- [ ] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
-- [ ] **Step 5:** commit `feat(puppet): scheletro e pose`.
+- [x] **Step 2:** BUILD+TEST → non compila. **Step 3:** implementa. **Step 4:** BUILD+TEST → verde.
+- [x] **Step 5:** commit `feat(puppet): scheletro e pose`.
 
 - **Vestiti e contorni** (2026-12-17, deciso con l'utente): squadra = colore della maglia (Consulenti blu, Sistemisti arancioni), dato
   dal codice sul ciano chiave dei fogli. Contorno solo attorno alla figura: `Puppet.layout` dà 19 pezzi con `Layer` (`FULL`, `CORE`,
@@ -286,12 +286,14 @@ memoria. Niente cache su disco per ora.
 - Da togliere: cerchio dei personaggi (`ShapeRenderComponent` messo da `Bodies.character`; proiettili e detriti lo tengono) e
   `MatchState.drawAim` (linea, diventa il puntino). `MatchState` registra `RenderSystem` in `generateMap`, richiamata a ogni mappa: i pezzi vanno
   tenuti fuori da lì.
-- `TextureLoader` usa una `HashMap` non sincronizzata: leggere i fogli prima, in un thread, e mettere in parallelo solo `build`.
+- `TextureLoader` usa una `HashMap` non sincronizzata. Fatto (2026-12-18): `PuppetCast` legge i fogli con
+  `TextureLoader.readCharacterSheet`, senza cache globale, tramite una cache locale concorrente; ogni foglio si legge una volta.
 - Script di debug: `walk`, `jump`, `crouch`, `aim`, `next`, `explode`, `zoom`, `move`, `snap`, `shot`, `regen`, `quit`.
 
 **Da guardare nelle prove:**
-- `BLOWN`: gira a velocità costante (`PuppetPose.TURN_SPEED`); se è finto quando rallenta, legarla alla velocità. Il centro di rotazione
-  `Puppet.CENTER` (489 unità, circa 17 px) è più alto del centro del cerchio fisico (11 px): testa e mani possono entrare nel terreno.
+- `BLOWN` (esito delle prove, 2026-12-17/18): la rotazione costante e poi le capriole agli urti sono state scartate dall'utente. Ora
+  `Tumble`: inclinato nel primo volo, disteso lungo il pendio a contatto, rialzo in `character.riseTime` (raccolto, dritto, in piedi)
+  sempre appoggiato al terreno, poi si gira verso chi ha sparato.
 - Salto: il braccio vicino copre parte del viso; se disturba, aprirlo.
 - `light.ambient=0.5`: personaggi scuri, soprattutto i jeans neri di Mary.
 - 19 disegni per figura invece di 10: FPS allo Step 3.
@@ -306,5 +308,5 @@ Smoothing già attivo su tutto il canvas. Pezzi costruiti una volta per scheda e
 - [x] **Step 1:** implementa; BUILD+TEST → verde.
 - [x] **Step 2:** script di debug a zoom 1 e 2, `light.ambient` 1 e 0.5: fermo, cammina, salta, abbassato, esplosione accanto a tre personaggi, uno in acqua. Controllare ogni PNG: piedi a terra, nessun alone viola, squadre distinguibili.
 - [x] **Step 3:** FPS nel log con 8 personaggi e 10 esplosioni in un secondo: entro 2 FPS dalla stessa scena su `main`, altrimenti fermarsi e misurare.
-- [ ] **Step 4:** prova dell'utente con mouse e tastiera: passo, salto, attrito dopo un volo (l'utente lo trovava "un po' artificioso"), direzione da fermo.
+- [x] **Step 4:** prova dell'utente con mouse e tastiera: passo, salto, attrito dopo un volo (l'utente lo trovava "un po' artificioso"), direzione da fermo.
 - [ ] **Step 5:** aggiorna `CLAUDE.md` (stato, package, fogli), `docs/user/README.md` (tasti, schede) e il design; commit `feat(puppet): marionette in partita`. Merge e tag `m3` solo dopo l'ok dell'utente.

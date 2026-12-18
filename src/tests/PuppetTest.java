@@ -44,6 +44,7 @@ public class PuppetTest {
             testShortFallKeepsPose();
             testTiltIsContinuous();
             testRiseIsGrounded();
+            testShortRiseWhenUpright();
             testJumpPhases();
             testFeetFollowSlope();
         } finally {
@@ -208,34 +209,66 @@ public class PuppetTest {
     /** Scarto ammesso tra il punto piu' basso di chi si rialza e il terreno (unita' dello scheletro). */
     private static final double RISE_GAP = 60;
 
-    /** Si rialza: da disteso si raccoglie e si alza senza scatti, sempre appoggiato al terreno. */
+    /**
+     * Si rialza (guidato da Tumble): da disteso si raccoglie e si alza senza scatti, sempre appoggiato al terreno,
+     * in piano e su un pendio che scende nel verso in cui guarda.
+     */
     private static void testRiseIsGrounded() {
         PuppetParts mParts = PuppetParts.build(sheet(1), 0xFF3F73C4);
         int nLevel = PuppetParts.LEVELS.length - 1;
-        CharacterComponent c = grounded();
-        c.bTouched = true;
-        c.fLying = 1;
-        c.bRising = true;
-        c.fRiseFrom = 90;
-        double[] mLast = null;
-        for (double u = 0; u <= 1.0001; u += 0.01) {
-            c.fRise = Math.min(1, u);
-            c.fTilt = c.fRiseFrom * (1 - Tumble.roll(c));
-            List<Placed> l = Puppet.layout(PuppetPose.of(c, false, 0, 0, 1, 36), 1, Puppet.Ground.FLAT, true);
-            Placed q = find(l, Part.TORSO, false);
-            if (mLast != null) LogTest.assertTrue(Math.hypot(q.x() - mLast[0], q.y() - mLast[1]) < 40, "scatto a " + u);
-            mLast = new double[] {q.x(), q.y()};
-            if (u < 0.05) LogTest.assertTrue(q.y() > -300, "disteso vicino a terra: " + q.y());
-            // Punto piu' basso sui pixel veri dei pezzi: ne' sospeso ne' dentro il terreno (0).
-            double fLowest = Double.NEGATIVE_INFINITY;
-            for (Placed r : l) {
-                if (r.layer() != Layer.FULL) continue;
-                Sprite sp = r.part() == Part.HEAD ? mParts.head(Face.SHOCKED, nLevel) : mParts.get(r.part(), r.far(), nLevel);
-                fLowest = Math.max(fLowest, lowest(sp, r));
-            }
-            if (System.getProperty("dbgrise") != null) System.out.printf("u=%.2f lowest=%.0f%n", u, fLowest);
-            assertNear(0, fLowest, RISE_GAP, "appoggiato a terra a " + u);
+        for (double fSlope : new double[] {0, 0.5}) {
+            Puppet.Ground mGround = x -> fSlope * x;
+            CharacterComponent c = grounded();
+            c.bTouched = true;
+            c.fLying = 1;
+            c.fLieSlope = Math.toDegrees(Math.atan(fSlope));
+            c.fTilt = 90 + c.fLieSlope;
+            double[] mLast = null;
+            int nSteps = 0;
+            do {
+                Tumble.update(c, 0, 0, true, 0, -1, 1.2, 1 / 120.0);
+                nSteps++;
+                List<Placed> l = Puppet.layout(PuppetPose.of(c, false, 0, 0, 1, 36), 1, mGround, true);
+                Placed q = find(l, Part.TORSO, false);
+                if (mLast != null) LogTest.assertTrue(Math.hypot(q.x() - mLast[0], q.y() - mLast[1]) < 40, "scatto a " + c.fRise);
+                mLast = new double[] {q.x(), q.y()};
+                // Punto piu' basso rispetto al terreno, sui pixel veri dei pezzi: ne' sospeso ne' dentro (0).
+                double fLowest = Double.NEGATIVE_INFINITY;
+                for (Placed r : l) {
+                    if (r.layer() != Layer.FULL) continue;
+                    Sprite sp = r.part() == Part.HEAD ? mParts.head(Face.SHOCKED, nLevel) : mParts.get(r.part(), r.far(), nLevel);
+                    fLowest = Math.max(fLowest, lowestAbove(sp, r, mGround));
+                }
+                assertNear(0, fLowest, RISE_GAP, "appoggiato a terra a " + c.fRise + ", pendio " + fSlope);
+            } while (c.bRising && nSteps < 1000);
+            LogTest.assertTrue(!c.bRising && c.fTilt == 0, "in piedi");
+            assertNear(1.2 * 120, nSteps, 2, "dura riseTime");
         }
+    }
+
+    /** Chi si ferma quasi dritto senza essersi disteso si rialza in meno tempo: niente sequenza intera per pochi gradi. */
+    private static void testShortRiseWhenUpright() {
+        CharacterComponent c = grounded();
+        c.fTilt = 20;
+        int nSteps = 0;
+        do {
+            Tumble.update(c, 0, 0, true, 0, -1, 1.2, 1 / 120.0);
+            nSteps++;
+        } while (c.bRising && nSteps < 1000);
+        assertNear(0.35 * 1.2 * 120, nSteps, 2, "rialzo breve");
+    }
+
+    /** Quanto il pixel piu' basso di un pezzo sta sotto il terreno (positivo = dentro). */
+    private static double lowestAbove(Sprite s, Placed q, Puppet.Ground mGround) {
+        double fMax = Double.NEGATIVE_INFINITY;
+        for (int y = 0; y < s.texture().getHeight(); y++) {
+            for (int x = 0; x < s.texture().getWidth(); x++) {
+                if (s.texture().getPixel(x, y) >>> 24 < 128) continue;
+                double[] p = at(q, (x + 0.5 - s.pivotX()) * s.scale(), (y + 0.5 - s.pivotY()) * s.scale());
+                fMax = Math.max(fMax, p[1] - mGround.at(p[0]));
+            }
+        }
+        return fMax;
     }
 
     /** Si accuccia, si distende allo stacco, raccoglie le gambe in alto e le ridistende scendendo. */

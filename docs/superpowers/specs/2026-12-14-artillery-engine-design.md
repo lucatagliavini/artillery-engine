@@ -287,7 +287,7 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
   piedi; da abbassati l'ampiezza è ridotta (valori da config).
 - **Sbalzato** da un'esplosione (sez. 5.13): diventa corpo balistico finché si assesta, poi torna a
   camminare. Nel primo volo è inclinato e "nuota", tanto più quanto va veloce; toccato il suolo si distende lungo
-  il pendio (testa nel verso del volo, fino a 60°) e ci scivola sopra. Da fermo si rialza in 1.2 s, sempre appoggiato
+  il pendio (testa nel verso del volo, fino a 60°) e ci scivola sopra. Da fermo si rialza in `character.riseTime` (1.2 s), sempre appoggiato
   al terreno: porta le ginocchia sotto di sé, si raddrizza raccolto, poi da abbassato si alza; solo allora cammina.
   Appena si alza si gira verso chi ha sparato (il personaggio di turno al momento dell'esplosione; se ha colpito se
   stesso, verso l'esplosione). Le capriole a ogni urto sono state provate e scartate (deciso con l'utente, 2026-12-18). Niente ragdoll: il corpo è un

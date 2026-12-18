@@ -51,6 +51,8 @@ public class CharacterComponent implements Component {
     public double fRise = 0.0;
     public double fRiseFrom = 0.0;
     public double fRiseSlope = 0.0;
+    /** Durata del rialzarsi in corso (s). */
+    public double fRiseDuration = 1.0;
     /** Dopo un volo, appena si alza, si gira verso questa x del mondo (chi ha sparato); NaN = nessuna. */
     public double fLookX = Double.NaN;
     /** In aria per un salto, non per una caduta. */

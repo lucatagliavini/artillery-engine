@@ -57,25 +57,23 @@ public class TextureLoader {
     }
 
     /**
-     * Carica un foglio da resources/characters/ con cache (anche dei fogli assenti); null con un solo WARN se manca.
-     * Sincronizzato: i pezzi dei personaggi si costruiscono in parallelo.
+     * Legge un foglio da resources/characters/, senza cache: null con un WARN se manca. Non tocca la cache delle
+     * texture, quindi si puo' chiamare da piu' thread (i pezzi dei personaggi si costruiscono in parallelo).
      */
-    public static synchronized Texture loadCharacterSheet(String filename) {
+    public static Texture readCharacterSheet(String filename) {
         String path = CHARACTERS_PATH + filename;
-        if (mTextureCache.containsKey(path)) return mTextureCache.get(path);
-        Texture texture = null;
-        if (new File(path).exists() || TextureLoader.class.getClassLoader().getResource(path) != null) {
-            texture = loadFromPath(path);
-        } else {
-            Log.warn(LogCategory.RENDER, "Foglio '" + path + "' assente: uso il manichino");
-        }
-        mTextureCache.put(path, texture);
-        return texture;
+        if (new File(path).exists() || TextureLoader.class.getClassLoader().getResource(path) != null) return loadFromPath(path);
+        Log.warn(LogCategory.RENDER, "Foglio '" + path + "' assente: uso il manichino");
+        return null;
     }
 
-    /** Toglie dalla cache i fogli dei personaggi: servono solo per costruire i pezzi. */
-    public static synchronized void clearCharacterSheets() {
-        mTextureCache.keySet().removeIf(k -> k.startsWith(CHARACTERS_PATH));
+    /** Come readCharacterSheet, con cache (anche dei fogli assenti: un solo WARN). Da un thread solo. */
+    public static Texture loadCharacterSheet(String filename) {
+        String path = CHARACTERS_PATH + filename;
+        if (mTextureCache.containsKey(path)) return mTextureCache.get(path);
+        Texture texture = readCharacterSheet(filename);
+        mTextureCache.put(path, texture);
+        return texture;
     }
 
     /** Carica una texture da file senza usare la cache. */

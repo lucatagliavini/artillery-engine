@@ -32,6 +32,7 @@ import ecs.systems.TerrainCollisionSystem;
 import ecs.systems.WaterSystem;
 import game.Bodies;
 import game.character.CharacterCommand;
+import game.weapon.WeaponCommand;
 import game.character.CharacterControllerSystem;
 import game.character.CharacterStateSystem;
 import game.character.PlayerControls;
@@ -103,6 +104,8 @@ public class MatchState extends GameState {
     protected PlayerControls mPlayerControls;
     /** Comando per il personaggio di turno, letto dagli input e consumato dallo step. */
     protected CharacterCommand mCommand = CharacterCommand.NONE;
+    /** Comando delle armi; categoria e rotella restano in attesa fino al primo step utile, come il salto. */
+    protected WeaponCommand mWeaponCommand = WeaponCommand.NONE;
 
     protected WaterSystem mWaterSystem;
     protected ExplosionSystem mExplosions;
@@ -255,6 +258,9 @@ public class MatchState extends GameState {
         // Un salto premuto durante il fermo immagine aspetta il primo step utile.
         CharacterCommand mRead = this.mPlayerControls.read();
         this.mCommand = mRead.withJump(mRead.jump() || this.mCommand.jump());
+        WeaponCommand mWeapon = this.mPlayerControls.readWeapon();
+        this.mWeaponCommand = new WeaponCommand(mWeapon.fireHeld(), mWeapon.nextCategory() || this.mWeaponCommand.nextCategory(),
+                mWeapon.cycle() != 0 ? mWeapon.cycle() : this.mWeaponCommand.cycle());
     }
 
     @Override
@@ -262,6 +268,7 @@ public class MatchState extends GameState {
         long nStart = System.nanoTime();
         this.mDebug.runScript(this.mGameContainer.getGameLoop().getGameTime());
         this.mCommand = this.mDebug.overrideCommand(this.mCommand, fDeltaTime);
+        this.mWeaponCommand = this.mDebug.overrideWeapon(this.mWeaponCommand, fDeltaTime);
         this.followActive();
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
@@ -270,6 +277,7 @@ public class MatchState extends GameState {
         } else {
             this.mWorld.update(fDeltaTime);
             this.mCommand = this.mCommand.withJump(false);
+            this.mWeaponCommand = new WeaponCommand(this.mWeaponCommand.fireHeld(), false, 0);
             this.mSquads.onRemoved(this.mEvents.all());
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);

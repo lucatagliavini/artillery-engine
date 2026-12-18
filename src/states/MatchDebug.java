@@ -9,6 +9,8 @@ import core.log.LogCategory;
 import ecs.components.TransformComponent;
 import ecs.systems.PhysicsQueries;
 import effects.ParticleSystem;
+import game.weapon.ScriptedWeapon;
+import game.weapon.WeaponCommand;
 import game.Bodies;
 import game.character.CharacterCommand;
 import graphics.renderer2d.CameraController;
@@ -60,6 +62,7 @@ final class MatchDebug {
     private double fScriptWalkTime = 0.0;
     private double fScriptCrouchTime = 0.0;
     private boolean bScriptJump = false;
+    private final ScriptedWeapon mScriptWeapon = new ScriptedWeapon();
     private double fScriptAimX = Double.NaN;
     private double fScriptAimY = Double.NaN;
 
@@ -168,6 +171,11 @@ final class MatchDebug {
         this.fScriptCrouchTime -= fDeltaTime;
         this.bScriptJump = false;
         return mCommand;
+    }
+
+    /** Come overrideCommand, per le armi. */
+    WeaponCommand overrideWeapon(WeaponCommand mPlayer, double fDeltaTime) {
+        return this.mDebugScript == null ? mPlayer : this.mScriptWeapon.next(mPlayer, fDeltaTime);
     }
 
     /** Righe dell'overlay; vuoto se nascosto. */
@@ -284,6 +292,9 @@ final class MatchDebug {
                 }
                 case "crouch" -> this.fScriptCrouchTime = Double.parseDouble(a.get(0));
                 case "jump" -> this.bScriptJump = true;
+                case "fire" -> this.mScriptWeapon.fire(a.isEmpty() ? 0 : Double.parseDouble(a.get(0)));
+                case "category" -> this.mScriptWeapon.category();
+                case "cycle" -> this.mScriptWeapon.cycle(a.isEmpty() ? 1 : Integer.parseInt(a.get(0)));
                 case "aim" -> {
                     this.fScriptAimX = Double.parseDouble(a.get(0));
                     this.fScriptAimY = Double.parseDouble(a.get(1));

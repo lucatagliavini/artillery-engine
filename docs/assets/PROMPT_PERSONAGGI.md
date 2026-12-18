@@ -24,6 +24,8 @@ Le foto e i nomi veri restano fuori dal repository.
 | `tops/sistemiste.png`, `bottoms/femminili.png` | corpo femminile: camicia verde, maglietta rossa; completo blu, jeans, beige, marrone (2026-12-17) |
 | `tops/sistemiste_nero.png`, `bottoms/femminili_nero.png` | variante nera: maglietta, camicia; jeans con scarpe diverse (2026-12-17) |
 | `tops/casual`, `tecnici`, `eleganti`, `comodi`, `donna`; `bottoms/casual`, `eleganti` | vestiti in **colore chiave**, buoni per ogni squadra (2026-12-17) |
+| `tops/mainframe`, `mainframe_2`, `mainframe_donna`; `bottoms/mainframe`, `mainframe_donna` | squadra Mainframe, eleganti un po' retrò, in colore chiave: cardigan con papillon, gilet doppiopetto, giacca con dolcevita, gilet a V; pantaloni con risvolto, piega, ghetta, riga laterale (2026-12-18) |
+| `heads/mainframe_1..4.png` | squadra Mainframe, sei espressioni (2026-12-18) |
 | `accessories/<nome>.png` | oggetti dei capitani |
 
 Le **mani** (pugno tondo) le disegna il codice. La **pelle** di avambracci nudi e gambe nude si disegna **grigia** come
@@ -257,6 +259,10 @@ chiede con `codex exec resume <thread>`. Le foto stanno in `resources/image_sour
 temporanea con un nome neutro e si inviano solo con l'ok dell'utente. Il foglio entra nel progetto dopo misure e approvazione.
 
 Capelli lunghi: chiedere che il collo resti visibile e che i capelli finiscano alla sua altezza (provato con `sistemista_2`).
+
+Occhiali: la lente lontana tende a sporgere dal viso e a lasciar vedere il magenta (rosa dopo il ritaglio). Chiedere montatura dentro
+il contorno del viso e lenti opache (provato con `mainframe_3` e `mainframe_4`). Foto: ritagliare il volto e salvarlo in PNG nuovo
+(niente metadati) prima dell'invio.
 
 ## 5. Controlli e correzioni
 

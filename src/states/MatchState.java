@@ -259,8 +259,7 @@ public class MatchState extends GameState {
         CharacterCommand mRead = this.mPlayerControls.read();
         this.mCommand = mRead.withJump(mRead.jump() || this.mCommand.jump());
         WeaponCommand mWeapon = this.mPlayerControls.readWeapon();
-        this.mWeaponCommand = new WeaponCommand(mWeapon.fireHeld(), mWeapon.nextCategory() || this.mWeaponCommand.nextCategory(),
-                mWeapon.cycle() != 0 ? mWeapon.cycle() : this.mWeaponCommand.cycle());
+        this.mWeaponCommand = mWeapon.keepEvents(this.mWeaponCommand);
     }
 
     @Override
@@ -277,7 +276,7 @@ public class MatchState extends GameState {
         } else {
             this.mWorld.update(fDeltaTime);
             this.mCommand = this.mCommand.withJump(false);
-            this.mWeaponCommand = new WeaponCommand(this.mWeaponCommand.fireHeld(), false, 0);
+            this.mWeaponCommand = this.mWeaponCommand.held();
             this.mSquads.onRemoved(this.mEvents.all());
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);

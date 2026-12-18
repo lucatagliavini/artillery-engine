@@ -47,7 +47,7 @@ public final class PlayerControls {
     /** Armi: spazio o click sinistro tenuti = carica e sparo, click del tasto centrale = categoria, rotella = arma. */
     public WeaponCommand readWeapon() {
         Vector2D vMouse = this.mMouse.getMousePosition();
-        return this.mWeaponInput.step(this.mFire.isPressed() || this.mMouse.isButtonPressed(MouseButton.PRIMARY),
+        return this.mWeaponInput.step(this.mFire.isPressed(), this.mMouse.isButtonPressed(MouseButton.PRIMARY),
                 this.mMouse.isButtonPressed(MouseButton.MIDDLE), vMouse.getX(), vMouse.getY(),
                 this.mMouse.hasScrolled() ? this.mMouse.getScrollDelta() : 0, this.mCtrl.isPressed());
     }

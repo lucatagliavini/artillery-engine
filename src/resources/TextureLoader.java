@@ -26,6 +26,7 @@ public class TextureLoader {
     // Path base per le risorse:
     private static String BASE_RESOURCES_PATH = "resources/textures/";
     private static final String BACKGROUNDS_PATH = "resources/backgrounds/";
+    private static final String CHARACTERS_PATH = "resources/characters/";
 
 
     /** Carica una texture da file con caching automatico. */
@@ -53,6 +54,26 @@ public class TextureLoader {
     /** Carica uno sfondo da resources/backgrounds/ (senza cache: ne serve uno per mappa). */
     public static Texture loadBackground(String filename) {
         return loadFromPath(BACKGROUNDS_PATH + filename);
+    }
+
+    /**
+     * Legge un foglio da resources/characters/, senza cache: null con un WARN se manca. Non tocca la cache delle
+     * texture, quindi si puo' chiamare da piu' thread (i pezzi dei personaggi si costruiscono in parallelo).
+     */
+    public static Texture readCharacterSheet(String filename) {
+        String path = CHARACTERS_PATH + filename;
+        if (new File(path).exists() || TextureLoader.class.getClassLoader().getResource(path) != null) return loadFromPath(path);
+        Log.warn(LogCategory.RENDER, "Foglio '" + path + "' assente: uso il manichino");
+        return null;
+    }
+
+    /** Come readCharacterSheet, con cache (anche dei fogli assenti: un solo WARN). Da un thread solo. */
+    public static Texture loadCharacterSheet(String filename) {
+        String path = CHARACTERS_PATH + filename;
+        if (mTextureCache.containsKey(path)) return mTextureCache.get(path);
+        Texture texture = readCharacterSheet(filename);
+        mTextureCache.put(path, texture);
+        return texture;
     }
 
     /** Carica una texture da file senza usare la cache. */

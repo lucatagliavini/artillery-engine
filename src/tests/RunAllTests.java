@@ -7,6 +7,7 @@ public class RunAllTests {
         MathUtilsTest.runAllTests();
         LogTest.runAllTests();
         ConfigTest.runAllTests();
+        CharacterConfigTest.runAllTests();
         ViewportTest.runAllTests();
         PerlinNoiseTest.runAllTests();
         TerrainMaskTest.runAllTests();
@@ -16,10 +17,17 @@ public class RunAllTests {
         TerrainTileTest.runAllTests();
         MotionSystemTest.runAllTests();
         TerrainCollisionTest.runAllTests();
+        WalkerTest.runAllTests();
         PhysicsEventsTest.runAllTests();
         WaterSystemTest.runAllTests();
         BodiesTest.runAllTests();
         ExplosionSystemTest.runAllTests();
+        CharacterSystemTest.runAllTests();
+        SpawnPlannerTest.runAllTests();
+        SquadsTest.runAllTests();
+        PartSheetTest.runAllTests();
+        PuppetTest.runAllTests();
+        CharacterRenderTest.runAllTests();
         CameraControllerTest.runAllTests();
         ParallaxBackgroundTest.runAllTests();
         DebugScriptTest.runAllTests();

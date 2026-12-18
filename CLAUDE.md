@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M2c (luce ambiente) completata → prossima M3 (personaggi e squadre)
+- **Stato:** M2c completata → M3 (personaggi e squadre) sul branch `m3-personaggi`: passi 1-8, prova dell'utente e revisione del branch fatti (2026-12-18); mancano merge in `main` e tag `m3`, solo con l'ok dell'utente. Ultima nota: `docs/sessions/SESSION_2026-12-18.md`
 
 ## Ambiente
 
@@ -45,15 +45,18 @@ src/
 │   ├── log/                  # Log (console + logs/engine.log), LogLevel, LogCategory
 │   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)
 ├── states/                   # GameState, GameStateManager, MatchState (mappa, mondo, disegno), MatchDebug (tasti di prova, overlay, script, screenshot)
-├── game/                     # Bodies (crea sfere, manichini e detriti componendo le entity)
+├── game/                     # Bodies (crea personaggi, sfere, manichini e detriti componendo le entity)
+│   ├── character/            # Walker (camminata sulla maschera), CharacterCommand, CharacterControllerSystem (comandi → movimento), CharacterStateSystem (a terra / in aria / sbalzato), Tumble (assetto di chi è sbalzato: inclinato in volo, disteso sul pendio; molla smorzata, solo aspetto), PlayerControls (tasti e mouse → comandi)
+│   └── team/                 # SpawnPlanner (punti di caduta), Squads (creazione, turno)
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
 ├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi; contatto e avanzamento esatti di un cerchio), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
 ├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), CameraShake, ParallaxBackground, Viewport
+├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli), Puppet (scheletro: angoli → posizione dei pezzi), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), CharacterRenderSystem (disegno in partita e mirino)
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
-│                             #   components/ (dati) e systems/ (Motion, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries, PhysicsEvents: urti e corpi rimossi)
+│                             #   components/ (dati) e systems/ (Motion, DebrisSpin, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries, PhysicsEvents: urti, spinte e corpi rimossi)
 ├── math/                     # Vector2D/2i, MathUtils, noise/PerlinNoise, shape/, collision/, physics/ (mantenuti integralmente)
 ├── resources/TextureLoader.java
 └── tests/                    # test manuali headless + RunAllTests
@@ -90,7 +93,10 @@ src/
 - Linguaggio: **italiano** per commenti, log e documentazione
 - Standard di codice: `docs/specs/CODING_STANDARDS.md`
 - JVM: **Java 25** — usare features moderne (records, sealed, pattern matching)
-- Nessuna libreria esterna oltre JavaFX — tutto custom
+- Nessuna libreria esterna oltre JavaFX — tutto custom. **Unica eccezione ammessa** (deciso dall'utente, 2026-12-18):
+  sostituire JavaFX con **LibGDX** se in una scena tipica gli FPS scendono sotto 60 e non si recuperano con
+  ottimizzazioni ragionevoli (senza troppi workaround). Prima misurare dove va il tempo; poi proporre la migrazione
+  come milestone a sé, con spec dedicata e ok dell'utente. Logica, fisica, ECS e terreno restano Java puro per renderla possibile
 - `Settings` unico punto d'accesso alla configurazione; valori di gioco nei file `.properties`
 - Non rimuovere `math/physics/**` e `math/collision/**` (richiesta esplicita dell'utente)
 - Asset di terze parti (es. sprite): verificarne la licenza; nomi, armi e grafica del gioco

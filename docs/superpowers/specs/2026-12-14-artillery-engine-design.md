@@ -110,7 +110,7 @@ personaggi, broadphase tra cerchi).
 - **Scaling FIT**: a ogni frame `Renderer2D.begin()` applica un'unica trasformazione
   `scala uniforme = min(larghezzaReale/virtW, altezzaReale/virtH)` (anche non intera) +
   offset di centratura. Aree fuori dal 16:9 → **bande nere** (letterbox): nessuna
-  deformazione, nessun giocatore vede "più mappa". Image smoothing disattivato (già così).
+  deformazione, nessun giocatore vede "più mappa". Image smoothing attivo (rivisto il 2026-12-15).
 - Il canvas occupa l'intera scena; la trasformazione virtuale è gestita dal renderer (scelta
   del builder se calcolarla in `GameWindow` o in un piccolo oggetto `Viewport`).
 - **Mouse**: catena unica finestra → virtuale (inversa di scala+offset; fuori dall'area di
@@ -267,8 +267,8 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
 
 ### 5.6 Personaggi
 
-- Corpo: cerchio di raggio 11 px per la fisica; disegno a marionetta alto `character.height` px (36), coi piedi sul
-  fondo del cerchio e la testa che sporge sopra.
+- Corpo: cerchio di raggio 11 px per la fisica; disegno a marionetta alto `character.height` px (68, deciso
+  con l'utente il 2026-12-17), coi piedi sul terreno (su un pendio una gamba si piega) e la testa che sporge sopra.
 - **Fermo a terra = addormentato** per la fisica: cammina spostato dalla sua logica; lo svegliano esplosioni e
   terreno che manca.
 - **Camminata** (←/→ o A/D): avanza lungo la superficie; sale gradini fino a
@@ -278,13 +278,20 @@ movimento (in primo piano) → proiettili → **detriti (ultimo piano, priorità
   verso il cursore, così il braccio non mira mai all'indietro. Il salto va dove guarda.
 - **Salto** (↑ o W): impulso fisso in avanti nella direzione in cui guarda il personaggio;
   in volo è un cerchio balistico (senza rimbalzo, o rimbalzo molto basso); all'atterraggio
-  torna a camminare.
-- **Abbassarsi** (↓ o S): fermo sul posto, riduce l'oscillazione del mirino (non cammina).
+  torna a camminare. Prima dello stacco si accuccia per `character.jumpWindup` secondi (0.12), poi si distende,
+  raccoglie le gambe nel punto più alto e le ridistende scendendo (deciso con l'utente, 2026-12-17).
+- **Abbassarsi** (↓ o S): fermo sul posto, raccolto come in un salto mortale con i piedi piatti a terra; riduce
+  l'oscillazione del mirino (non cammina).
 - **Mirino**: segue sempre il cursore del mouse (angolo personaggio→cursore, in coordinate
   mondo). Per le armi imbracciate (granata, fucile) l'angolo **oscilla lentamente** in
   piedi; da abbassati l'ampiezza è ridotta (valori da config).
 - **Sbalzato** da un'esplosione (sez. 5.13): diventa corpo balistico finché si assesta, poi torna a
-  camminare. Contro pareti, soffitto e bordi della mappa **rimbalza** e resta nella mappa.
+  camminare. Nel primo volo è inclinato e "nuota", tanto più quanto va veloce; toccato il suolo si distende lungo
+  il pendio (testa nel verso del volo, fino a 60°) e ci scivola sopra. Da fermo si rialza in `character.riseTime` (1.2 s), sempre appoggiato
+  al terreno: porta le ginocchia sotto di sé, si raddrizza raccolto, poi da abbassato si alza; solo allora cammina.
+  Appena si alza si gira verso chi ha sparato (il personaggio di turno al momento dell'esplosione; se ha colpito se
+  stesso, verso l'esplosione). Le capriole a ogni urto sono state provate e scartate (deciso con l'utente, 2026-12-18). Niente ragdoll: il corpo è un
+  solo pezzo tirato da una molla smorzata (`Tumble`), gli arti sono pose; la traiettoria resta quella del cerchio. Contro pareti, soffitto e bordi della mappa **rimbalza** e resta nella mappa.
   **Nessun danno da urto, caduta o volo**: conta solo il danno dell'esplosione (deciso
   dall'utente, 2026-12-15).
 - **Caratteristiche** (deciso con l'utente, 2026-12-15), da 1 a 5, 3 = normale, uguali per giocatore e AI: **vita** (HP),
@@ -309,7 +316,7 @@ Controlli comuni: **rotella** = cambia arma (solo prima di sparare);
 
 - **Danno da esplosione**: lineare da `danno` al centro a 0 al bordo del raggio, applicato a
   **tutti** (fuoco amico sempre attivo). **Spinta**: sez. 5.13, con raggio più ampio del danno.
-- **Detriti**: a ogni cratere si generano N detriti (cerchietti) con velocità casuale verso
+- **Detriti**: a ogni cratere si generano N detriti (schegge irregolari che ruotano, fisica a cerchio) con velocità casuale verso
   l'esterno; rimbalzano fino a `maxBounces` poi spariscono; contano per `isSettled()`.
 - Il **turno termina dopo lo sparo** (dopo il secondo colpo per il fucile); il timer si
   ferma al primo sparo.
@@ -507,7 +514,9 @@ POST_UPDATE, in quest'ordine:
   superano mai la luce piena: alpha = (1 - ambiente) · d, colore = (1 - ambiente) · (1 - d) · tinta. Con 1 non si
   calcola nulla. La lava fa luce per `water.lightReach` px sopra la superficie (160). Costo misurato: FPS entro
   2 dalla scena senza luce (10 esplosioni in un secondo, finestra e schermo intero).
-- Smoothing delle immagini attivo solo per sfondo e particelle; terreno a pixel netti.
+- Smoothing delle immagini sempre attivo, terreno compreso (deciso con l'utente, 2026-12-15): la grafica è dipinta, non pixel art.
+  La fisica resta esatta al pixel, perché usa la maschera e non l'immagine. I pezzi dei personaggi sono pronti a circa il doppio
+  della misura a schermo: ruotati a misura esatta diventano sfocati, senza smoothing seghettati (provato il 2026-12-17).
 - Immagine mancante → ERROR nel log e sfumature generate dal codice: il gioco prosegue.
 
 ### 5.15 Marionette e squadre (deciso con l'utente, 2026-12-15)
@@ -517,6 +526,8 @@ POST_UPDATE, in quest'ordine:
 - Pezzi da fogli su magenta, riportati alla misura del manichino (`resources/characters/base/mannequin.png`), perché
   le immagini generate escono fino al 16% più grandi. Formato e prompt: `docs/assets/PROMPT_PERSONAGGI.md`.
 - Pelle disegnata grigia e colorata dal codice; mani a pugno tondo disegnate dal codice; arti dietro = stessi pezzi, scuriti.
+- Espressioni della testa (2026-12-16): normale, spaventata, mira, dolore, esultanza, KO. Quelle
+  mancanti usano la normale. Dolore e KO arrivano con i danni (M4), esultanza con M4 e M6.
 - Foglio mancante → ERROR e pezzi del manichino col colore della squadra: il gioco prosegue.
 - Squadre: Consulenti, Sistemisti, Architetti, Operations, Developers, Mainframe. Operations è definita dal mestiere
   (turno di notte, cuffie), non dalla nazionalità. Nella v1.0-alpha: **Consulenti contro Sistemisti**.
@@ -621,6 +632,7 @@ Piano: `plans/2026-12-15-m3-personaggi-squadre.md`.
 *Accettazione*: un personaggio sale una pendenza dolce e si ferma davanti a un muro alto
 (headless su mappa costruita a mano); salta sopra il muro; spawn rispetta distanza minima e
 non finisce in acqua (test headless su 100 seed). Visivo: 8 marionette distinguibili a 36 px, 60 FPS.
+*Stato (2026-12-17)*: implementata; mancano prova dell'utente, revisione del branch e tag `m3`.
 
 **M4 — Armi ed esplosioni**
 `WeaponSystem` (carica, rotella), granata, fucile (hitscan su maschera + personaggi),

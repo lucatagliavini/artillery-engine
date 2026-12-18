@@ -21,10 +21,12 @@ import ecs.components.WaterBodyComponent;
 import ecs.components.WindAffectedComponent;
 import ecs.systems.LifetimeSystem;
 import ecs.systems.PhysicsQueries;
+import ecs.systems.DebrisSpinSystem;
 import ecs.systems.RenderSystem;
 import game.Bodies;
 import math.Vector2D;
 import math.shape.Circle;
+import math.shape.Polygon;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -77,6 +79,12 @@ public class BodiesTest {
         LogTest.assertEquals(6.0, w.getComponent(e, LifetimeComponent.class).fRemaining, "vita");
         LogTest.assertEquals(0.3, w.getComponent(e, MassComponent.class).fMass, "massa");
         LogTest.assertEquals(-40.0, w.getComponent(e, VelocityComponent.class).vVelocity.getY(), "velocita'");
+        ShapeRenderComponent a = w.getComponent(e, ShapeRenderComponent.class);
+        ShapeRenderComponent c = w.getComponent(Bodies.debris(w, 10, 20, 31, -40, 2, 6, 0xFFAABBCC), ShapeRenderComponent.class);
+        LogTest.assertTrue(a.mShape instanceof Polygon && a.iColor != c.iColor, "schegge diverse tra loro");
+        w.registerSystem(new DebrisSpinSystem());
+        w.update(0.1);
+        LogTest.assertTrue(w.getComponent(e, TransformComponent.class).fRotation != 0, "gira in aria");
         LogTest.assertEquals(RenderLayer.DEBRIS, w.getComponent(e, ShapeRenderComponent.class).iLayer, "layer");
     }
 
@@ -85,7 +93,7 @@ public class BodiesTest {
         Entity e = Bodies.dummy(w, 0, 0);
         LogTest.assertEquals(11.0, w.getComponent(e, CircleColliderComponent.class).fRadius, "raggio");
         LogTest.assertEquals(4.0, w.getComponent(e, MassComponent.class).fMass, "massa");
-        LogTest.assertEquals(RenderLayer.CHARACTER, w.getComponent(e, ShapeRenderComponent.class).iLayer, "layer");
+        LogTest.assertEquals(RenderLayer.DUMMY, w.getComponent(e, ShapeRenderComponent.class).iLayer, "layer");
     }
 
     private static RenderSystem.Item item(int iLayer, int iColor) {
@@ -95,7 +103,7 @@ public class BodiesTest {
 
     private static void testRenderOrderByLayer() {
         List<RenderSystem.Item> mItems = new ArrayList<>(List.of(item(RenderLayer.DEBRIS, 1), item(RenderLayer.PROJECTILE, 2),
-                item(RenderLayer.CHARACTER, 3), item(RenderLayer.PROJECTILE, 4), item(RenderLayer.DEBRIS, 5)));
+                item(RenderLayer.DUMMY, 3), item(RenderLayer.PROJECTILE, 4), item(RenderLayer.DEBRIS, 5)));
         RenderSystem.sortByLayer(mItems);
         LogTest.assertEquals(List.of(3, 2, 4, 1, 5), mItems.stream().map(i -> i.mShapeRender().iColor).toList(), "layer crescente, ordine stabile");
         LogTest.assertEquals(0, new ShapeRenderComponent(new Circle(new Vector2D(0, 0), 1), 1, true).iLayer, "layer predefinito");

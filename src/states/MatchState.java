@@ -1,8 +1,10 @@
 package states;
 
 import core.Settings;
+import core.config.CharacterSettings;
 import core.config.ExplosionSettings;
 import core.config.PhysicsSettings;
+import core.config.TeamSettings;
 import core.config.TerrainMaterial;
 import core.config.WaterSettings;
 import effects.ExplosionEffects;
@@ -14,7 +16,11 @@ import effects.ParticleSystem;
 import effects.Smolder;
 import core.log.Log;
 import core.log.LogCategory;
+import ecs.Entity;
 import ecs.World;
+import ecs.components.CharacterComponent;
+import ecs.components.TransformComponent;
+import ecs.systems.DebrisSpinSystem;
 import ecs.systems.ExplosionSystem;
 import ecs.systems.ExplosionSystem.Explosion;
 import ecs.systems.LifetimeSystem;
@@ -24,7 +30,16 @@ import ecs.systems.PhysicsQueries;
 import ecs.systems.RenderSystem;
 import ecs.systems.TerrainCollisionSystem;
 import ecs.systems.WaterSystem;
+import game.Bodies;
+import game.character.CharacterCommand;
+import game.character.CharacterControllerSystem;
+import game.character.CharacterStateSystem;
+import game.character.PlayerControls;
+import game.team.SpawnPlanner;
+import game.team.Squads;
 import graphics.Texture;
+import graphics.puppet.CharacterRenderSystem;
+import graphics.puppet.PuppetCast;
 import graphics.renderer2d.Camera2D;
 import graphics.renderer2d.CameraController;
 import graphics.renderer2d.CameraShake;
@@ -48,7 +63,7 @@ import java.util.Random;
 
 /**************************************************************************
  * Stato della partita. Mappa procedurale distruttibile, acqua dinamica con
- * particelle, corpi fisici (ECS), luci. Comandi di prova, overlay e script
+ * particelle, squadre e corpi fisici (ECS), luci. Comandi di prova, overlay e script
  * di debug stanno in MatchDebug.
  */
 public class MatchState extends GameState {
@@ -80,6 +95,14 @@ public class MatchState extends GameState {
     /** Buio e luci dello schermo; null = giorno pieno (light.ambient=1), nessun calcolo. */
     protected LightMap mLightMap;
     protected double fWind = 0.0;
+
+    protected PhysicsEvents mEvents;
+    protected Squads mSquads;
+    /** Pezzi dei personaggi: non dipendono dalla mappa. */
+    protected PuppetCast mCast;
+    protected PlayerControls mPlayerControls;
+    /** Comando per il personaggio di turno, letto dagli input e consumato dallo step. */
+    protected CharacterCommand mCommand = CharacterCommand.NONE;
 
     protected WaterSystem mWaterSystem;
     protected ExplosionSystem mExplosions;
@@ -118,6 +141,7 @@ public class MatchState extends GameState {
         this.mCamera = new Camera2D(0, 0, 1.0);
         this.mCameraController = new CameraController(this.mCamera,
                 mViewport.getVirtualWidth(), mViewport.getVirtualHeight(), Settings.camera());
+        this.mPlayerControls = new PlayerControls(this.mKeyInput, this.mMouseInput, this.mCamera);
         this.mDebug = new MatchDebug(this);
 
         this.mTerrainTile = this.loadTerrainTile(Settings.map().material());
@@ -125,6 +149,7 @@ public class MatchState extends GameState {
         if (!Settings.map().background().isEmpty()) {
             this.mBackgroundImage = TextureLoader.loadBackground(Settings.map().background());
         }
+        this.mCast = PuppetCast.load(Settings.teams());
         this.generateMap(TerrainGenerator.resolveSeed(Settings.map().seed()));
         this.setPhase(StatePhase.LOADED);
     }
@@ -174,25 +199,41 @@ public class MatchState extends GameState {
     /** Nuovo mondo ECS per la mappa corrente: i corpi della mappa precedente spariscono. */
     private void buildWorld() {
         PhysicsSettings mPhysics = Settings.physics();
-        PhysicsEvents mEvents = new PhysicsEvents();
-        this.mWaterSystem = new WaterSystem(this.mWater, this.mParticles, this.mMask, Settings.water(), mPhysics, mEvents);
+        this.mEvents = new PhysicsEvents();
+        CharacterSettings mCharacter = Settings.character();
+        this.mWaterSystem = new WaterSystem(this.mWater, this.mParticles, this.mMask, Settings.water(), mPhysics, this.mEvents);
         ExplosionSettings mSettings = Settings.explosion();
         // Generatori separati: gli effetti non cambiano la sequenza casuale della fisica.
         this.mExplosions = new ExplosionSystem(this.mMask, mSettings, new Random(this.nSeed),
-                this.mTerrainRenderer::dustColor, this::onExplosion);
+                this.mTerrainRenderer::dustColor, this::onExplosion, this.mEvents);
         this.mSmolder = new Smolder(mSettings.smolderPoints(), mSettings.smolderTime(), new Random(this.nSeed));
         this.mCameraShake = new CameraShake(mSettings.shake(), new Random(this.nSeed));
         this.nHitStopSteps = 0;
         this.mWorld = new World();
-        this.mWorld.registerSystem(mEvents);
+        this.mWorld.registerSystem(this.mEvents);
+        this.mWorld.registerSystem(new CharacterControllerSystem(this.mMask, mCharacter,
+                e -> e.equals(this.mSquads.active()) ? this.mCommand : CharacterCommand.NONE));
         this.mWorld.registerSystem(new MotionSystem(mPhysics, () -> this.fWind));
-        this.mWorld.registerSystem(new TerrainCollisionSystem(this.mMask, mPhysics, mEvents));
+        this.mWorld.registerSystem(new TerrainCollisionSystem(this.mMask, mPhysics, this.mEvents));
         this.mWorld.registerSystem(this.mWaterSystem);
         this.mWorld.registerSystem(this.mExplosions);
+        this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents, () -> this.mSquads.active()));
+        this.mWorld.registerSystem(new DebrisSpinSystem());
         this.mWorld.registerSystem(new LifetimeSystem());
+        this.mWorld.registerSystem(new CharacterRenderSystem(this.mRenderer, this.mCamera, () -> this.mSquads.active(), mCharacter,
+                this.mCast, this.mMask, () -> this.mGameContainer.getGameLoop().getGameTime()));
         this.mWorld.registerSystem(new RenderSystem(this.mRenderer));
+        this.mSquads = this.createSquads(mCharacter);
+        this.mCommand = CharacterCommand.NONE;
         this.mDebug.onNewWorld(this.nSeed);
-        this.fSettleTime = -1.0;
+        this.fSettleTime = 0.0;
+    }
+
+    private Squads createSquads(CharacterSettings mCharacter) {
+        List<TeamSettings> mTeams = Settings.teams();
+        int nPerTeam = mTeams.stream().mapToInt(t -> t.members().size()).max().orElse(0);
+        return new Squads(this.mWorld, mTeams, SpawnPlanner.plan(this.mMask, this.mWater.restY(), mCharacter.spawnMode(), nPerTeam,
+                mCharacter.spawnDistance(), Bodies.CHARACTER_RADIUS, new Random(this.nSeed)), mCharacter);
     }
 
     /** Effetti di un'esplosione gia' eseguita (cratere e spinta sono fatti). */
@@ -211,22 +252,50 @@ public class MatchState extends GameState {
     @Override
     public void onHandleInputs(double fDeltaTime) {
         this.mDebug.handleInputs(fDeltaTime);
+        // Un salto premuto durante il fermo immagine aspetta il primo step utile.
+        CharacterCommand mRead = this.mPlayerControls.read();
+        this.mCommand = mRead.withJump(mRead.jump() || this.mCommand.jump());
     }
 
     @Override
     public void onUpdate(double fDeltaTime) {
         long nStart = System.nanoTime();
         this.mDebug.runScript(this.mGameContainer.getGameLoop().getGameTime());
+        this.mCommand = this.mDebug.overrideCommand(this.mCommand, fDeltaTime);
+        this.followActive();
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
         if (this.nHitStopSteps > 0) {
             this.nHitStopSteps--;
         } else {
             this.mWorld.update(fDeltaTime);
+            this.mCommand = this.mCommand.withJump(false);
+            this.mSquads.onRemoved(this.mEvents.all());
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);
         }
         this.fUpdateMs = ema(this.fUpdateMs, (System.nanoTime() - nStart) / 1e6);
+    }
+
+    /** La camera segue il personaggio di turno solo mentre si muove: da fermo la si sposta a mano. */
+    private void followActive() {
+        Entity e = this.mSquads.active();
+        if (e == null) return;
+        CharacterComponent c = this.mWorld.getComponent(e, CharacterComponent.class);
+        if (c.bWalking || c.state != CharacterComponent.State.GROUNDED) this.centerOnActive();
+    }
+
+    private void centerOnActive() {
+        Entity e = this.mSquads.active();
+        if (e == null) return;
+        Vector2D vPos = this.mWorld.getComponent(e, TransformComponent.class).vPosition;
+        this.mCameraController.moveTo(vPos.getX(), vPos.getY());
+    }
+
+    /** Passa il turno e porta la camera sul nuovo personaggio. */
+    void nextCharacter() {
+        this.mSquads.next();
+        this.centerOnActive();
     }
 
     /** Media mobile esponenziale per i tempi mostrati nell'overlay. */
@@ -283,9 +352,7 @@ public class MatchState extends GameState {
                 mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
         this.mLightMap.bake();
         this.mRenderer.updateTextureRegion(mTexture, 0, 0, mTexture.getWidth(), mTexture.getHeight());
-        this.mRenderer.setImageSmoothing(true);
         this.mRenderer.drawTexture(mTexture, 0, 0, this.mLightMap.drawWidth(), this.mLightMap.drawHeight());
-        this.mRenderer.setImageSmoothing(false);
     }
 
     /** Corpi appena creati: avvisa nel log quando si saranno fermati. */

@@ -3,6 +3,7 @@
 Game engine 2D in Java/JavaFX per un gioco di artiglieria a turni su terreno distruttibile
 (genere "Worms-like"). Stato: milestone **M2** completata (terreno, acqua dinamica, corpi fisici, esplosioni) — all'avvio viene generata una
 mappa procedurale distruttibile circondata da acqua che si increspa, esplorabile con la camera.
+In corso **M3**: due squadre da quattro personaggi animati (Consulenti in blu, Sistemisti in arancione) che camminano, saltano, mirano e volano via con le esplosioni.
 
 ## Requisiti
 
@@ -29,19 +30,24 @@ mappa procedurale distruttibile circondata da acqua che si increspa, esplorabile
 
 | Tasto | Azione |
 |-------|--------|
+| A / D o ← / → | Il personaggio di turno cammina |
+| W o ↑ | Salta in avanti, nel verso in cui guarda |
+| S o ↓ (tenuto) | Sta abbassato: mirino più fermo, ma non cammina e non salta |
+| Mouse | Mira (puntino bianco); da fermo il personaggio guarda verso il cursore |
 | I J K L | Spostano la camera |
 | Tasto centrale del mouse (trascina) | Sposta la camera |
 | Ctrl + rotella | Zoom verso il punto sotto il cursore (fino alla mappa intera) |
 | F3 | Overlay di debug: FPS, UPS, tempi CPU, seed, dimensioni mappa, zoom, cella sotto il cursore |
 | F11 | Schermo intero on/off |
 
-Frecce, WASD, spazio, click sinistro e rotella da sola sono liberi: serviranno ai personaggi.
+La camera segue il personaggio di turno solo mentre si muove. Spazio, click sinistro e rotella da sola sono liberi: serviranno alle armi.
 
 Solo con `debug=true` in `game.properties`:
 
 | Tasto | Azione |
 |-------|--------|
 | Click destro | Esplosione (cratere di raggio `debug.carveRadius`, spinta a raggera, fuoco, fumo e braci); i muri grigi sono indistruttibili |
+| Tab | Passa al personaggio successivo, alternando le squadre (nella partita vera lo farà il turno) |
 | F9 | Splash di prova nell'acqua sotto il cursore ("granata"); con **Shift** "personaggio" |
 | F6 | Fa cadere dall'alto `debug.spawnCount` sfere (una ogni 5 è un manichino bianco); con **Shift** un ventaglio di detriti dal cursore |
 | F7 / F8 | Vento verso sinistra / destra (passi di 0.1, da -1 a 1): cambia le onde |
@@ -52,8 +58,9 @@ Solo con `debug=true` in `game.properties`:
 
 Per riprodurre una sequenza di azioni senza tastiera:
 `-Dengine.debugScript=<file>`. Una riga per comando, `<secondi> <comando> [argomenti]`
-(`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]` (solo cratere), `explode x y [raggio]`, `zoom z`, `move x y`,
-`snap`, `overlay`, `splash x [heavy]`, `spawn [n]`, `debris x y [n]`, `dummy x y`, `wind w`, `shot [nome]` (PNG in `logs/shots/`), `quit`.
+(`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]` (solo cratere), `explode x y [raggio]`, `blast dx dy [raggio]` (esplosione a dx, dy dal personaggio di turno), `zoom z`, `move x y`,
+`snap`, `overlay`, `splash x [heavy]`, `spawn [n]`, `debris x y [n]`, `dummy x y`, `wind w`,
+`walk <-1\|1> <secondi>`, `jump`, `crouch <secondi>`, `aim x y`, `next` (personaggio di turno: con uno script in corso tasti di movimento e mouse non lo comandano), `shot [nome]` (PNG in `logs/shots/`), `quit`.
 
 ```
 0.3 regen 12345
@@ -93,6 +100,33 @@ File `resources/config/game.properties` (commentato). Principali chiavi:
 | `physics.bounceMinSpeed` | 30 | sotto questa velocità d'urto (px/s) il corpo si appoggia senza rimbalzare |
 | `physics.friction` | 0.6 | attrito sul terreno: più basso = si scivola più lontano; i pendii fino a circa 31° trattengono i corpi (1 = 45°, 0 = ghiaccio) |
 | `physics.windAcceleration` | 60 | spinta del vento al massimo sui corpi leggeri (px/s²) |
+
+Personaggi, sempre in `game.properties` (le caratteristiche delle schede correggono i valori base di `character.statStep` per punto):
+
+| Chiave | Default | Significato |
+|--------|---------|-------------|
+| `character.walkSpeed` / `character.maxStep` | 70 / 10 | velocità di camminata (px/s); gradino più alto superabile (px), limita anche la pendenza |
+| `character.jumpSpeedX` / `character.jumpSpeedY` | 140 / 330 | velocità del salto in avanti e verso l'alto (px/s) |
+| `character.height` | 68 | altezza delle figure (px); il corpo fisico resta un cerchio di raggio 11 |
+| `character.jumpWindup` | 0.12 | tempo in cui si accuccia prima di staccare (s); 0 = salta subito |
+| `character.sway` / `character.crouchSway` / `character.swayPeriod` | 4 / 1 / 2.5 | oscillazione del mirino in piedi e da abbassato (gradi), durata di un'oscillazione (s) |
+| `character.blownSpeed` | 150 | spinta oltre cui un'esplosione fa volare via il personaggio (px/s) |
+| `character.blownBounce` | 0.35 | rimbalzo di chi è sbalzato (0-0.95) |
+| `character.riseTime` | 1.2 | tempo per rialzarsi dopo un volo, in cui non si muove (s) |
+| `spawn.mode` / `spawn.distance` | RANDOM / 120 | squadre mescolate (`RANDOM`) o separate (`GROUPED`); distanza minima tra i personaggi (px) |
+
+Squadre in `team1.properties` e `team2.properties`, una scheda per personaggio in `characters/<id>.properties`:
+
+| Chiave | Default | Significato |
+|--------|---------|-------------|
+| `name` | id del file | nome mostrato in gioco |
+| `head` | vuoto | testa: foglio in `resources/characters/heads/`, senza estensione |
+| `top` / `bottom` | vuoto | vestiti: `<foglio>.<variante>` in `tops/` (varianti 1-2) e `bottoms/` (varianti A-D) |
+| `bottom.tone` | 0 | pantaloni rispetto al colore della squadra: da -1 (più scuri) a 1 (più chiari) |
+| `skin` / `build` | `#FFFDB27F` / 1.0 | colore della pelle; corporatura (0.8-1.25) |
+| `stat.health`, `stat.pace`, `stat.jump`, `stat.steady`, `stat.arm`, `stat.bulk` | 3 | caratteristiche da 1 a 5: vita, passo, salto, mano ferma, braccio, stazza |
+
+Un foglio vuoto o mancante diventa il manichino.
 
 File `resources/config/map.properties` (mappa e terreno, commentato):
 

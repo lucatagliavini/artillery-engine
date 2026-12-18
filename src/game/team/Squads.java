@@ -1,0 +1,114 @@
+package game.team;
+
+import core.config.CharacterSettings;
+import core.config.TeamSettings;
+import core.log.Log;
+import core.log.LogCategory;
+import ecs.Entity;
+import ecs.World;
+import ecs.components.CharacterComponent;
+import ecs.systems.PhysicsEvents;
+import ecs.systems.PhysicsEvents.Removed;
+import game.Bodies;
+import game.team.SpawnPlanner.Spot;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
+/**********************************************************************************************
+ * Le squadre in partita: crea i personaggi e tiene il turno. Le squadre si alternano e ognuna ricorda chi dei suoi
+ * ha giocato per ultimo, quindi chi manca non fa saltare il giro agli altri.
+ */
+public final class Squads {
+
+    private final World mWorld;
+    private final List<TeamSettings> mTeams;
+    private final List<List<Entity>> mMembers = new ArrayList<>();
+    /** Ultimo componente attivo di ogni squadra; -1 = nessuno ancora. */
+    private final int[] nLast;
+    private int nTeam;
+    private Entity mActive;
+
+
+    /** @param mSpots posti di caduta: il primo della squadra va al suo primo componente, e cosi' via */
+    public Squads(World mWorld, List<TeamSettings> mTeams, List<Spot> mSpots, CharacterSettings mSettings) {
+        this.mWorld = mWorld;
+        this.mTeams = mTeams;
+        this.nLast = new int[mTeams.size()];
+        Arrays.fill(this.nLast, -1);
+        for (int t = 0; t < mTeams.size(); t++) {
+            int nCurrent = t;
+            TeamSettings mTeam = mTeams.get(t);
+            List<Spot> mOwn = mSpots.stream().filter(s -> s.team() == nCurrent).toList();
+            List<Entity> mList = new ArrayList<>();
+            for (int i = 0; i < Math.min(mOwn.size(), mTeam.members().size()); i++) {
+                Entity e = Bodies.character(mWorld, mOwn.get(i).x(), mOwn.get(i).y(), mTeam.members().get(i), t, mSettings);
+                mList.add(e);
+            }
+            if (mList.size() < mTeam.members().size()) {
+                Log.error(LogCategory.MATCH, "Squadra " + mTeam.name() + ": " + mList.size() + " personaggi su " + mTeam.members().size() + ", manca spazio");
+            }
+            this.mMembers.add(mList);
+        }
+        // Parte indietro di uno: il primo next() da' il turno alla prima squadra.
+        this.nTeam = mTeams.size() - 1;
+        this.next();
+    }
+
+    /** Personaggio di turno; null se non resta nessuno. */
+    public Entity active() {
+        return this.mActive != null && this.mWorld.isAlive(this.mActive) ? this.mActive : null;
+    }
+
+    /** Passa il turno al prossimo vivo, alternando le squadre. */
+    public void next() {
+        this.mActive = null;
+        for (int k = 1; k <= this.mMembers.size(); k++) {
+            int t = (this.nTeam + k) % this.mMembers.size();
+            List<Entity> mList = this.mMembers.get(t);
+            for (int i = 1; i <= mList.size(); i++) {
+                int n = (this.nLast[t] + i) % mList.size();
+                if (!this.mWorld.isAlive(mList.get(n))) continue;
+                this.nTeam = t;
+                this.nLast[t] = n;
+                this.mActive = mList.get(n);
+                Log.info(LogCategory.MATCH, "Tocca a " + this.name(t, n) + " (" + this.mTeams.get(t).name() + ")");
+                return;
+            }
+        }
+    }
+
+    /** Eventi dell'ultimo step: se il personaggio di turno non c'e' piu' si passa al successivo. */
+    public void onRemoved(List<PhysicsEvents.Event> mEvents) {
+        for (PhysicsEvents.Event e : mEvents) {
+            if (e instanceof Removed r) this.onRemoved(r);
+        }
+    }
+
+    private void onRemoved(Removed r) {
+        for (int t = 0; t < this.mMembers.size(); t++) {
+            int n = this.mMembers.get(t).indexOf(r.entity());
+            if (n < 0) continue;
+            Log.info(LogCategory.CHAR, this.name(t, n) + " e' fuori gioco (" + r.cause() + ")");
+            if (r.entity().equals(this.mActive)) this.next();
+        }
+    }
+
+    /** Personaggi ancora in gioco di una squadra. */
+    public List<Entity> alive(int nTeam) {
+        return this.mMembers.get(nTeam).stream().filter(this.mWorld::isAlive).toList();
+    }
+
+    /** Descrizione del personaggio di turno, per l'overlay di debug. */
+    public String describeActive() {
+        Entity e = this.active();
+        if (e == null) return "nessuno";
+        CharacterComponent c = this.mWorld.getComponent(e, CharacterComponent.class);
+        return c.mSheet.name() + " (" + this.mTeams.get(c.nTeam).name() + ") " + c.state + (c.bCrouched ? " abbassato" : "");
+    }
+
+    private String name(int t, int n) {
+        return this.mTeams.get(t).members().get(n).name();
+    }
+}

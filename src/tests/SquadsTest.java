@@ -1,0 +1,131 @@
+package tests;
+
+import core.config.CharacterSettings;
+import core.config.CharacterSheet;
+import core.config.PhysicsSettings;
+import core.config.TeamSettings;
+import core.log.Log;
+import core.log.LogLevel;
+import ecs.Entity;
+import ecs.World;
+import ecs.components.CharacterComponent;
+import ecs.components.TransformComponent;
+import ecs.systems.PhysicsEvents;
+import game.team.SpawnPlanner.Spot;
+import game.team.Squads;
+import terrain.TerrainMask;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+/** Test headless delle squadre: creazione, turni, personaggi persi. */
+public class SquadsTest {
+
+    private static final double DT = TerrainCollisionTest.DT;
+
+    public static void runAllTests() {
+        Log.configure(LogLevel.OFF, Map.of(), null);
+        testCreation();
+        testRotation();
+        testSkipsRemoved();
+        testActiveRemoved();
+        testNobodyLeft();
+        testFewSpots();
+        Log.configure(LogLevel.INFO, Map.of(), null);
+        System.out.println("TUTTI I TEST SQUADS PASSATI");
+    }
+
+    public static void main(String[] args) {
+        runAllTests();
+    }
+
+    private static TeamSettings team(String mName, int iColor) {
+        List<CharacterSheet> l = new ArrayList<>();
+        for (int i = 1; i <= 4; i++) l.add(new CharacterSheet(mName + i, mName + i, "", "", "", 0, 0, 1.0, 3, 3, 3, 3, 3, 3));
+        return new TeamSettings(mName, iColor, l);
+    }
+
+    private static final class Scene {
+        final PhysicsEvents ev = new PhysicsEvents();
+        final World w = TerrainCollisionTest.world(new TerrainMask(1200, 400), PhysicsSettings.defaults(), this.ev);
+        final Squads s;
+
+        Scene(int nSpots) {
+            List<Spot> l = new ArrayList<>();
+            for (int i = 0; i < nSpots; i++) l.add(new Spot(i % 2, 100 + 100 * i, 100));
+            this.s = new Squads(this.w, List.of(team("A", 0xFF0000FF), team("B", 0xFF00FF00)), l, CharacterSettings.defaults());
+        }
+
+        String name() {
+            Entity e = this.s.active();
+            return e == null ? "-" : this.w.getComponent(e, CharacterComponent.class).mSheet.name();
+        }
+
+        /** Nomi dei prossimi n di turno, dopo quello attuale. */
+        String turns(int n) {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < n; i++) {
+                this.s.next();
+                b.append(this.name()).append(' ');
+            }
+            return b.toString().trim();
+        }
+
+        /** Lo porta sotto la mappa: lo toglie la fisica, come in partita. */
+        void drop(Entity e) {
+            this.w.getComponent(e, TransformComponent.class).vPosition.set(500, 1000);
+            this.w.update(DT);
+            LogTest.assertTrue(!this.w.isAlive(e), "tolto dalla fisica");
+            this.s.onRemoved(this.ev.all());
+        }
+    }
+
+    private static void testCreation() {
+        Scene c = new Scene(8);
+        LogTest.assertEquals(4, c.s.alive(0).size(), "prima squadra");
+        LogTest.assertEquals(4, c.s.alive(1).size(), "seconda squadra");
+        Entity e = c.s.alive(1).get(2);
+        LogTest.assertEquals("B3", c.w.getComponent(e, CharacterComponent.class).mSheet.name(), "scheda");
+        LogTest.assertEquals(1, c.w.getComponent(e, CharacterComponent.class).nTeam, "squadra");
+        LogTest.assertTrue(c.w.getComponent(e, TransformComponent.class).vPosition.getX() == 600, "terzo posto della squadra");
+    }
+
+    private static void testRotation() {
+        Scene c = new Scene(8);
+        LogTest.assertEquals("A1", c.name(), "primo");
+        LogTest.assertEquals("B1 A2 B2 A3 B3 A4 B4 A1", c.turns(8), "giro completo");
+    }
+
+    private static void testSkipsRemoved() {
+        Scene c = new Scene(8);
+        c.drop(c.s.alive(0).get(1));
+        LogTest.assertEquals("A1", c.name(), "il turno non cambia");
+        LogTest.assertEquals("B1 A3 B2 A4 B3 A1 B4 A3", c.turns(8), "salta A2");
+        for (Entity e : c.s.alive(1)) c.drop(e);
+        LogTest.assertEquals("A4 A1 A3", c.turns(3), "resta una squadra sola");
+    }
+
+    private static void testActiveRemoved() {
+        Scene c = new Scene(8);
+        c.drop(c.s.active());
+        LogTest.assertEquals("B1", c.name(), "tocca al successivo");
+        LogTest.assertEquals(3, c.s.alive(0).size(), "uno in meno");
+    }
+
+    private static void testNobodyLeft() {
+        Scene c = new Scene(8);
+        for (int i = 0; i < 8; i++) c.drop(c.s.active());
+        LogTest.assertTrue(c.s.active() == null, "nessuno");
+        c.s.next();
+        LogTest.assertTrue(c.s.active() == null, "ancora nessuno");
+        LogTest.assertEquals("nessuno", c.s.describeActive(), "overlay");
+    }
+
+    private static void testFewSpots() {
+        Scene c = new Scene(3);
+        LogTest.assertEquals(2, c.s.alive(0).size(), "due posti");
+        LogTest.assertEquals(1, c.s.alive(1).size(), "un posto");
+        LogTest.assertEquals("-", new Scene(0).name(), "nessun posto, nessun errore");
+    }
+}

@@ -13,10 +13,17 @@ import java.util.stream.IntStream;
  * @param name nome mostrato in gioco
  * @param color colore della squadra (ARGB)
  * @param members schede dei componenti, in ordine di turno
+ * @param captain scheda del capitano; vuota = nessun capitano
+ * @param captainWeapon id dell'arma personale del capitano; vuota = nessuna
  */
-public record TeamSettings(String name, int color, List<CharacterSheet> members) {
+public record TeamSettings(String name, int color, List<CharacterSheet> members, String captain, String captainWeapon) {
 
     private static final int DEFAULT_MEMBERS = 4;
+
+    /** Squadra senza capitano. */
+    public TeamSettings(String name, int color, List<CharacterSheet> members) {
+        this(name, color, members, "", "");
+    }
 
 
     /**
@@ -30,7 +37,13 @@ public record TeamSettings(String name, int color, List<CharacterSheet> members)
             Log.error(LogCategory.CONFIG, "Nessun componente in '" + c.getSource() + "', uso " + mDefault);
             mIds = split(mDefault);
         }
-        return new TeamSettings(c.getString("name", mKey), c.getColor("color", iDefaultColor), mIds.stream().map(mSheets).toList());
+        String mCaptain = c.getString("captain", "").trim();
+        if (!mCaptain.isEmpty() && !mIds.contains(mCaptain)) {
+            Log.warn(LogCategory.CONFIG, "Capitano '" + mCaptain + "' non e' tra i componenti di '" + c.getSource() + "': nessun capitano");
+            mCaptain = "";
+        }
+        return new TeamSettings(c.getString("name", mKey), c.getColor("color", iDefaultColor), mIds.stream().map(mSheets).toList(),
+                mCaptain, mCaptain.isEmpty() ? "" : c.getString("captain.weapon", "").trim());
     }
 
     private static List<String> split(String mList) {

@@ -26,6 +26,7 @@ public class RunAllTests {
         SpawnPlannerTest.runAllTests();
         SquadsTest.runAllTests();
         WeaponCatalogTest.runAllTests();
+        TeamArsenalTest.runAllTests();
         SpriteCutterTest.runAllTests();
         PartSheetTest.runAllTests();
         PuppetTest.runAllTests();

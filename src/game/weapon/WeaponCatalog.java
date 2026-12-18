@@ -74,7 +74,7 @@ public final class WeaponCatalog {
         WeaponDef w = new WeaponDef(mId, c.getString("name", mId), mCategory.get(), mKind.get(),
                 c.getInt("ammo", -1, -1, 999), c.getDouble("size", 24.0, 4.0, 400.0), mGrip[0], mGrip[1], mMuzzle[0], mMuzzle[1],
                 c.getString("explosion", "standard").trim(), c.getDouble("radius", 30.0, 0.0, 500.0), c.getDouble("push", 2000.0, 0.0, 20000.0),
-                c.getBoolean("watched", false), c.getBoolean("captain.only", false), c, mDir);
+                c.getBoolean("watched", false), c.getBoolean("captain.only", false), WeaponParams.from(mKind.get(), c), mDir);
         Log.info(LogCategory.WEAPON, String.format(Locale.ROOT, "Arma '%s' (%s, %s, munizioni %s)", w.name(), w.category().label(),
                 w.kind().key(), w.infinite() ? "infinite" : String.valueOf(w.ammo())));
         return Optional.of(w);

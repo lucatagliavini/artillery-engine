@@ -7,6 +7,7 @@ import core.log.LogLevel;
 import game.weapon.WeaponCatalog;
 import game.weapon.WeaponCategory;
 import game.weapon.WeaponDef;
+import game.weapon.WeaponParams;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -27,6 +28,8 @@ public class WeaponCatalogTest {
             testRulesFile();
             testBrokenFolders();
             testLabels();
+            testIdentity();
+            testParamsDefaults();
         } finally {
             Log.configure(LogLevel.INFO, Map.of(), null);
         }
@@ -50,7 +53,9 @@ public class WeaponCatalogTest {
         WeaponDef f = c.get("spara_ticket").orElseThrow();
         LogTest.assertEquals(WeaponDef.Kind.DIRECT, f.kind(), "fucile diretto");
         LogTest.assertTrue(!f.watched(), "il fucile non si guarda");
-        LogTest.assertEquals(2, f.extra().getInt("shots", 1, 1, 10), "due colpi");
+        LogTest.assertEquals(new WeaponParams.Direct(2, 5.0, 2000.0), f.params(), "parametri del fucile");
+        LogTest.assertEquals(new WeaponParams.Thrown(900.0, 1.2, true), g.params(), "parametri della granata");
+        LogTest.assertEquals(new WeaponParams.AirStrike(5, 40.0, "aereo"), c.get("aggiornamento_forzato").orElseThrow().params(), "parametri dell'incursione");
         WeaponDef a = c.get("aggiornamento_forzato").orElseThrow();
         LogTest.assertEquals(WeaponDef.Kind.AIR_STRIKE, a.kind(), "incursione dal cielo");
         LogTest.assertEquals(1, a.ammo(), "una incursione");
@@ -91,6 +96,24 @@ public class WeaponCatalogTest {
         LogTest.assertEquals("Arma", WeaponCategory.ARMA.label(), "etichetta");
         LogTest.assertEquals("Esplosivo", WeaponCategory.ESPLOSIVO.label(), "etichetta");
         LogTest.assertEquals("Incursione", WeaponCategory.INCURSIONE.label(), "etichetta");
+    }
+
+    /** Due caricamenti della stessa arma sono la stessa arma (conta l'id). */
+    private static void testIdentity() {
+        WeaponDef a = WeaponCatalog.load(ROOT).get("bug_critico").orElseThrow();
+        WeaponDef b = WeaponCatalog.load(ROOT).get("bug_critico").orElseThrow();
+        LogTest.assertEquals(a, b, "stessa arma");
+        LogTest.assertEquals(a.hashCode(), b.hashCode(), "stesso hash");
+    }
+
+    /** Parametri del tipo mancanti o non validi: default, letti all'avvio. */
+    private static void testParamsDefaults() throws IOException {
+        Path mRoot = Files.createTempDirectory("armi");
+        write(mRoot.resolve("l"), "name=L\ncategory=ESPLOSIVO\nbehavior=lanciato\nspeed.max=abc\n");
+        write(mRoot.resolve("d"), "name=D\ncategory=ARMA\nbehavior=diretto\nshots=0\n");
+        WeaponCatalog c = WeaponCatalog.load(mRoot);
+        LogTest.assertEquals(new WeaponParams.Thrown(900.0, 1.2, true), c.get("l").orElseThrow().params(), "default del lanciato");
+        LogTest.assertEquals(new WeaponParams.Direct(1, 5.0, 2000.0), c.get("d").orElseThrow().params(), "default del diretto");
     }
 
     private static void write(Path mDir, String mText) throws IOException {

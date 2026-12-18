@@ -115,6 +115,9 @@ Personaggi, sempre in `game.properties` (le caratteristiche delle schede corregg
 | `character.riseTime` | 1.2 | tempo per rialzarsi dopo un volo, in cui non si muove (s) |
 | `spawn.mode` / `spawn.distance` | RANDOM / 120 | squadre mescolate (`RANDOM`) o separate (`GROUPED`); distanza minima tra i personaggi (px) |
 | `spawn.area` | 0.35 | fascia centrale della mappa in cui cadono i personaggi (1 = tutta); si allarga se non ci stanno |
+| `weapons.default.arma` / `.esplosivo` / `.incursione` | spara_ticket / bug_critico / aggiornamento_forzato | arma di default di ogni categoria (cartella in `resources/weapons/`) |
+| `turn.settleTimeout` | 8 | attesa massima (s) dopo lo sparo prima di passare comunque il turno |
+| `cheat.infiniteAmmo` / `cheat.infiniteTime` | false / false | trucchi per i test: munizioni infinite, tempo del turno infinito |
 | `turn.first` | sistemista_1 | scheda di chi gioca per primo; vuoto = il primo della squadra 1 |
 
 Squadre in `team1.properties` e `team2.properties`, una scheda per personaggio in `characters/<id>.properties`:

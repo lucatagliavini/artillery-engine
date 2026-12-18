@@ -107,13 +107,15 @@ Personaggi, sempre in `game.properties` (le caratteristiche delle schede corregg
 |--------|---------|-------------|
 | `character.walkSpeed` / `character.maxStep` | 70 / 10 | velocità di camminata (px/s); gradino più alto superabile (px), limita anche la pendenza |
 | `character.jumpSpeedX` / `character.jumpSpeedY` | 140 / 330 | velocità del salto in avanti e verso l'alto (px/s) |
-| `character.height` | 68 | altezza delle figure (px); il corpo fisico resta un cerchio di raggio 11 |
+| `character.height` | 80 | altezza delle figure (px); il corpo fisico resta un cerchio di raggio 11 |
 | `character.jumpWindup` | 0.12 | tempo in cui si accuccia prima di staccare (s); 0 = salta subito |
 | `character.sway` / `character.crouchSway` / `character.swayPeriod` | 4 / 1 / 2.5 | oscillazione del mirino in piedi e da abbassato (gradi), durata di un'oscillazione (s) |
 | `character.blownSpeed` | 150 | spinta oltre cui un'esplosione fa volare via il personaggio (px/s) |
 | `character.blownBounce` | 0.35 | rimbalzo di chi è sbalzato (0-0.95) |
 | `character.riseTime` | 1.2 | tempo per rialzarsi dopo un volo, in cui non si muove (s) |
 | `spawn.mode` / `spawn.distance` | RANDOM / 120 | squadre mescolate (`RANDOM`) o separate (`GROUPED`); distanza minima tra i personaggi (px) |
+| `spawn.area` | 0.35 | fascia centrale della mappa in cui cadono i personaggi (1 = tutta); si allarga se non ci stanno |
+| `turn.first` | sistemista_1 | scheda di chi gioca per primo; vuoto = il primo della squadra 1 |
 
 Squadre in `team1.properties` e `team2.properties`, una scheda per personaggio in `characters/<id>.properties`:
 

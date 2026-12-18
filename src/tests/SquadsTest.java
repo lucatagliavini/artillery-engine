@@ -28,6 +28,7 @@ public class SquadsTest {
         Log.configure(LogLevel.OFF, Map.of(), null);
         testCreation();
         testRotation();
+        testFirstTurn();
         testSkipsRemoved();
         testActiveRemoved();
         testNobodyLeft();
@@ -52,9 +53,15 @@ public class SquadsTest {
         final Squads s;
 
         Scene(int nSpots) {
+            this(nSpots, "");
+        }
+
+        /** @param mFirst scheda di chi comincia (vuota = squadra 1) */
+        Scene(int nSpots, String mFirst) {
             List<Spot> l = new ArrayList<>();
             for (int i = 0; i < nSpots; i++) l.add(new Spot(i % 2, 100 + 100 * i, 100));
-            this.s = new Squads(this.w, List.of(team("A", 0xFF0000FF), team("B", 0xFF00FF00)), l, CharacterSettings.defaults());
+            this.s = new Squads(this.w, List.of(team("A", 0xFF0000FF), team("B", 0xFF00FF00)), l,
+                    CharacterSettings.defaults().withFirstTurn(mFirst));
         }
 
         String name() {
@@ -95,6 +102,13 @@ public class SquadsTest {
         Scene c = new Scene(8);
         LogTest.assertEquals("A1", c.name(), "primo");
         LogTest.assertEquals("B1 A2 B2 A3 B3 A4 B4 A1", c.turns(8), "giro completo");
+    }
+
+    private static void testFirstTurn() {
+        Scene c = new Scene(8, "B3");
+        LogTest.assertEquals("B3", c.name(), "comincia chi e' indicato");
+        LogTest.assertEquals("A1 B4 A2 B1", c.turns(4), "poi si alterna, la sua squadra riprende dopo di lui");
+        LogTest.assertEquals("A1", new Scene(8, "Z9").name(), "scheda assente: comincia la squadra 1");
     }
 
     private static void testSkipsRemoved() {

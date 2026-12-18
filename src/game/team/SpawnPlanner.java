@@ -27,6 +27,8 @@ public final class SpawnPlanner {
     private static final double DRY_MARGIN = 30.0;
     /** Tentativi casuali prima di ridurre la distanza. */
     private static final int ATTEMPTS = 20;
+    /** Di quanto si allarga la fascia centrale quando i personaggi non ci stanno. */
+    private static final double AREA_STEP = 0.2;
 
 
     private SpawnPlanner() {
@@ -36,14 +38,23 @@ public final class SpawnPlanner {
      * @param fWaterY quota dell'acqua a riposo
      * @param nPerTeam personaggi per ognuna delle due squadre
      * @param fDistance distanza orizzontale minima voluta (px)
+     * @param fArea frazione centrale della mappa in cui cadono (0-1]; si allarga se non ci stanno
      * @param r raggio di un personaggio
      * @return posti a squadre alternate; meno del richiesto solo se la mappa non ne ha altri
      */
-    public static List<Spot> plan(TerrainMask m, double fWaterY, SpawnMode mMode, int nPerTeam, double fDistance, double r, Random mRandom) {
+    public static List<Spot> plan(TerrainMask m, double fWaterY, SpawnMode mMode, int nPerTeam, double fDistance, double fArea, double r, Random mRandom) {
         double[] mDrops = dropHeights(m, fWaterY, r);
-        List<Integer> mColumns = new ArrayList<>();
-        for (int x = 0; x < mDrops.length; x++) if (!Double.isNaN(mDrops[x])) mColumns.add(x);
         int nWanted = 2 * nPerTeam;
+        // Prima nella fascia centrale, a distanza piena; se non ci stanno la fascia si allarga fino a tutta la mappa.
+        for (double a = fArea; a < 1.0; a += AREA_STEP) {
+            List<Integer> mCentral = columns(mDrops, a);
+            for (int i = 0; i < ATTEMPTS; i++) {
+                List<Integer> mPicked = pick(mCentral, mMode, nPerTeam, fDistance, mRandom);
+                if (mPicked.size() == nWanted) return spots(mPicked, mDrops);
+            }
+            Log.info(LogCategory.MATCH, String.format(Locale.ROOT, "Fascia centrale del %.0f%% stretta per %d personaggi: la allargo", 100.0 * a, nWanted));
+        }
+        List<Integer> mColumns = columns(mDrops, 1.0);
 
         for (double d = fDistance; ; d /= 2.0) {
             for (int i = 0; i < ATTEMPTS; i++) {
@@ -60,6 +71,16 @@ public final class SpawnPlanner {
             Log.warn(LogCategory.MATCH, "Poco spazio: personaggi uno accanto all'altro");
         }
         return spots(mPacked, mDrops);
+    }
+
+    /** Colonne dove si puo' atterrare, nella fascia centrale larga fArea della mappa. */
+    private static List<Integer> columns(double[] mDrops, double fArea) {
+        double fMargin = mDrops.length * (1.0 - Math.min(fArea, 1.0)) / 2.0;
+        List<Integer> mColumns = new ArrayList<>();
+        for (int x = 0; x < mDrops.length; x++) {
+            if (!Double.isNaN(mDrops[x]) && x >= fMargin && x < mDrops.length - fMargin) mColumns.add(x);
+        }
+        return mColumns;
     }
 
     /** Colonne casuali a distanza almeno fDistance, squadre alternate; meno di 2*nPerTeam se non ci stanno. */

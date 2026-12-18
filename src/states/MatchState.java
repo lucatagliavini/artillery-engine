@@ -233,7 +233,7 @@ public class MatchState extends GameState {
         List<TeamSettings> mTeams = Settings.teams();
         int nPerTeam = mTeams.stream().mapToInt(t -> t.members().size()).max().orElse(0);
         return new Squads(this.mWorld, mTeams, SpawnPlanner.plan(this.mMask, this.mWater.restY(), mCharacter.spawnMode(), nPerTeam,
-                mCharacter.spawnDistance(), Bodies.CHARACTER_RADIUS, new Random(this.nSeed)), mCharacter);
+                mCharacter.spawnDistance(), mCharacter.spawnArea(), Bodies.CHARACTER_RADIUS, new Random(this.nSeed)), mCharacter);
     }
 
     /** Effetti di un'esplosione gia' eseguita (cratere e spinta sono fatti). */

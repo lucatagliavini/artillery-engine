@@ -19,6 +19,8 @@ package core.config;
  * @param statStep effetto di ogni punto di caratteristica sopra o sotto 3 (frazione)
  * @param spawnMode disposizione delle squadre
  * @param spawnDistance distanza minima tra i personaggi alla caduta (px)
+ * @param spawnArea frazione centrale della mappa in cui cadono (0.1-1; 1 = tutta)
+ * @param firstTurn scheda di chi gioca per primo; vuota = il primo della squadra 1
  */
 public record CharacterSettings(
         double height,
@@ -36,7 +38,9 @@ public record CharacterSettings(
         double health,
         double statStep,
         SpawnMode spawnMode,
-        double spawnDistance) {
+        double spawnDistance,
+        double spawnArea,
+        String firstTurn) {
 
     public enum SpawnMode {
         /** Squadre mescolate su tutta la mappa. */
@@ -63,10 +67,19 @@ public record CharacterSettings(
                 c.getDouble("character.health", d.health, 1.0, 10000.0),
                 c.getDouble("character.statStep", d.statStep, 0.0, 0.45),
                 c.getEnum("spawn.mode", SpawnMode.class, d.spawnMode),
-                c.getDouble("spawn.distance", d.spawnDistance, 0.0, 2000.0));
+                c.getDouble("spawn.distance", d.spawnDistance, 0.0, 2000.0),
+                c.getDouble("spawn.area", d.spawnArea, 0.1, 1.0),
+                c.getString("turn.first", d.firstTurn).trim());
+    }
+
+    /** Copia con un altro primo di turno. */
+    public CharacterSettings withFirstTurn(String mId) {
+        return new CharacterSettings(this.height, this.walkSpeed, this.jumpSpeedX, this.jumpSpeedY, this.jumpWindup, this.maxStep, this.sway,
+                this.crouchSway, this.swayPeriod, this.blownSpeed, this.blownBounce, this.riseTime, this.health, this.statStep, this.spawnMode,
+                this.spawnDistance, this.spawnArea, mId);
     }
 
     public static CharacterSettings defaults() {
-        return new CharacterSettings(68.0, 70.0, 140.0, 330.0, 0.12, 10.0, 4.0, 1.0, 2.5, 150.0, 0.35, 1.2, 100.0, 0.15, SpawnMode.RANDOM, 120.0);
+        return new CharacterSettings(80.0, 70.0, 140.0, 330.0, 0.12, 10.0, 4.0, 1.0, 2.5, 150.0, 0.35, 1.2, 100.0, 0.15, SpawnMode.RANDOM, 120.0, 0.35, "");
     }
 }

@@ -53,7 +53,25 @@ public final class Squads {
         }
         // Parte indietro di uno: il primo next() da' il turno alla prima squadra.
         this.nTeam = mTeams.size() - 1;
-        this.next();
+        if (!this.startWith(mSettings.firstTurn())) this.next();
+    }
+
+    /** Da' il primo turno al personaggio con questa scheda; false se vuota o se non e' in campo. */
+    private boolean startWith(String mId) {
+        if (mId.isEmpty()) return false;
+        for (int t = 0; t < this.mMembers.size(); t++) {
+            List<Entity> mList = this.mMembers.get(t);
+            for (int n = 0; n < mList.size(); n++) {
+                if (!this.mTeams.get(t).members().get(n).id().equals(mId)) continue;
+                this.nTeam = t;
+                this.nLast[t] = n;
+                this.mActive = mList.get(n);
+                Log.info(LogCategory.MATCH, "Comincia " + this.name(t, n) + " (" + this.mTeams.get(t).name() + ")");
+                return true;
+            }
+        }
+        Log.warn(LogCategory.MATCH, "turn.first: nessun personaggio in campo con la scheda '" + mId + "', comincia la squadra 1");
+        return false;
     }
 
     /** Personaggio di turno; null se non resta nessuno. */

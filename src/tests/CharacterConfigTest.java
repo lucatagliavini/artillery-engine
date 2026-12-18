@@ -59,7 +59,7 @@ public class CharacterConfigTest {
     private static void testDefaults() throws Exception {
         load();
         LogTest.assertEquals(CharacterSettings.defaults(), Settings.character(), "valori base di default");
-        LogTest.assertEquals(68.0, Settings.character().height(), "altezza");
+        LogTest.assertEquals(80.0, Settings.character().height(), "altezza");
         LogTest.assertEquals(SpawnMode.RANDOM, Settings.character().spawnMode(), "modalita' di caduta");
     }
 
@@ -124,7 +124,9 @@ public class CharacterConfigTest {
     private static void testRepositoryFiles() {
         Settings.load(Settings.DEFAULT_CONFIG_DIR, null);
         Log.configure(LogLevel.OFF, Map.of(), null);
-        LogTest.assertEquals(CharacterSettings.defaults(), Settings.character(), "game.properties uguale ai default");
+        CharacterSettings d = CharacterSettings.defaults(), s = Settings.character();
+        LogTest.assertEquals(d, s.withFirstTurn(d.firstTurn()), "game.properties uguale ai default (tranne chi comincia)");
+        LogTest.assertEquals("sistemista_1", s.firstTurn(), "comincia Marko");
         LogTest.assertEquals(2, Settings.teams().size(), "due squadre");
         Set<String> mIds = new HashSet<>();
         for (TeamSettings t : Settings.teams()) {

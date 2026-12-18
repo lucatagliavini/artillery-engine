@@ -42,6 +42,7 @@ public class SpawnPlannerTest {
         testCrowdedGrouped();
         testNoLand();
         testSameSeed();
+        testCentralArea();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST SPAWNPLANNER PASSATI");
     }
@@ -55,7 +56,7 @@ public class SpawnPlannerTest {
     }
 
     private static List<Spot> plan(TerrainMask m, SpawnMode mMode, long nSeed) {
-        return SpawnPlanner.plan(m, WATER_Y, mMode, 4, 120, R, new Random(nSeed));
+        return SpawnPlanner.plan(m, WATER_Y, mMode, 4, 120, 1.0, R, new Random(nSeed));
     }
 
     private static double minGap(List<Spot> mSpots) {
@@ -163,5 +164,21 @@ public class SpawnPlannerTest {
         TerrainMask m = TerrainGenerator.generate(W, H, 5, defaults());
         LogTest.assertEquals(plan(m, SpawnMode.RANDOM, 9), plan(m, SpawnMode.RANDOM, 9), "stesso seed, stessi posti");
         LogTest.assertTrue(!plan(m, SpawnMode.RANDOM, 9).equals(plan(m, SpawnMode.RANDOM, 10)), "seed diverso, posti diversi");
+    }
+
+    /** Fascia centrale: cadono tutti nel mezzo; se non ci stanno la fascia si allarga. */
+    private static void testCentralArea() {
+        MapSettings ms = defaults();
+        for (int nSeed = 1; nSeed <= 20; nSeed++) {
+            TerrainMask m = TerrainGenerator.generate(W, H, nSeed, ms);
+            List<Spot> l = SpawnPlanner.plan(m, WATER_Y, SpawnMode.RANDOM, 4, 120, 0.35, R, new Random(nSeed));
+            LogTest.assertEquals(8, l.size(), "posti in fascia, seed " + nSeed);
+            LogTest.assertTrue(minGap(l) >= 120, "distanza in fascia, seed " + nSeed);
+            for (Spot s : l) LogTest.assertTrue(Math.abs(s.x() - W / 2.0) <= W * 0.75 / 2.0, "vicino al centro, seed " + nSeed + ": " + s.x());
+        }
+        // Fascia da 200 px al centro: 8 personaggi a 120 px non ci stanno, si allarga e restano distanti.
+        List<Spot> l = SpawnPlanner.plan(TerrainGenerator.generate(W, H, 3, ms), WATER_Y, SpawnMode.RANDOM, 4, 120, 0.05, R, new Random(3));
+        LogTest.assertEquals(8, l.size(), "fascia stretta allargata");
+        LogTest.assertTrue(minGap(l) >= 120, "fascia stretta: distanza piena");
     }
 }

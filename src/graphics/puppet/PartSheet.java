@@ -1,21 +1,13 @@
 package graphics.puppet;
 
 import graphics.Texture;
+import graphics.sprite.SpriteCutter;
 
 /**********************************************************************************************
  * Ritaglio dei fogli dei personaggi: dal disegno su fondo magenta a pezzi trasparenti, in ARGB premoltiplicato.
  */
 public final class PartSheet {
 
-    /** Differenza min(r,b)-g del magenta: sotto KEY_START e' disegno, da KEY_START + KEY_RANGE in su e' sfondo. */
-    private static final int KEY_START = 25;
-    private static final double KEY_RANGE = 175.0;
-    /** Un pixel e' un bordo sfumato solo se lo sfondo e' entro questa distanza: cosi' rossi e cremisi restano pieni. */
-    private static final int EDGE_REACH = 4;
-    /** Alpha oltre il quale un pixel conta come disegno nel calcolo dell'ingombro. */
-    private static final int MIN_ALPHA = 16;
-    /** Macchie isolate con meno pixel di cosi' sono rumore del disegno, non un pezzo. */
-    private static final int MIN_SHAPE = 64;
     /** Grigi piu' scuri di cosi' sono vestiti neri o contorni, non pelle da colorare (la pelle in ombra sta sopra 150). */
     private static final int MIN_SKIN_GRAY = 110;
 
@@ -43,98 +35,21 @@ public final class PartSheet {
     static Piece piece(Texture mSheet, int nCols, int nRows, int nCol, int nRow) {
         int w = mSheet.getWidth() / nCols;
         int h = mSheet.getHeight() / nRows;
-        Texture mCell = key(mSheet, nCol * w, nRow * h, w, h);
-        removeNoise(mCell);
-        int x0 = w, y0 = h, x1 = -1, y1 = -1;
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                if (mCell.getPixel(x, y) >>> 24 <= MIN_ALPHA) continue;
-                x0 = Math.min(x0, x);
-                x1 = Math.max(x1, x);
-                y0 = Math.min(y0, y);
-                y1 = Math.max(y1, y);
-            }
-        }
-        if (x1 < 0) return null;
-        return new Piece(copy(mCell, x0, y0, x1 - x0 + 1, y1 - y0 + 1, 0, 0), nCol * w + x0, nRow * h + y0);
-    }
-
-    /** Cancella le macchie isolate piu' piccole di MIN_SHAPE: un solo pixel sporco sposterebbe l'ingombro e il perno. */
-    private static void removeNoise(Texture t) {
-        int w = t.getWidth();
-        int[] mPixels = t.getPixels();
-        boolean[] bSeen = new boolean[mPixels.length];
-        int[] mShape = new int[mPixels.length];
-        for (int nStart = 0; nStart < mPixels.length; nStart++) {
-            if (bSeen[nStart] || mPixels[nStart] >>> 24 == 0) continue;
-            // mShape contiene i pixel della macchia; quelli oltre i sono ancora da visitare.
-            int nCount = 0;
-            mShape[nCount++] = nStart;
-            bSeen[nStart] = true;
-            for (int i = 0; i < nCount; i++) {
-                int p = mShape[i];
-                int x = p % w;
-                int[] mNeighbors = {x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w};
-                for (int q : mNeighbors) {
-                    if (q < 0 || q >= mPixels.length || bSeen[q] || mPixels[q] >>> 24 == 0) continue;
-                    bSeen[q] = true;
-                    mShape[nCount++] = q;
-                }
-            }
-            if (nCount >= MIN_SHAPE) continue;
-            for (int i = 0; i < nCount; i++) mPixels[mShape[i]] = 0;
-        }
+        SpriteCutter.Cut c = SpriteCutter.trim(mSheet, nCol * w, nRow * h, w, h);
+        return (c == null) ? null : new Piece(c.texture(), c.x(), c.y());
     }
 
     /** Rettangolo del foglio con il magenta reso trasparente e tolto dai bordi sfumati. */
     public static Texture key(Texture mSheet, int nX, int nY, int w, int h) {
-        Texture mOut = new Texture(w, h);
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int p = mSheet.getPixel(nX + x, nY + y);
-                double a = 1.0 - Math.clamp((magenta(p) - KEY_START) / KEY_RANGE, 0.0, 1.0);
-                if (a <= 0.02) continue;
-                if (a < 1 && nearBackground(mSheet, nX + x, nY + y)) {
-                    mOut.setPixel(x, y, cleanEdge(p, a));
-                } else {
-                    mOut.setPixel(x, y, 0xFF000000 | p);
-                }
-            }
-        }
-        return mOut;
+        return SpriteCutter.key(mSheet, nX, nY, w, h);
     }
 
-    private static int magenta(int p) {
-        return Math.min(p >> 16 & 255, p & 255) - (p >> 8 & 255);
-    }
-
-    private static boolean nearBackground(Texture mSheet, int nX, int nY) {
-        for (int y = nY - EDGE_REACH; y <= nY + EDGE_REACH; y++) {
-            for (int x = nX - EDGE_REACH; x <= nX + EDGE_REACH; x++) {
-                if (magenta(mSheet.getPixel(x, y)) >= KEY_START + KEY_RANGE) return true;
-            }
-        }
-        return false;
-    }
-
-    /** Toglie la quota di magenta, limita il viola rimasto e premoltiplica. */
-    private static int cleanEdge(int p, double a) {
-        double r = Math.clamp(((p >> 16 & 255) - 252 * (1 - a)) / a, 0.0, 255.0);
-        double g = Math.clamp(((p >> 8 & 255) - 3 * (1 - a)) / a, 0.0, 255.0);
-        double b = Math.clamp(((p & 255) - 250 * (1 - a)) / a, 0.0, 255.0);
-        double fLimit = Math.min(Math.min(r, b), g + 12);
-        r = Math.min(r, Math.max(fLimit, g + 25));
-        b = Math.min(b, fLimit);
-        return (int) (a * 255) << 24 | (int) (r * a) << 16 | (int) (g * a) << 8 | (int) (b * a);
-    }
-
-    /** Copia un rettangolo in una texture nuova, con un margine trasparente a destra/sinistra e sotto. */
     static Texture copy(Texture mSource, int nX, int nY, int w, int h, int nSide, int nBottom) {
-        Texture mOut = new Texture(w + 2 * nSide, h + nBottom);
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) mOut.setPixel(x + nSide, y, mSource.getPixel(nX + x, nY + y));
-        }
-        return mOut;
+        return SpriteCutter.copy(mSource, nX, nY, w, h, nSide, nBottom);
+    }
+
+    static Texture reduce(Texture mSource, double fScaleX, double fScaleY) {
+        return SpriteCutter.scaled(mSource, fScaleX, fScaleY);
     }
 
     /** Colora i pixel neutri chiari (grigio del manichino = 203) con il colore dato, conservando le ombre. */
@@ -276,34 +191,6 @@ public final class PartSheet {
                 int i = (y + 1) * n + x + 1;
                 d[i] = Math.min(d[i], Math.min(Math.min(d[i + 1], d[i + n]) + 1, Math.min(d[i + n - 1], d[i + n + 1]) + Math.sqrt(2)));
                 mOut[y * w + x] = d[i];
-            }
-        }
-        return mOut;
-    }
-
-    /** Riduce con media d'area (fattori fino a 1), lasciando 1 px trasparente attorno. */
-    static Texture reduce(Texture mSource, double fScaleX, double fScaleY) {
-        int w = (int) Math.ceil(mSource.getWidth() * fScaleX);
-        int h = (int) Math.ceil(mSource.getHeight() * fScaleY);
-        Texture mOut = new Texture(w + 2, h + 2);
-        double[] fSum = new double[4];
-        for (int y = 0; y < h; y++) {
-            double y0 = y / fScaleY, y1 = (y + 1) / fScaleY;
-            for (int x = 0; x < w; x++) {
-                double x0 = x / fScaleX, x1 = (x + 1) / fScaleX;
-                fSum[0] = fSum[1] = fSum[2] = fSum[3] = 0;
-                for (int sy = (int) y0; sy < Math.min(y1, mSource.getHeight()); sy++) {
-                    double fRow = Math.min(y1, sy + 1) - Math.max(y0, sy);
-                    for (int sx = (int) x0; sx < Math.min(x1, mSource.getWidth()); sx++) {
-                        double f = fRow * (Math.min(x1, sx + 1) - Math.max(x0, sx));
-                        int p = mSource.getPixel(sx, sy);
-                        for (int i = 0; i < 4; i++) fSum[i] += f * (p >>> (8 * i) & 255);
-                    }
-                }
-                double fArea = (x1 - x0) * (y1 - y0);
-                int p = 0;
-                for (int i = 0; i < 4; i++) p |= (int) Math.min(255, fSum[i] / fArea + 0.5) << (8 * i);
-                mOut.setPixel(x + 1, y + 1, p);
             }
         }
         return mOut;

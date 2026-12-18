@@ -25,6 +25,7 @@ public class RunAllTests {
         CharacterSystemTest.runAllTests();
         SpawnPlannerTest.runAllTests();
         SquadsTest.runAllTests();
+        SpriteCutterTest.runAllTests();
         PartSheetTest.runAllTests();
         PuppetTest.runAllTests();
         CharacterRenderTest.runAllTests();

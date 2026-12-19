@@ -87,7 +87,7 @@ public final class Puppet {
             double w = Math.abs(p.turn()) / UPRIGHT_BLEND;
             if (w >= 1) return l;
             PuppetPose mUpright = new PuppetPose(p.lean(), p.head(), p.nearArm(), p.nearElbow(), p.farArm(), p.farElbow(),
-                    p.nearThigh(), p.nearKnee(), p.farThigh(), p.farKnee(), p.breath(), 0, p.face(), 0);
+                    p.nearThigh(), p.nearKnee(), p.farThigh(), p.farKnee(), p.breath(), 0, p.face(), 0, p.mirrorHead());
             return blend(layout(mUpright, fBuild, mGround, true), l, w);
         }
         // Altezza dei piedi da terra nella posa in piano.

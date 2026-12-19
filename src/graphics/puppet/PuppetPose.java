@@ -19,16 +19,18 @@ public record PuppetPose(
         double lean, double head,
         double nearArm, double nearElbow, double farArm, double farElbow,
         double nearThigh, double nearKnee, double farThigh, double farKnee,
-        double breath, double turn, Face face, double slope) {
+        double breath, double turn, Face face, double slope, boolean mirrorHead) {
 
     private PuppetPose(double lean, double head, double nearArm, double nearElbow, double farArm, double farElbow,
                        double nearThigh, double nearKnee, double farThigh, double farKnee, double breath, double turn, Face face) {
-        this(lean, head, nearArm, nearElbow, farArm, farElbow, nearThigh, nearKnee, farThigh, farKnee, breath, turn, face, 0);
+        this(lean, head, nearArm, nearElbow, farArm, farElbow, nearThigh, nearKnee, farThigh, farKnee, breath, turn, face, 0, false);
     }
 
     /** Strada di un ciclo del passo rispetto all'altezza della figura: cosi' i piedi non pattinano. */
     public static final double WALK_CYCLE = 34.0 / 36.0;
 
+    /** Quanto la testa gira rispetto al corpo per guardare un punto (gradi). */
+    private static final double MAX_LOOK = 70.0;
     /** Piega del gomito in mira; il braccio sta altrettanto indietro, cosi' l'avambraccio e' parallelo alla mira. */
     private static final double AIM_ELBOW = 12.0;
     /** Tempo per alzare le braccia staccandosi da terra (s): nei gradini in discesa non fa in tempo a vedersi. */
@@ -149,14 +151,14 @@ public record PuppetPose(
         double fArm = Math.toDegrees(Math.atan2(fForward, fDown));
         double fRise = -Math.toDegrees(Math.asin(MathUtils.clamp(fDown, -1, 1)));
         return new PuppetPose(this.lean, this.head + fRise * 0.25, fArm - AIM_ELBOW, AIM_ELBOW, this.farArm, this.farElbow,
-                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, this.turn, mFace, this.slope);
+                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, this.turn, mFace, this.slope, this.mirrorHead);
     }
 
     /** Stessa posa con cosce e ginocchia piu' piegate (gradi). */
     PuppetPose bent(double fNearThigh, double fNearKnee, double fFarThigh, double fFarKnee) {
         return new PuppetPose(this.lean, this.head, this.nearArm, this.nearElbow, this.farArm, this.farElbow,
                 this.nearThigh + fNearThigh, this.nearKnee + fNearKnee, this.farThigh + fFarThigh, this.farKnee + fFarKnee,
-                this.breath, this.turn, this.face, this.slope);
+                this.breath, this.turn, this.face, this.slope, this.mirrorHead);
     }
 
     /** Posa intermedia: u = 0 questa, u = 1 l'altra (di cui prende la faccia). */
@@ -166,17 +168,30 @@ public record PuppetPose(
                 lerp(this.farArm, o.farArm, u), lerp(this.farElbow, o.farElbow, u),
                 lerp(this.nearThigh, o.nearThigh, u), lerp(this.nearKnee, o.nearKnee, u),
                 lerp(this.farThigh, o.farThigh, u), lerp(this.farKnee, o.farKnee, u),
-                lerp(this.breath, o.breath, u), lerp(this.turn, o.turn, u), o.face, lerp(this.slope, o.slope, u));
+                lerp(this.breath, o.breath, u), lerp(this.turn, o.turn, u), o.face, lerp(this.slope, o.slope, u), o.mirrorHead);
     }
 
     private PuppetPose turned(double fTurn, double fSlope) {
         return new PuppetPose(this.lean, this.head, this.nearArm, this.nearElbow, this.farArm, this.farElbow,
-                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, fTurn, this.face, fSlope);
+                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, fTurn, this.face, fSlope, this.mirrorHead);
     }
 
-    private PuppetPose withFace(Face mFace) {
+    /**
+     * Testa verso un punto, fino a MAX_LOOK rispetto al corpo: se e' dietro si specchia e gira dal lato opposto.
+     * @param dx distanza del punto dalla testa (px nel mondo), con dy
+     */
+    public PuppetPose lookingAt(double dx, double dy, int nFacing) {
+        boolean bBehind = dx * nFacing < 0;
+        double fUp = Math.toDegrees(Math.atan2(-dy, Math.abs(dx)));
+        // Il collo sta sul busto: si toglie la sua inclinazione.
+        double fHead = MathUtils.clamp((bBehind ? -fUp : fUp) + this.lean, -MAX_LOOK, MAX_LOOK);
+        return new PuppetPose(this.lean, fHead, this.nearArm, this.nearElbow, this.farArm, this.farElbow,
+                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, this.turn, this.face, this.slope, bBehind);
+    }
+
+    PuppetPose withFace(Face mFace) {
         return new PuppetPose(this.lean, this.head, this.nearArm, this.nearElbow, this.farArm, this.farElbow,
-                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, this.turn, mFace, this.slope);
+                this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, this.turn, mFace, this.slope, this.mirrorHead);
     }
 
     /** Da 0 a 1 con partenza e arrivo morbidi. */

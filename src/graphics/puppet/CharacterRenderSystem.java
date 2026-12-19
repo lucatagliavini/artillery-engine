@@ -48,7 +48,7 @@ public final class CharacterRenderSystem implements GameSystem {
      */
     public record Held(WeaponSprites sprites, double shotAge) {}
 
-    private record Item(CharacterComponent c, Vector2D position, Vector2D velocity, double radius, boolean active) {
+    private record Item(Entity entity, CharacterComponent c, Vector2D position, Vector2D velocity, double radius, boolean active) {
         int priority() {
             return CharacterRenderSystem.priority(this.c, this.active);
         }
@@ -95,13 +95,14 @@ public final class CharacterRenderSystem implements GameSystem {
     @Override
     public void update(World w, double fAlpha) {
         Entity mTurn = this.mActive.get();
-        w.view(CharacterComponent.class, TransformComponent.class).forEach((e, c, t) -> this.mItems.add(new Item(c, t.vPosition,
+        w.view(CharacterComponent.class, TransformComponent.class).forEach((e, c, t) -> this.mItems.add(new Item(e, c, t.vPosition,
                 w.getComponent(e, VelocityComponent.class).vVelocity,
                 w.getComponent(e, CircleColliderComponent.class).fRadius, e.equals(mTurn))));
         this.mItems.sort(Comparator.comparingInt(Item::priority));
         double fTime = this.mTime.getAsDouble();
+        Gaze mGaze = Gaze.of(w, this.mSettings.height());
         for (Item i : this.mItems) {
-            this.drawPuppet(i, fTime);
+            this.drawPuppet(i, mGaze, fTime);
             if (i.active()) this.drawAim(i);
         }
         this.mItems.clear();
@@ -113,10 +114,11 @@ public final class CharacterRenderSystem implements GameSystem {
         return c.bWalking || c.state != State.GROUNDED ? 1 : 0;
     }
 
-    private void drawPuppet(Item i, double fTime) {
+    private void drawPuppet(Item i, Gaze mGaze, double fTime) {
         CharacterComponent c = i.c();
         PuppetParts mParts = this.mCast.get(c.nTeam, c.mSheet);
-        PuppetPose mPose = PuppetPose.of(c, i.active(), i.velocity().getX(), i.velocity().getY(), fTime, this.mSettings.height());
+        PuppetPose mPose = mGaze.apply(i.entity(), c, i.position(),
+                PuppetPose.of(c, i.active(), i.velocity().getX(), i.velocity().getY(), fTime, this.mSettings.height()));
         int nLevel = PuppetParts.levelFor(this.mSettings.height() * this.mCamera.getZoom() * this.mRenderer.getViewport().getScale());
         double k = this.mSettings.height() / PuppetParts.FIGURE_HEIGHT;
         double fFeet = i.position().getY() + i.radius();
@@ -136,7 +138,7 @@ public final class CharacterRenderSystem implements GameSystem {
             this.mRenderer.pushTransform();
             this.mRenderer.translate(p.x(), p.y());
             this.mRenderer.rotate(p.angle());
-            this.mRenderer.scale(s.scale(), s.scale());
+            this.mRenderer.scale(p.part() == Part.HEAD && mPose.mirrorHead() ? -s.scale() : s.scale(), s.scale());
             this.mRenderer.drawTexture(s.texture(), -s.pivotX(), -s.pivotY());
             this.mRenderer.popTransform();
         }

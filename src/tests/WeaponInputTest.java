@@ -109,6 +109,10 @@ public class WeaponInputTest {
 
     /** fire 0.5: sparo premuto e tenuto per mezzo secondo, poi rilasciato. */
     private static void testScriptFire() {
+        ScriptedWeapon k = new ScriptedWeapon();
+        k.click();
+        LogTest.assertTrue(k.next(WeaponCommand.NONE, 0.01).clickPressed(), "click da script");
+        LogTest.assertTrue(!k.next(WeaponCommand.NONE, 0.01).clickPressed(), "un solo step");
         ScriptedWeapon s = new ScriptedWeapon();
         s.fire(0.5);
         WeaponCommand c = s.next(WeaponCommand.NONE, DT);

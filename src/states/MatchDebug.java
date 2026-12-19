@@ -293,6 +293,12 @@ final class MatchDebug {
                 case "crouch" -> this.fScriptCrouchTime = Double.parseDouble(a.get(0));
                 case "jump" -> this.bScriptJump = true;
                 case "fire" -> this.mScriptWeapon.fire(a.isEmpty() ? 0 : Double.parseDouble(a.get(0)));
+                case "strike" -> {
+                    // Incursione sulla x data, come un click del mouse.
+                    this.fScriptAimX = Double.parseDouble(a.get(0));
+                    this.fScriptAimY = 0;
+                    this.mScriptWeapon.click();
+                }
                 case "category" -> this.mScriptWeapon.category();
                 case "cycle" -> this.mScriptWeapon.cycle(a.isEmpty() ? 1 : Integer.parseInt(a.get(0)));
                 case "aim" -> {

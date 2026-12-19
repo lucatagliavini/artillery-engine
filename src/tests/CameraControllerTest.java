@@ -3,6 +3,7 @@ package tests;
 import core.config.CameraSettings;
 import graphics.renderer2d.Camera2D;
 import graphics.renderer2d.CameraController;
+import graphics.renderer2d.StrikeCamera;
 import math.Vector2D;
 
 /** Test headless del controller di camera: smoothing, limiti di zoom e di mappa, zoom sul cursore. */
@@ -19,6 +20,7 @@ public class CameraControllerTest {
         testZoomAtCursorKeepsPoint();
         testPanByScreen();
         testFrameBottom();
+        testStrikeCamera();
         System.out.println("TUTTI I TEST CAMERACONTROLLER PASSATI");
     }
 
@@ -30,6 +32,20 @@ public class CameraControllerTest {
         CameraController mCtrl = new CameraController(mCamera, 1280, 720, SETTINGS);
         mCtrl.setWorldBounds(fWorldW, fWorldH);
         return mCtrl;
+    }
+
+    private static void testStrikeCamera() {
+        CameraController mCtrl = controller(new Camera2D(1920, 540, 1.0), 3840, 1080);
+        mCtrl.setTargetZoom(1.5);
+        StrikeCamera s = new StrikeCamera(mCtrl);
+        LogTest.assertTrue(!s.update(false), "niente da fare");
+        MathUtilsTest.assertNear(mCtrl.targetZoom(), 1.5, 1e-12, "zoom invariato");
+        s.update(true);
+        MathUtilsTest.assertNear(mCtrl.targetZoom(), mCtrl.minZoom(), 1e-12, "scelta del punto: mappa intera");
+        LogTest.assertTrue(!s.update(true), "ancora in scelta");
+        LogTest.assertTrue(s.update(false), "scelta finita, una volta");
+        MathUtilsTest.assertNear(mCtrl.targetZoom(), 1.5, 1e-12, "torna lo zoom di prima");
+        LogTest.assertTrue(!s.update(false), "poi piu' niente");
     }
 
     private static void testSmoothConverges() {

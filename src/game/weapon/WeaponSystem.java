@@ -8,6 +8,7 @@ import ecs.Entity;
 import ecs.GameSystem;
 import ecs.Stage;
 import ecs.World;
+import ecs.components.AircraftComponent;
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
 import ecs.components.ProjectileComponent;
@@ -57,6 +58,8 @@ public final class WeaponSystem implements GameSystem {
     /** Chi sta caricando; null = nessuna carica in corso. */
     private Entity mCharging = null;
     private double fCharge = 0.0;
+    /** Punto dell'incursione di questo turno; NaN = nessuno. */
+    private double fStrikeX = Double.NaN;
 
 
     /**
@@ -96,10 +99,22 @@ public final class WeaponSystem implements GameSystem {
         return this.fCharge;
     }
 
-    /** Proiettili ancora in volo: finche' ce ne sono il turno non passa. */
+    /** x dell'incursione chiamata in questo turno; NaN se nessuna. */
+    public double strikeX() {
+        return this.fStrikeX;
+    }
+
+    /** Vero mentre si sceglie il punto di un'incursione. */
+    public boolean choosingStrike() {
+        WeaponDef d = this.mTurn.phase() == Phase.AIMING ? this.selected() : null;
+        return d != null && d.kind() == WeaponDef.Kind.AIR_STRIKE;
+    }
+
+    /** Proiettili e aerei ancora in volo: finche' ce ne sono il turno non passa. */
     public static long projectilesAlive(World w) {
         long[] n = {0};
         w.each(ProjectileComponent.class, (e, p) -> n[0]++);
+        w.each(AircraftComponent.class, (e, a) -> n[0]++);
         return n[0];
     }
 
@@ -110,21 +125,31 @@ public final class WeaponSystem implements GameSystem {
         if (this.mTurn.phase() == Phase.AIMING) {
             this.mUsed = null;
             this.nShots = 0;
+            this.fStrikeX = Double.NaN;
         }
         // La carica e' di chi l'ha cominciata: si perde se il turno cambia.
         if (!Objects.equals(e, this.mCharging)) this.stopCharge();
         if (e == null || !this.mTurn.canAct()) return;
         if (this.mTurn.phase() == Phase.AIMING && this.mCharging == null) this.choose(c);
         WeaponDef d = this.selected();
-        WeaponBehavior b = d == null ? null : WeaponBehavior.of(d);
-        if (b == null) return;
+        if (d == null) return;
+        WeaponBehavior b = WeaponBehavior.of(d);
         CharacterComponent ch = w.getComponent(e, CharacterComponent.class);
         if (ch.state != State.GROUNDED || ch.bRising) {
             this.stopCharge();
             return;
         }
         if (b.charged()) this.charge(w, e, ch, d, b, c, fDeltaTime);
+        else if (d.params() instanceof WeaponParams.AirStrike p) this.strike(w, e, ch, d, b, p, c);
         else if (c.firePressed()) this.fire(w, e, ch, d, b, 1.0);
+    }
+
+    /** Incursione: parte al click del mouse sul punto, non con lo spazio. */
+    private void strike(World w, Entity e, CharacterComponent ch, WeaponDef d, WeaponBehavior b, WeaponParams.AirStrike p, WeaponCommand c) {
+        double x = this.mTargetX.getAsDouble();
+        if (!c.clickPressed() || !Double.isFinite(x)) return;
+        this.fStrikeX = AirStrikeBehavior.clampTarget(x, p.bombs(), p.bombSpacing(), this.mMask.width());
+        this.fire(w, e, ch, d, b, 1.0);
     }
 
     /** Carica finche' si tiene premuto; al rilascio, o a carica piena, il colpo parte. */

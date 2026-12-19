@@ -4,6 +4,7 @@ import core.config.CharacterSettings;
 import core.config.CharacterSheet;
 import ecs.Entity;
 import ecs.World;
+import ecs.components.AircraftComponent;
 import ecs.components.BounceComponent;
 import ecs.components.CharacterComponent;
 import ecs.components.CircleColliderComponent;
@@ -35,6 +36,9 @@ public final class Bodies {
     /** Raggio (px) di un proiettile e colore del disegno provvisorio. */
     public static final double PROJECTILE_RADIUS = 4.0;
     private static final int PROJECTILE_COLOR = 0xFF2B2B33;
+    /** Mezza lunghezza (px) di un aereo e colore del disegno provvisorio. */
+    public static final double AIRCRAFT_HALF = 60.0;
+    private static final int AIRCRAFT_COLOR = 0xFF5A6472;
     /** Massa relativa di una scheggia. */
     private static final double DEBRIS_MASS = 0.3;
     /** Rotazione massima di una scheggia in aria, oltre a quella data dal moto (rad/s). */
@@ -94,6 +98,18 @@ public final class Bodies {
         w.addComponent(e, new ProjectileComponent(d, mOwner, x, y));
         if (bWind) w.addComponent(e, new WindAffectedComponent(1));
         return shape(w, e, PROJECTILE_RADIUS, PROJECTILE_COLOR, RenderLayer.PROJECTILE);
+    }
+
+    /** Aereo di un'incursione, con disegno provvisorio: lo muove AircraftSystem, non la fisica. */
+    public static Entity aircraft(World w, double x, double y, double fSpeed, double[] mDrops, WeaponDef d, Entity mOwner) {
+        Entity e = w.createEntity();
+        w.addComponent(e, new TransformComponent(new Vector2D(x, y), 0, 1));
+        w.addComponent(e, new AircraftComponent(d, mOwner, fSpeed, mDrops));
+        double l = Math.signum(fSpeed) * AIRCRAFT_HALF;
+        Polygon mBody = new Polygon(new Vector2D[] {new Vector2D(l, 0), new Vector2D(0.4 * l, 10), new Vector2D(-l, 2),
+                new Vector2D(-l, -16), new Vector2D(0.4 * l, -8)});
+        w.addComponent(e, new ShapeRenderComponent(mBody, AIRCRAFT_COLOR, true, RenderLayer.PROJECTILE));
+        return e;
     }
 
     /** Poligono convesso irregolare, allungato in una direzione a caso. */

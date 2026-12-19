@@ -32,6 +32,7 @@ import ecs.systems.TerrainCollisionSystem;
 import ecs.systems.WaterSystem;
 import game.Bodies;
 import game.character.CharacterCommand;
+import game.weapon.AircraftSystem;
 import game.weapon.ProjectileSystem;
 import game.weapon.TeamArsenal;
 import game.weapon.WeaponCatalog;
@@ -52,11 +53,13 @@ import graphics.renderer2d.CameraController;
 import graphics.renderer2d.CameraShake;
 import graphics.renderer2d.ParallaxBackground;
 import graphics.renderer2d.Renderer2D;
+import graphics.renderer2d.StrikeCamera;
 import graphics.renderer2d.Viewport;
 import math.Vector2D;
 import resources.TextureLoader;
 import terrain.TerrainGenerator;
 import terrain.TerrainMask;
+import terrain.TerrainQuery;
 import terrain.TerrainRenderer;
 import terrain.TerrainTile;
 import water.WaterRenderer;
@@ -83,6 +86,7 @@ public class MatchState extends GameState {
     protected Renderer2D mRenderer;
     protected Camera2D mCamera;
     protected CameraController mCameraController;
+    protected StrikeCamera mStrikeCamera;
     protected World mWorld;
 
     protected TerrainMask mMask;
@@ -203,6 +207,7 @@ public class MatchState extends GameState {
         this.buildWorld();
         this.mCameraController.setWorldBounds(nWidth, nHeight);
         this.mCameraController.setTargetZoom(1.0);
+        this.mStrikeCamera = new StrikeCamera(this.mCameraController);
         this.mCameraController.frameBottom();
         Log.info(LogCategory.MATCH, "Mappa pronta (seed " + nNewSeed + ")");
     }
@@ -241,6 +246,7 @@ public class MatchState extends GameState {
                 this.mExplosions, this.mEvents, () -> this.mWeaponCommand, () -> this.mCommand.aimX(), () -> this.fWind);
         // Dopo CharacterControllerSystem, che sta nello stesso stage.
         this.mWorld.registerSystem(this.mWeapons);
+        this.mWorld.registerSystem(new AircraftSystem(this.mMask));
         this.mCommand = CharacterCommand.NONE;
         this.mDebug.onNewWorld(this.nSeed);
         this.fSettleTime = 0.0;
@@ -297,6 +303,7 @@ public class MatchState extends GameState {
         this.mCommand = this.mDebug.overrideCommand(this.mCommand, fDeltaTime);
         this.mWeaponCommand = this.mDebug.overrideWeapon(this.mWeaponCommand, fDeltaTime);
         this.followActive();
+        if (this.mStrikeCamera.update(this.mWeapons.choosingStrike())) this.afterStrikeChoice();
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
         if (this.nHitStopSteps > 0) {
@@ -319,6 +326,18 @@ public class MatchState extends GameState {
         if (e == null) return;
         CharacterComponent c = this.mWorld.getComponent(e, CharacterComponent.class);
         if (c.bWalking || c.state != CharacterComponent.State.GROUNDED) this.centerOnActive();
+    }
+
+    /** Scelto il punto la camera va li', sul terreno; se invece si e' cambiata arma torna sul personaggio. */
+    private void afterStrikeChoice() {
+        double x = this.mWeapons.strikeX();
+        if (Double.isNaN(x)) {
+            this.centerOnActive();
+            return;
+        }
+        // Sotto il bordo alto, che e' roccia.
+        double fTop = Settings.map().borderThickness() + 1;
+        this.mCameraController.moveTo(x, Math.min(this.mWater.restY(), fTop + TerrainQuery.raycast(this.mMask, x, fTop, 0, 1, this.mMask.height())));
     }
 
     private void centerOnActive() {

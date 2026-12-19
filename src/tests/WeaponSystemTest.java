@@ -25,6 +25,7 @@ import game.team.SpawnPlanner.Spot;
 import game.team.Squads;
 import game.team.TurnFlow;
 import game.team.TurnFlow.Phase;
+import game.weapon.AircraftSystem;
 import game.weapon.ProjectileSystem;
 import game.weapon.TeamArsenal;
 import game.weapon.WeaponCategory;
@@ -115,6 +116,7 @@ public class WeaponSystemTest {
             this.w.registerSystem(this.ev);
             this.w.registerSystem(new CharacterControllerSystem(this.m, cs, e -> e.equals(this.s.active()) ? this.mMove : CharacterCommand.NONE));
             this.w.registerSystem(this.weapons);
+            this.w.registerSystem(new AircraftSystem(this.m));
             this.w.registerSystem(new MotionSystem(ps, () -> this.fWind));
             this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, this.ev));
             this.w.registerSystem(new ProjectileSystem(this.ev, this.x, cs.height()));

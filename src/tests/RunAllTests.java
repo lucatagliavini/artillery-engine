@@ -25,6 +25,7 @@ public class RunAllTests {
         CharacterSystemTest.runAllTests();
         SpawnPlannerTest.runAllTests();
         SquadsTest.runAllTests();
+        TurnFlowTest.runAllTests();
         WeaponCatalogTest.runAllTests();
         TeamArsenalTest.runAllTests();
         WeaponInputTest.runAllTests();

@@ -12,6 +12,11 @@ public record CharacterCommand(int walk, boolean jump, boolean crouch, double ai
 
     public static final CharacterCommand NONE = new CharacterCommand(0, false, false, Double.NaN, Double.NaN);
 
+    /** Dopo lo sparo: non si sposta piu', ma puo' ancora guardarsi attorno e restare abbassato. */
+    public CharacterCommand still() {
+        return new CharacterCommand(0, false, this.crouch, this.aimX, this.aimY);
+    }
+
     public CharacterCommand withJump(boolean bJump) {
         return new CharacterCommand(this.walk, bJump, this.crouch, this.aimX, this.aimY);
     }

@@ -1,0 +1,118 @@
+package tests;
+
+import core.log.Log;
+import core.log.LogLevel;
+import game.team.TurnFlow;
+import game.team.TurnFlow.Phase;
+
+import java.util.Map;
+
+/** Test headless del passaggio del turno: dopo lo sparo, a mondo fermo, una volta sola. */
+public class TurnFlowTest {
+
+    private static final double DT = 0.01;
+
+    public static void runAllTests() {
+        Log.configure(LogLevel.OFF, Map.of(), null);
+        testNoShotNeverPasses();
+        testPassesOnceWhenSettled();
+        testWaitsForProjectile();
+        testTimeout();
+        testTimeoutStartsAfterProjectile();
+        testOrphanProjectile();
+        testSecondShotWindow();
+        testWindowExpires();
+        testCloseWindow();
+        testReset();
+        Log.configure(LogLevel.INFO, Map.of(), null);
+        System.out.println("TUTTI I TEST TURNFLOW PASSATI");
+    }
+
+    public static void main(String[] args) {
+        runAllTests();
+    }
+
+    /** Secondi fino al passaggio del turno; -1 se non passa entro fMax. */
+    private static double passesAfter(TurnFlow t, double fMax, boolean bSettled, boolean bAlive) {
+        for (int i = 1; i <= Math.round(fMax / DT); i++) if (t.update(DT, bSettled, bAlive)) return i * DT;
+        return -1;
+    }
+
+    private static void testNoShotNeverPasses() {
+        TurnFlow t = new TurnFlow(8);
+        LogTest.assertTrue(passesAfter(t, 60, true, false) < 0, "senza sparo il turno resta");
+        LogTest.assertTrue(t.canAct(), "si puo' agire");
+    }
+
+    private static void testPassesOnceWhenSettled() {
+        TurnFlow t = new TurnFlow(8);
+        t.onFired(false, 0);
+        LogTest.assertEquals(Phase.WAITING, t.phase(), "dopo lo sparo");
+        LogTest.assertTrue(!t.canAct(), "fermo dopo lo sparo");
+        LogTest.assertTrue(t.update(DT, true, false), "mondo fermo: passa subito");
+        LogTest.assertEquals(Phase.AIMING, t.phase(), "nuovo turno");
+        LogTest.assertTrue(passesAfter(t, 20, true, false) < 0, "una volta sola");
+    }
+
+    private static void testWaitsForProjectile() {
+        TurnFlow t = new TurnFlow(8);
+        t.onFired(false, 0);
+        LogTest.assertTrue(passesAfter(t, 5, true, true) < 0, "proiettile in volo: aspetta");
+        LogTest.assertTrue(t.update(DT, true, false), "esploso e fermo: passa");
+    }
+
+    private static void testTimeout() {
+        TurnFlow t = new TurnFlow(8);
+        t.onFired(false, 0);
+        TerrainCollisionTest.near(8, passesAfter(t, 20, false, false), 2 * DT, "mondo mai fermo");
+        LogTest.assertTrue(passesAfter(t, 20, false, false) < 0, "una volta sola");
+    }
+
+    private static void testTimeoutStartsAfterProjectile() {
+        TurnFlow t = new TurnFlow(8);
+        t.onFired(false, 0);
+        LogTest.assertTrue(passesAfter(t, 10, false, true) < 0, "aereo in volo oltre gli 8 s: aspetta");
+        TerrainCollisionTest.near(8, passesAfter(t, 20, false, false), 2 * DT, "poi 8 s per fermarsi");
+    }
+
+    private static void testOrphanProjectile() {
+        TurnFlow t = new TurnFlow(8);
+        t.onFired(false, 0);
+        double f = passesAfter(t, 100, true, true);
+        LogTest.assertTrue(f > 8 && f < 60, "un proiettile eterno non blocca la partita: " + f);
+    }
+
+    private static void testSecondShotWindow() {
+        TurnFlow t = new TurnFlow(8);
+        t.onFired(true, 5);
+        LogTest.assertEquals(Phase.FIRED, t.phase(), "finestra aperta");
+        LogTest.assertTrue(passesAfter(t, 3, true, false) < 0, "non passa a finestra aperta");
+        LogTest.assertTrue(t.canAct(), "si puo' sparare ancora");
+        t.onFired(false, 5);
+        LogTest.assertTrue(!t.canAct(), "secondo colpo: finestra chiusa");
+        LogTest.assertTrue(t.update(DT, true, false), "passa");
+    }
+
+    private static void testWindowExpires() {
+        TurnFlow t = new TurnFlow(8);
+        t.onFired(true, 5);
+        TerrainCollisionTest.near(5, passesAfter(t, 20, true, false), 3 * DT, "finestra scaduta: passa");
+    }
+
+    private static void testCloseWindow() {
+        TurnFlow t = new TurnFlow(8);
+        t.closeWindow();
+        LogTest.assertEquals(Phase.AIMING, t.phase(), "senza sparo non cambia niente");
+        t.onFired(true, 5);
+        t.closeWindow();
+        LogTest.assertTrue(t.update(DT, true, false), "chi sparava non c'e' piu': passa al fermo");
+    }
+
+    private static void testReset() {
+        TurnFlow t = new TurnFlow(8);
+        t.onFired(false, 0);
+        t.reset();
+        LogTest.assertTrue(t.canAct(), "nuovo turno");
+        LogTest.assertTrue(passesAfter(t, 10, true, false) < 0, "lo sparo di prima non conta");
+    }
+}

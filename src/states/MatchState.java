@@ -38,6 +38,7 @@ import game.character.CharacterStateSystem;
 import game.character.PlayerControls;
 import game.team.SpawnPlanner;
 import game.team.Squads;
+import game.team.TurnFlow;
 import graphics.Texture;
 import graphics.puppet.CharacterRenderSystem;
 import graphics.puppet.PuppetCast;
@@ -99,6 +100,7 @@ public class MatchState extends GameState {
 
     protected PhysicsEvents mEvents;
     protected Squads mSquads;
+    protected TurnFlow mTurnFlow;
     /** Pezzi dei personaggi: non dipendono dalla mappa. */
     protected PuppetCast mCast;
     protected PlayerControls mPlayerControls;
@@ -215,7 +217,7 @@ public class MatchState extends GameState {
         this.mWorld = new World();
         this.mWorld.registerSystem(this.mEvents);
         this.mWorld.registerSystem(new CharacterControllerSystem(this.mMask, mCharacter,
-                e -> e.equals(this.mSquads.active()) ? this.mCommand : CharacterCommand.NONE));
+                this::commandFor));
         this.mWorld.registerSystem(new MotionSystem(mPhysics, () -> this.fWind));
         this.mWorld.registerSystem(new TerrainCollisionSystem(this.mMask, mPhysics, this.mEvents));
         this.mWorld.registerSystem(this.mWaterSystem);
@@ -227,9 +229,15 @@ public class MatchState extends GameState {
                 this.mCast, this.mMask, () -> this.mGameContainer.getGameLoop().getGameTime()));
         this.mWorld.registerSystem(new RenderSystem(this.mRenderer));
         this.mSquads = this.createSquads(mCharacter);
+        this.mTurnFlow = new TurnFlow(Settings.weaponRules().settleTimeout());
         this.mCommand = CharacterCommand.NONE;
         this.mDebug.onNewWorld(this.nSeed);
         this.fSettleTime = 0.0;
+    }
+
+    private CharacterCommand commandFor(Entity e) {
+        if (!e.equals(this.mSquads.active())) return CharacterCommand.NONE;
+        return this.mTurnFlow.canAct() ? this.mCommand : this.mCommand.still();
     }
 
     private Squads createSquads(CharacterSettings mCharacter) {
@@ -277,11 +285,18 @@ public class MatchState extends GameState {
             this.mWorld.update(fDeltaTime);
             this.mCommand = this.mCommand.withJump(false);
             this.mWeaponCommand = this.mWeaponCommand.held();
-            this.mSquads.onRemoved(this.mEvents.all());
+            this.updateTurn(fDeltaTime);
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);
         }
         this.fUpdateMs = ema(this.fUpdateMs, (System.nanoTime() - nStart) / 1e6);
+    }
+
+    /** Chi cade fuori prima di sparare cede subito il turno; dopo lo sparo il turno passa quando tutto e' fermo. */
+    private void updateTurn(double fDeltaTime) {
+        this.mSquads.onRemoved(this.mEvents.all(), this.mTurnFlow.phase() == TurnFlow.Phase.AIMING);
+        if (this.mSquads.active() == null) this.mTurnFlow.closeWindow();
+        if (this.mTurnFlow.update(fDeltaTime, PhysicsQueries.isSettled(this.mWorld), false)) this.nextCharacter();
     }
 
     /** La camera segue il personaggio di turno solo mentre si muove: da fermo la si sposta a mano. */
@@ -301,6 +316,7 @@ public class MatchState extends GameState {
 
     /** Passa il turno e porta la camera sul nuovo personaggio. */
     void nextCharacter() {
+        this.mTurnFlow.reset();
         this.mSquads.next();
         this.centerOnActive();
     }

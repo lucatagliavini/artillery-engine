@@ -9,18 +9,19 @@ rimisurare `grip` e `muzzle` in `arma.properties`. Se un file manca il gioco usa
 | `proiettile.png` | proiettile rivolto a destra: il gioco lo gira dove va | no: pallina grigia |
 | `sparo.png` | fotogrammi della fiammata in fila da sinistra, attaccati alla bocca col lato sinistro | no: nessuna fiammata |
 | `velivoli/<id>/velivolo.png` | aereo rivolto a destra | no: rettangolo grigio |
+| `esplosioni/<id>/esplosione.png` | fotogrammi dell'esplosione in fila da sinistra, centrati sul cratere; durata in `esplosione.properties` | no: solo particelle |
 
 **Regole**
 - Fondo magenta piatto `#FF00FF`, anche nei buchi; niente magenta, rosa o viola nel disegno; margini ampi.
 - Stile dei fogli dei personaggi: colori piatti, un tono d'ombra, contorno marrone `#4A2008`. Niente mani, testo o loghi.
-- Ogni fotogramma di `sparo.png` è una forma sola: i pezzi staccati conterebbero come fotogrammi in più.
+- Ogni fotogramma di `sparo.png` ed `esplosione.png` è una forma sola: i pezzi staccati conterebbero come fotogrammi in più.
 - Tutte le immagini di un'arma hanno la stessa scala: `size` (px nel mondo) diviso la larghezza del disegno in `arma.png`.
 - `grip` (dove sta il pugno) e `muzzle` (bocca) sono in pixel di `arma.png`, margini compresi.
 - Un'arma `lanciato` senza `sparo.png` è lei stessa il proiettile: dopo il lancio sparisce dalla mano.
 
 | Arma | Origine | Stato |
 |---|---|---|
-| Bug Critico, Aggiornamento Forzato, aereo | Codex (2026-12-19) | da guardare in partita |
+| Bug Critico, Aggiornamento Forzato, aereo, esplosione | Codex (2026-12-19) | da guardare in partita |
 | Spara-Ticket, Reboot del Capo, fiammate | codice: `java docs/assets/DisegnaArmi.java resources/weapons` | da guardare in partita |
 
 Il generatore ha rifiutato i fogli di Spara-Ticket e Reboot del Capo (filtro di sicurezza, `moderation_blocked`): per
@@ -57,3 +58,11 @@ A sinistra `arma.png`; a destra la bomba, girata di 90° in modo che punti a des
 ## Aereo
 
 > One single item, about 1100 px wide, centered: a small fat cartoon cargo propeller plane flying to the RIGHT, exact side view, level. Cream body with orange stripe and orange tail, one wing seen from the side, propeller at the nose drawn as a thin light grey blurred disc edge attached to the nose, round cockpit window, open bomb bay under the belly, patched panels as if updated too many times. No pilot.
+
+## Esplosione
+
+Al posto della parte comune, solo le sue righe su stile e regole tecniche (nessun accenno alle armi).
+
+> One horizontal row with six animation frames of a round comic-book burst that turns into a puff of smoke, left to right, evenly spaced: 1 small white-yellow round flash; 2 medium yellow star-shaped burst with orange rim; 3 the largest, round puffy orange and yellow burst; 4 large puffy cloud, orange inside turning grey-brown outside; 5 large grey-brown smoke cloud with soft lobes; 6 smaller light grey smoke puff, about to vanish.
+>
+> Wide landscape image. Each frame is ONE single connected shape, vertically centered on the same line, with wide empty magenta margins (at least 50 px) from the others and from the border. No loose fragments, no sparks, no debris, no small detached bits.

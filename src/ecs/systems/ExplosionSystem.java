@@ -29,8 +29,14 @@ import java.util.function.ObjIntConsumer;
  */
 public final class ExplosionSystem implements GameSystem {
 
-    /** Esplosione: centro, raggio del cratere, spinta (0 = solo un buco) e detriti se scava. */
-    public record Explosion(double x, double y, double radius, double push, int debris) {
+    /** Animazione delle esplosioni senza uno stile proprio. */
+    public static final String DEFAULT_STYLE = "standard";
+
+    /**
+     * Esplosione: centro, raggio del cratere, spinta (0 = solo un buco) e detriti se scava.
+     * @param style animazione in weapons/esplosioni/; vuoto = nessuna
+     */
+    public record Explosion(double x, double y, double radius, double push, int debris, String style) {
     }
 
     /** Limite della spinta (px/s), molto oltre ogni maxSpeed: valori assurdi non diventano infiniti. */
@@ -59,17 +65,26 @@ public final class ExplosionSystem implements GameSystem {
 
     /** Accoda un'esplosione; false (con WARN) se i valori non sono validi. */
     public boolean explode(double x, double y, double fRadius, double fPush) {
-        return this.explode(x, y, fRadius, fPush, this.mSettings.debrisCount());
+        return this.explode(x, y, fRadius, fPush, DEFAULT_STYLE);
     }
 
-    /** Come sopra, con un numero di detriti diverso da quello di configurazione. */
-    public boolean explode(double x, double y, double fRadius, double fPush, int nDebris) {
+    /** Come sopra, con l'animazione data. */
+    public boolean explode(double x, double y, double fRadius, double fPush, String mStyle) {
+        return this.enqueue(x, y, fRadius, fPush, this.mSettings.debrisCount(), mStyle);
+    }
+
+    /** Solo un buco, con pochi detriti: niente spinta ne' animazione. */
+    public boolean hole(double x, double y, double fRadius, int nDebris) {
+        return this.enqueue(x, y, fRadius, 0, nDebris, "");
+    }
+
+    private boolean enqueue(double x, double y, double fRadius, double fPush, int nDebris, String mStyle) {
         if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(fRadius) || !Double.isFinite(fPush)
                 || fRadius <= 0 || fPush < 0) {
             Log.warn(LogCategory.PHYSICS, "Esplosione non valida ignorata: (" + x + ", " + y + ") raggio " + fRadius + " spinta " + fPush);
             return false;
         }
-        this.mQueue.add(new Explosion(x, y, fRadius, fPush, nDebris));
+        this.mQueue.add(new Explosion(x, y, fRadius, fPush, nDebris, mStyle));
         return true;
     }
 

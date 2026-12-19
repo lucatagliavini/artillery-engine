@@ -32,7 +32,7 @@ public record DirectBehavior(WeaponParams.Direct params) implements WeaponBehavi
         if (h.character() != null) {
             s.events().push(s.world(), h.character(), Math.cos(s.aim()) * fPush, Math.sin(s.aim()) * fPush, s.x(), s.y());
         } else if (h.terrain() && s.weapon().radius() > 0) {
-            s.explosions().explode(h.x(), h.y(), s.weapon().radius(), 0, HOLE_DEBRIS);
+            s.explosions().hole(h.x(), h.y(), s.weapon().radius(), HOLE_DEBRIS);
         }
     }
 

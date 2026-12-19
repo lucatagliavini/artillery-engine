@@ -71,7 +71,7 @@ public final class ProjectileSystem implements GameSystem {
     }
 
     private void explode(Entity e, ProjectileComponent p, double x, double y) {
-        this.mExplosions.explode(x, y, p.mWeapon.radius(), p.mWeapon.push());
+        this.mExplosions.explode(x, y, p.mWeapon.radius(), p.mWeapon.push(), p.mWeapon.explosion());
         this.mExploded.add(e);
     }
 }

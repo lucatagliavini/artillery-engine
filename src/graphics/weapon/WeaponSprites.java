@@ -123,7 +123,7 @@ public final class WeaponSprites {
     }
 
     /** @param k px del mondo per pixel dell'immagine */
-    private static Sprite[] levels(Texture t, double fPivotX, double fPivotY, double k, double fFigureHeight) {
+    static Sprite[] levels(Texture t, double fPivotX, double fPivotY, double k, double fFigureHeight) {
         Sprite[] mOut = new Sprite[PuppetParts.LEVELS.length];
         for (int i = 0; i < mOut.length; i++) {
             double fPerPixel = PuppetParts.LEVELS[i] / fFigureHeight, f = k * fPerPixel;

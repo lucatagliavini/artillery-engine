@@ -57,6 +57,7 @@ import graphics.renderer2d.ParallaxBackground;
 import graphics.renderer2d.Renderer2D;
 import graphics.renderer2d.StrikeCamera;
 import graphics.renderer2d.Viewport;
+import graphics.weapon.Blasts;
 import graphics.weapon.WeaponArt;
 import graphics.weapon.WeaponRenderSystem;
 import graphics.weapon.WeaponSprites;
@@ -118,6 +119,8 @@ public class MatchState extends GameState {
     protected WeaponSystem mWeapons;
     /** Immagini delle armi: non dipendono dalla mappa. */
     protected WeaponArt mWeaponArt;
+    /** Animazioni delle esplosioni in corso. */
+    private Blasts mBlasts;
     /** Pezzi dei personaggi: non dipendono dalla mappa. */
     protected PuppetCast mCast;
     protected PlayerControls mPlayerControls;
@@ -173,6 +176,9 @@ public class MatchState extends GameState {
         }
         this.mCast = PuppetCast.load(Settings.teams());
         this.mWeaponArt = WeaponArt.load(Settings.weapons(), Settings.WEAPONS_DIR, Settings.character().height());
+        this.mBlasts = new Blasts(Settings.WEAPONS_DIR, Settings.character().height());
+        this.mBlasts.preload(ExplosionSystem.DEFAULT_STYLE);
+        for (WeaponDef d : Settings.weapons().all()) this.mBlasts.preload(d.explosion());
         this.generateMap(TerrainGenerator.resolveSeed(Settings.map().seed()));
         this.setPhase(StatePhase.LOADED);
     }
@@ -224,6 +230,7 @@ public class MatchState extends GameState {
     private void buildWorld() {
         PhysicsSettings mPhysics = Settings.physics();
         this.mEvents = new PhysicsEvents();
+        this.mBlasts.clear();
         CharacterSettings mCharacter = Settings.character();
         this.mWaterSystem = new WaterSystem(this.mWater, this.mParticles, this.mMask, Settings.water(), mPhysics, this.mEvents);
         ExplosionSettings mSettings = Settings.explosion();
@@ -307,6 +314,10 @@ public class MatchState extends GameState {
             this.updateSolidPercent();
         }
         ExplosionEffects.emit(this.mParticles, this.mWater, e.x(), e.y(), e.radius(), nRemoved > 0);
+        // Nel liquido bastano gli spruzzi.
+        if (!this.mWater.isUnderwater(e.x(), e.y())) {
+            this.mBlasts.add(e.style(), e.x(), e.y(), e.radius(), this.mGameContainer.getGameLoop().getGameTime());
+        }
         this.fSettleTime = 0.0;
         // Il buco di un colpo diretto non scuote lo schermo.
         if (e.push() <= 0) return;
@@ -413,6 +424,7 @@ public class MatchState extends GameState {
                 this.mWaterRenderer.drawFront(this.mRenderer, fX0, fX1, fBottom);
                 if (bBubblesOnTop) this.mParticleRenderer.drawBubbles(this.mRenderer, this.mParticles);
                 this.mParticleRenderer.drawSurfaceEffects(this.mRenderer, this.mParticles);
+                this.mBlasts.draw(this.mRenderer, this.mCamera.getZoom() * mViewport.getScale(), this.mGameContainer.getGameLoop().getGameTime());
                 this.mParticleRenderer.drawExplosions(this.mRenderer, this.mParticles);
             this.mRenderer.popCamera();
             this.drawLight();

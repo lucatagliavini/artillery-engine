@@ -10,6 +10,7 @@ import ecs.Stage;
 import ecs.World;
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
+import ecs.components.ProjectileComponent;
 import ecs.components.TransformComponent;
 import ecs.systems.ExplosionSystem;
 import ecs.systems.PhysicsEvents;
@@ -53,6 +54,9 @@ public final class WeaponSystem implements GameSystem {
     /** Arma usata in questo turno: resta quella fino al cambio. */
     private WeaponDef mUsed = null;
     private int nShots = 0;
+    /** Chi sta caricando; null = nessuna carica in corso. */
+    private Entity mCharging = null;
+    private double fCharge = 0.0;
 
 
     /**
@@ -87,6 +91,18 @@ public final class WeaponSystem implements GameSystem {
         return this.arsenal().selected(this.mSquads.activeIsCaptain());
     }
 
+    /** Carica in corso, da 0 a 1. */
+    public double charge() {
+        return this.fCharge;
+    }
+
+    /** Proiettili ancora in volo: finche' ce ne sono il turno non passa. */
+    public static long projectilesAlive(World w) {
+        long[] n = {0};
+        w.each(ProjectileComponent.class, (e, p) -> n[0]++);
+        return n[0];
+    }
+
     @Override
     public void update(World w, double fDeltaTime) {
         WeaponCommand c = this.mCommand.get();
@@ -95,14 +111,38 @@ public final class WeaponSystem implements GameSystem {
             this.mUsed = null;
             this.nShots = 0;
         }
+        // La carica e' di chi l'ha cominciata: si perde se il turno cambia.
+        if (!Objects.equals(e, this.mCharging)) this.stopCharge();
         if (e == null || !this.mTurn.canAct()) return;
-        if (this.mTurn.phase() == Phase.AIMING) this.choose(c);
+        if (this.mTurn.phase() == Phase.AIMING && this.mCharging == null) this.choose(c);
         WeaponDef d = this.selected();
         WeaponBehavior b = d == null ? null : WeaponBehavior.of(d);
         if (b == null) return;
         CharacterComponent ch = w.getComponent(e, CharacterComponent.class);
-        if (ch.state != State.GROUNDED || ch.bRising) return;
-        if (c.firePressed()) this.fire(w, e, ch, d, b, 1.0);
+        if (ch.state != State.GROUNDED || ch.bRising) {
+            this.stopCharge();
+            return;
+        }
+        if (b.charged()) this.charge(w, e, ch, d, b, c, fDeltaTime);
+        else if (c.firePressed()) this.fire(w, e, ch, d, b, 1.0);
+    }
+
+    /** Carica finche' si tiene premuto; al rilascio, o a carica piena, il colpo parte. */
+    private void charge(World w, Entity e, CharacterComponent ch, WeaponDef d, WeaponBehavior b, WeaponCommand c, double fDt) {
+        if (this.mCharging == null) {
+            if (!c.firePressed()) return;
+            this.mCharging = e;
+        }
+        if (c.fireHeld() && d.params() instanceof WeaponParams.Thrown p) this.fCharge = Math.min(1.0, this.fCharge + fDt / p.chargeTime());
+        if (c.fireHeld() && this.fCharge < 1.0) return;
+        double f = this.fCharge;
+        this.stopCharge();
+        this.fire(w, e, ch, d, b, f);
+    }
+
+    private void stopCharge() {
+        this.mCharging = null;
+        this.fCharge = 0.0;
     }
 
     private TeamArsenal arsenal() {

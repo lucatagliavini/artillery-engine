@@ -11,6 +11,7 @@ import ecs.components.DebrisComponent;
 import ecs.components.GravityComponent;
 import ecs.components.LifetimeComponent;
 import ecs.components.MassComponent;
+import ecs.components.ProjectileComponent;
 import ecs.components.RenderLayer;
 import ecs.components.ShapeRenderComponent;
 import ecs.components.SleepComponent;
@@ -18,6 +19,7 @@ import ecs.components.TransformComponent;
 import ecs.components.VelocityComponent;
 import ecs.components.WaterBodyComponent;
 import ecs.components.WindAffectedComponent;
+import game.weapon.WeaponDef;
 import math.Vector2D;
 import math.shape.Circle;
 import math.shape.Polygon;
@@ -30,6 +32,9 @@ public final class Bodies {
     /** Raggio (px) e massa relativa di un personaggio: riferimento per la massa delle sfere. */
     public static final double CHARACTER_RADIUS = 11.0;
     public static final double CHARACTER_MASS = 4.0;
+    /** Raggio (px) di un proiettile e colore del disegno provvisorio. */
+    public static final double PROJECTILE_RADIUS = 4.0;
+    private static final int PROJECTILE_COLOR = 0xFF2B2B33;
     /** Massa relativa di una scheggia. */
     private static final double DEBRIS_MASS = 0.3;
     /** Rotazione massima di una scheggia in aria, oltre a quella data dal moto (rad/s). */
@@ -73,6 +78,22 @@ public final class Bodies {
         s.iOutline = shade(iColor, 0.55);
         w.addComponent(e, s);
         return e;
+    }
+
+    /**
+     * Proiettile in volo, con disegno provvisorio. Non ha massa: le altre esplosioni non lo spostano. Non si addormenta:
+     * esplode al primo impatto (ProjectileSystem).
+     */
+    public static Entity projectile(World w, double x, double y, double vx, double vy, WeaponDef d, Entity mOwner, boolean bWind) {
+        Entity e = w.createEntity();
+        w.addComponent(e, new TransformComponent(new Vector2D(x, y), 0, 1));
+        w.addComponent(e, new VelocityComponent(vx, vy));
+        w.addComponent(e, new CircleColliderComponent(PROJECTILE_RADIUS));
+        w.addComponent(e, new GravityComponent(1));
+        w.addComponent(e, new WaterBodyComponent());
+        w.addComponent(e, new ProjectileComponent(d, mOwner, x, y));
+        if (bWind) w.addComponent(e, new WindAffectedComponent(1));
+        return shape(w, e, PROJECTILE_RADIUS, PROJECTILE_COLOR, RenderLayer.PROJECTILE);
     }
 
     /** Poligono convesso irregolare, allungato in una direzione a caso. */

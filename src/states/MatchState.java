@@ -32,6 +32,7 @@ import ecs.systems.TerrainCollisionSystem;
 import ecs.systems.WaterSystem;
 import game.Bodies;
 import game.character.CharacterCommand;
+import game.weapon.ProjectileSystem;
 import game.weapon.TeamArsenal;
 import game.weapon.WeaponCatalog;
 import game.weapon.WeaponCommand;
@@ -226,6 +227,7 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(new MotionSystem(mPhysics, () -> this.fWind));
         this.mWorld.registerSystem(new TerrainCollisionSystem(this.mMask, mPhysics, this.mEvents));
         this.mWorld.registerSystem(this.mWaterSystem);
+        this.mWorld.registerSystem(new ProjectileSystem(this.mEvents, this.mExplosions, mCharacter.height()));
         this.mWorld.registerSystem(this.mExplosions);
         this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents, () -> this.mSquads.active()));
         this.mWorld.registerSystem(new DebrisSpinSystem());
@@ -303,7 +305,8 @@ public class MatchState extends GameState {
             this.mWorld.update(fDeltaTime);
             this.mCommand = this.mCommand.withJump(false);
             this.mWeaponCommand = this.mWeaponCommand.held();
-            if (this.mTurnFlow.advance(this.mWorld, this.mSquads, this.mEvents.all(), false, fDeltaTime)) this.centerOnActive();
+            boolean bProjectiles = WeaponSystem.projectilesAlive(this.mWorld) > 0;
+            if (this.mTurnFlow.advance(this.mWorld, this.mSquads, this.mEvents.all(), bProjectiles, fDeltaTime)) this.centerOnActive();
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);
         }

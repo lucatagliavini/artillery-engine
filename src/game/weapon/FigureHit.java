@@ -44,6 +44,13 @@ public final class FigureHit {
         return mBest[0];
     }
 
+    /** Vero se il cerchio di centro (x, y) tocca la figura; false se il personaggio non c'e' piu'. */
+    public static boolean touches(World w, Entity e, double x, double y, double fRadius, double fHeight) {
+        if (!w.isAlive(e)) return false;
+        return distance(w, e, w.getComponent(e, CharacterComponent.class), w.getComponent(e, TransformComponent.class).vPosition,
+                x, y, 0, 1, 0, fRadius, fHeight) == 0;
+    }
+
     private static double distance(World w, Entity e, CharacterComponent c, Vector2D vPos, double x, double y, double dx, double dy,
                                    double fMaxDist, double fRadius, double fHeight) {
         double r = w.getComponent(e, CircleColliderComponent.class).fRadius;

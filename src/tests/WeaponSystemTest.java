@@ -25,6 +25,7 @@ import game.team.SpawnPlanner.Spot;
 import game.team.Squads;
 import game.team.TurnFlow;
 import game.team.TurnFlow.Phase;
+import game.weapon.ProjectileSystem;
 import game.weapon.TeamArsenal;
 import game.weapon.WeaponCategory;
 import game.weapon.WeaponCommand;
@@ -116,6 +117,7 @@ public class WeaponSystemTest {
             this.w.registerSystem(this.weapons);
             this.w.registerSystem(new MotionSystem(ps, () -> this.fWind));
             this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, this.ev));
+            this.w.registerSystem(new ProjectileSystem(this.ev, this.x, cs.height()));
             this.w.registerSystem(this.x);
             this.w.registerSystem(new CharacterStateSystem(cs, this.ev, this.s::active));
             this.w.registerSystem(new LifetimeSystem());
@@ -132,7 +134,7 @@ public class WeaponSystemTest {
         void step(WeaponCommand c) {
             this.mWeapon = c;
             this.w.update(DT);
-            if (this.turn.advance(this.w, this.s, this.ev.all(), false, DT)) this.nPassed++;
+            if (this.turn.advance(this.w, this.s, this.ev.all(), WeaponSystem.projectilesAlive(this.w) > 0, DT)) this.nPassed++;
         }
 
         void run(double fSeconds) {

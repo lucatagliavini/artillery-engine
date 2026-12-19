@@ -29,8 +29,8 @@ import java.util.function.ObjIntConsumer;
  */
 public final class ExplosionSystem implements GameSystem {
 
-    /** Esplosione: centro, raggio del cratere e spinta. */
-    public record Explosion(double x, double y, double radius, double push) {
+    /** Esplosione: centro, raggio del cratere, spinta (0 = solo un buco) e detriti se scava. */
+    public record Explosion(double x, double y, double radius, double push, int debris) {
     }
 
     /** Limite della spinta (px/s), molto oltre ogni maxSpeed: valori assurdi non diventano infiniti. */
@@ -59,12 +59,17 @@ public final class ExplosionSystem implements GameSystem {
 
     /** Accoda un'esplosione; false (con WARN) se i valori non sono validi. */
     public boolean explode(double x, double y, double fRadius, double fPush) {
+        return this.explode(x, y, fRadius, fPush, this.mSettings.debrisCount());
+    }
+
+    /** Come sopra, con un numero di detriti diverso da quello di configurazione. */
+    public boolean explode(double x, double y, double fRadius, double fPush, int nDebris) {
         if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(fRadius) || !Double.isFinite(fPush)
                 || fRadius <= 0 || fPush < 0) {
             Log.warn(LogCategory.PHYSICS, "Esplosione non valida ignorata: (" + x + ", " + y + ") raggio " + fRadius + " spinta " + fPush);
             return false;
         }
-        this.mQueue.add(new Explosion(x, y, fRadius, fPush));
+        this.mQueue.add(new Explosion(x, y, fRadius, fPush, nDebris));
         return true;
     }
 
@@ -140,7 +145,7 @@ public final class ExplosionSystem implements GameSystem {
     private void spawnDebris(World mWorld, Explosion e) {
         int iColor = this.mDebrisColor.getAsInt();
         Random r = this.mRandom;
-        for (int i = 0; i < this.mSettings.debrisCount(); i++) {
+        for (int i = 0; i < e.debris(); i++) {
             double fPlace = r.nextDouble() * 2.0 * Math.PI, fDistance = Math.sqrt(r.nextDouble()) * e.radius() / 2.0;
             double fAngle = -Math.PI * r.nextDouble(), fSpeed = 200.0 + r.nextDouble() * 400.0;
             Bodies.debris(mWorld, e.x() + Math.cos(fPlace) * fDistance, e.y() + Math.sin(fPlace) * fDistance,

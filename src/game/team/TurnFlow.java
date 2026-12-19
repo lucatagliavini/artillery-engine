@@ -2,7 +2,11 @@ package game.team;
 
 import core.log.Log;
 import core.log.LogCategory;
+import ecs.World;
+import ecs.systems.PhysicsEvents;
+import ecs.systems.PhysicsQueries;
 
+import java.util.List;
 import java.util.Locale;
 
 /**********************************************************************************************
@@ -79,6 +83,20 @@ public final class TurnFlow {
             Log.warn(LogCategory.MATCH, String.format(Locale.ROOT, "Turno forzato dopo %.1f s: mondo non fermo", this.fFlight + this.fSettling));
         }
         this.reset();
+        return true;
+    }
+
+    /**
+     * Da chiamare dopo ogni step del mondo: chi cade fuori prima di sparare cede subito il turno, dopo lo sparo invece
+     * il turno passa una volta sola, quando tutto e' fermo.
+     * @param mEvents eventi fisici dello step
+     * @return true se il turno e' passato perche' tutto e' fermo
+     */
+    public boolean advance(World w, Squads s, List<PhysicsEvents.Event> mEvents, boolean bProjectilesAlive, double dt) {
+        s.onRemoved(mEvents, this.mPhase == Phase.AIMING);
+        if (s.active() == null) this.closeWindow();
+        if (!this.update(dt, PhysicsQueries.isSettled(w), bProjectilesAlive)) return false;
+        s.next();
         return true;
     }
 

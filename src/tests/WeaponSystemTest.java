@@ -1,0 +1,275 @@
+package tests;
+
+import core.config.CharacterSettings;
+import core.config.CharacterSheet;
+import core.config.ExplosionSettings;
+import core.config.PhysicsSettings;
+import core.config.TeamSettings;
+import core.config.WeaponRules;
+import core.log.Log;
+import core.log.LogLevel;
+import ecs.Entity;
+import ecs.World;
+import ecs.components.CharacterComponent;
+import ecs.components.CharacterComponent.State;
+import ecs.components.TransformComponent;
+import ecs.systems.ExplosionSystem;
+import ecs.systems.LifetimeSystem;
+import ecs.systems.MotionSystem;
+import ecs.systems.PhysicsEvents;
+import ecs.systems.TerrainCollisionSystem;
+import game.character.CharacterCommand;
+import game.character.CharacterControllerSystem;
+import game.character.CharacterStateSystem;
+import game.team.SpawnPlanner.Spot;
+import game.team.Squads;
+import game.team.TurnFlow;
+import game.team.TurnFlow.Phase;
+import game.weapon.TeamArsenal;
+import game.weapon.WeaponCategory;
+import game.weapon.WeaponCommand;
+import game.weapon.WeaponDef;
+import game.weapon.WeaponParams;
+import game.weapon.WeaponSystem;
+import math.Vector2D;
+import terrain.TerrainMask;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Random;
+
+/** Test headless di scelta e sparo delle armi, coi sistemi veri della partita e il turno che passa da solo. */
+public class WeaponSystemTest {
+
+    static final double DT = TerrainCollisionTest.DT;
+    static final int W = 1600, H = 800, FLOOR = 500;
+    static final WeaponCommand FIRE = new WeaponCommand(true, true, false, false, 0);
+    static final WeaponCommand HELD = new WeaponCommand(true, false, false, false, 0);
+
+    static final WeaponDef RIFLE = weapon("fucile", WeaponCategory.ARMA, -1, 8, 300, new WeaponParams.Direct(2, 5, 2000));
+    static final WeaponDef OTHER = weapon("altro", WeaponCategory.ARMA, -1, 8, 300, new WeaponParams.Direct(1, 5, 2000));
+
+    public static void runAllTests() {
+        Log.configure(LogLevel.OFF, Map.of(), null);
+        testTwoShotsThenTurnPasses();
+        testHeldButtonDoesNotFire();
+        testNoChangeAfterShot();
+        testHitCharacterFliesAway();
+        testSmallHole();
+        testWindowExpires();
+        testLastRoundClosesWindow();
+        testNoFireInAir();
+        testCaptainWeapon();
+        testShooterRemovedInWindow();
+        Log.configure(LogLevel.INFO, Map.of(), null);
+        System.out.println("TUTTI I TEST WEAPONSYSTEM PASSATI");
+    }
+
+    public static void main(String[] args) {
+        runAllTests();
+    }
+
+    static WeaponDef weapon(String mId, WeaponCategory c, int nAmmo, double fRadius, double fPush, WeaponParams p) {
+        WeaponDef.Kind k = switch (p) {
+            case WeaponParams.Direct d -> WeaponDef.Kind.DIRECT;
+            case WeaponParams.Thrown t -> WeaponDef.Kind.THROWN;
+            case WeaponParams.AirStrike a -> WeaponDef.Kind.AIR_STRIKE;
+        };
+        return new WeaponDef(mId, mId, c, k, nAmmo, 20, 0, 0, 0, 0, "standard", fRadius, fPush, false, mId.startsWith("capo"), p, Path.of("."));
+    }
+
+    /** Pianura con due squadre da due (A1 x=300, B1 x=600, A2 x=900, B2 x=1200) gia' a terra. */
+    static final class Scene {
+        final TerrainMask m = new TerrainMask(W, H);
+        final World w = new World();
+        final PhysicsEvents ev = new PhysicsEvents();
+        final ExplosionSystem x;
+        final Squads s;
+        final TurnFlow turn = new TurnFlow(8);
+        final List<TeamArsenal> arsenals = new ArrayList<>();
+        final WeaponSystem weapons;
+        final List<ExplosionSystem.Explosion> explosions = new ArrayList<>();
+        CharacterCommand mMove = CharacterCommand.NONE;
+        WeaponCommand mWeapon = WeaponCommand.NONE;
+        double fWind = 0;
+        int nPassed = 0;
+
+        Scene(WeaponDef... mWeapons) {
+            TerrainCollisionTest.fill(this.m, 0, FLOOR, W, H, TerrainMask.DIRT);
+            PhysicsSettings ps = PhysicsSettings.defaults();
+            ExplosionSettings d = ExplosionSettings.defaults();
+            CharacterSettings cs = CharacterSettings.defaults();
+            this.x = new ExplosionSystem(this.m, d, new Random(7), () -> 0, (e, n) -> this.explosions.add(e), this.ev);
+            this.s = new Squads(this.w, List.of(team("A"), team("B")), List.of(new Spot(0, 300, FLOOR - 20), new Spot(1, 600, FLOOR - 20),
+                    new Spot(0, 900, FLOOR - 20), new Spot(1, 1200, FLOOR - 20)), cs);
+            for (int i = 0; i < 2; i++) {
+                this.arsenals.add(new TeamArsenal(List.of(mWeapons).stream().filter(a -> !a.captainOnly()).toList(),
+                        List.of(mWeapons).stream().filter(WeaponDef::captainOnly).findFirst()));
+            }
+            this.weapons = new WeaponSystem(this.s, this.arsenals, this.turn, WeaponRules.defaults(), cs, this.m, this.x, this.ev,
+                    () -> this.mWeapon, () -> this.mMove.aimX(), () -> this.fWind);
+            this.w.registerSystem(this.ev);
+            this.w.registerSystem(new CharacterControllerSystem(this.m, cs, e -> e.equals(this.s.active()) ? this.mMove : CharacterCommand.NONE));
+            this.w.registerSystem(this.weapons);
+            this.w.registerSystem(new MotionSystem(ps, () -> this.fWind));
+            this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, this.ev));
+            this.w.registerSystem(this.x);
+            this.w.registerSystem(new CharacterStateSystem(cs, this.ev, this.s::active));
+            this.w.registerSystem(new LifetimeSystem());
+            this.run(1);
+        }
+
+        private static TeamSettings team(String n) {
+            List<CharacterSheet> l = new ArrayList<>();
+            for (int i = 1; i <= 2; i++) l.add(new CharacterSheet(n + i, n + i, "", "", "", 0, 0, 1.0, 3, 3, 3, 3, 3, 3));
+            return new TeamSettings(n, 0, l, n + "2", "");
+        }
+
+        /** Uno step con questo comando delle armi. */
+        void step(WeaponCommand c) {
+            this.mWeapon = c;
+            this.w.update(DT);
+            if (this.turn.advance(this.w, this.s, this.ev.all(), false, DT)) this.nPassed++;
+        }
+
+        void run(double fSeconds) {
+            for (int i = 0; i < Math.round(fSeconds / DT); i++) this.step(WeaponCommand.NONE);
+        }
+
+        /** Secondi fino al passaggio del turno; fallisce oltre fMax. */
+        double untilPassed(double fMax) {
+            int n = this.nPassed;
+            for (double t = 0; t < fMax; t += DT) {
+                this.step(WeaponCommand.NONE);
+                if (this.nPassed > n) return t;
+            }
+            throw new AssertionError("turno non passato in " + fMax + " s");
+        }
+
+        void aim(double x, double y) {
+            this.mMove = new CharacterCommand(0, false, false, x, y);
+        }
+
+        CharacterComponent ch(Entity e) {
+            return this.w.getComponent(e, CharacterComponent.class);
+        }
+
+        Vector2D pos(Entity e) {
+            return this.w.getComponent(e, TransformComponent.class).vPosition;
+        }
+
+        String name() {
+            return this.s.active() == null ? "-" : this.ch(this.s.active()).mSheet.name();
+        }
+    }
+
+    private static void testTwoShotsThenTurnPasses() {
+        Scene c = new Scene(RIFLE);
+        c.aim(300, 0);
+        c.step(FIRE);
+        LogTest.assertEquals(Phase.FIRED, c.turn.phase(), "primo colpo: resta il secondo");
+        c.run(1);
+        LogTest.assertEquals("A1", c.name(), "ancora lui");
+        c.step(FIRE);
+        // Colpi in aria: il mondo e' gia' fermo, il turno passa nello stesso step.
+        LogTest.assertEquals(1, c.nPassed, "secondo colpo: finito");
+        c.run(6);
+        LogTest.assertEquals("B1", c.name(), "tocca all'altra squadra");
+        LogTest.assertEquals(1, c.nPassed, "passato una volta sola");
+        c.step(FIRE);
+        LogTest.assertEquals(Phase.FIRED, c.turn.phase(), "i colpi ripartono da zero");
+    }
+
+    private static void testHeldButtonDoesNotFire() {
+        Scene c = new Scene(RIFLE);
+        for (int i = 0; i < 60; i++) c.step(HELD);
+        LogTest.assertEquals(Phase.AIMING, c.turn.phase(), "tasto tenuto dal turno prima: non spara");
+    }
+
+    private static void testNoChangeAfterShot() {
+        Scene c = new Scene(RIFLE, OTHER);
+        c.step(new WeaponCommand(false, false, false, false, 1));
+        LogTest.assertEquals(OTHER, c.weapons.selected(), "prima dello sparo si cambia");
+        c.step(new WeaponCommand(false, false, false, false, 1));
+        c.step(FIRE);
+        c.step(new WeaponCommand(false, false, false, false, 1));
+        LogTest.assertEquals(RIFLE, c.weapons.selected(), "dopo lo sparo no");
+    }
+
+    private static void testHitCharacterFliesAway() {
+        Scene c = new Scene(RIFLE);
+        Entity b1 = c.s.alive(1).get(0);
+        c.aim(600, FLOOR - 40);
+        c.step(WeaponCommand.NONE);
+        // Senza oscillazione il colpo orizzontale al petto arriva di sicuro.
+        c.step(FIRE);
+        LogTest.assertEquals(State.BLOWN, c.ch(b1).state, "colpito: vola via");
+        c.run(0.2);
+        LogTest.assertTrue(c.pos(b1).getX() > 610, "spinto lungo il colpo: " + c.pos(b1).getX());
+        LogTest.assertEquals(0, c.explosions.size(), "nessun buco se colpisce un personaggio");
+    }
+
+    private static void testSmallHole() {
+        Scene c = new Scene(RIFLE);
+        long n = c.m.solidCount();
+        c.aim(420, FLOOR);
+        c.step(FIRE);
+        long nHole = n - c.m.solidCount();
+        LogTest.assertTrue(nHole > 30 && nHole < 250, "buco piccolo: " + nHole);
+        LogTest.assertEquals(State.GROUNDED, c.ch(c.s.active()).state, "chi spara non viene spinto");
+    }
+
+    private static void testWindowExpires() {
+        Scene c = new Scene(RIFLE);
+        c.aim(300, 0);
+        c.step(FIRE);
+        double f = c.untilPassed(12);
+        LogTest.assertTrue(f > 4.9, "la finestra resta aperta 5 s: " + f);
+        LogTest.assertEquals("B1", c.name(), "poi passa");
+    }
+
+    private static void testLastRoundClosesWindow() {
+        Scene c = new Scene(weapon("contato", WeaponCategory.ARMA, 1, 8, 300, new WeaponParams.Direct(2, 5, 2000)));
+        c.step(FIRE);
+        LogTest.assertTrue(!c.turn.canAct(), "ultima munizione: niente secondo colpo");
+        LogTest.assertEquals("contato", c.weapons.selected().id(), "l'arma usata resta in mano");
+        c.untilPassed(8);
+    }
+
+    private static void testNoFireInAir() {
+        Scene c = new Scene(RIFLE);
+        c.mMove = new CharacterCommand(0, true, false, 300, 0);
+        c.run(0.1);
+        c.mMove = CharacterCommand.NONE;
+        c.run(0.2);
+        LogTest.assertEquals(State.AIRBORNE, c.ch(c.s.active()).state, "in salto");
+        c.step(FIRE);
+        LogTest.assertEquals(Phase.AIMING, c.turn.phase(), "in aria non si spara");
+    }
+
+    private static void testCaptainWeapon() {
+        WeaponDef mBoss = weapon("capo", WeaponCategory.ARMA, -1, 8, 300, new WeaponParams.Direct(1, 5, 2000));
+        Scene c = new Scene(RIFLE, mBoss);
+        WeaponCommand mNext = new WeaponCommand(false, false, false, false, 1);
+        c.step(mNext);
+        LogTest.assertEquals(RIFLE, c.weapons.selected(), "A1 non e' il capitano");
+        c.s.next();
+        c.s.next();
+        LogTest.assertEquals("A2", c.name(), "capitano");
+        c.step(mNext);
+        LogTest.assertEquals(mBoss, c.weapons.selected(), "arma del capitano");
+    }
+
+    private static void testShooterRemovedInWindow() {
+        Scene c = new Scene(RIFLE);
+        c.aim(300, 0);
+        c.step(FIRE);
+        c.pos(c.s.active()).set(300, H + 100);
+        LogTest.assertTrue(c.untilPassed(8) < 4, "chi sparava e' caduto: la finestra si chiude");
+        LogTest.assertEquals("B1", c.name(), "tocca a uno solo");
+        LogTest.assertEquals(1, c.nPassed, "una volta sola");
+    }
+}

@@ -1,0 +1,144 @@
+package game.weapon;
+
+import core.config.CharacterSettings;
+import core.config.WeaponRules;
+import core.log.Log;
+import core.log.LogCategory;
+import ecs.Entity;
+import ecs.GameSystem;
+import ecs.Stage;
+import ecs.World;
+import ecs.components.CharacterComponent;
+import ecs.components.CharacterComponent.State;
+import ecs.components.TransformComponent;
+import ecs.systems.ExplosionSystem;
+import ecs.systems.PhysicsEvents;
+import game.character.CharacterControllerSystem;
+import game.team.Squads;
+import game.team.TurnFlow;
+import game.team.TurnFlow.Phase;
+import math.Vector2D;
+import terrain.TerrainMask;
+import terrain.TerrainQuery;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.function.DoubleSupplier;
+import java.util.function.Supplier;
+
+/**********************************************************************************************
+ * Scelta, carica e sparo del personaggio di turno. L'arma si cambia solo prima di sparare; si spara solo da fermi a terra
+ * e solo con una pressione nuova, mai con un tasto gia' tenuto. Va registrato dopo CharacterControllerSystem (usa la sua mira).
+ */
+public final class WeaponSystem implements GameSystem {
+
+    /** Distanza della bocca dalla spalla rispetto all'altezza della figura: provvisoria finche' l'arma non e' disegnata. */
+    private static final double MUZZLE_REACH = 0.3;
+    /** Aria tra la bocca e un muro vicino (px): l'arma non spara da dentro la roccia. */
+    private static final double MUZZLE_GAP = 5.0;
+
+    private final Squads mSquads;
+    private final List<TeamArsenal> mArsenals;
+    private final TurnFlow mTurn;
+    private final WeaponRules mRules;
+    private final CharacterSettings mCharacter;
+    private final TerrainMask mMask;
+    private final ExplosionSystem mExplosions;
+    private final PhysicsEvents mEvents;
+    private final Supplier<WeaponCommand> mCommand;
+    private final DoubleSupplier mTargetX;
+    private final DoubleSupplier mWind;
+
+    /** Arma usata in questo turno: resta quella fino al cambio. */
+    private WeaponDef mUsed = null;
+    private int nShots = 0;
+
+
+    /**
+     * @param mArsenals inventario di ogni squadra, nell'ordine di Squads
+     * @param mTargetX x del mondo sotto il mouse
+     */
+    public WeaponSystem(Squads mSquads, List<TeamArsenal> mArsenals, TurnFlow mTurn, WeaponRules mRules, CharacterSettings mCharacter,
+                        TerrainMask mMask, ExplosionSystem mExplosions, PhysicsEvents mEvents,
+                        Supplier<WeaponCommand> mCommand, DoubleSupplier mTargetX, DoubleSupplier mWind) {
+        this.mSquads = mSquads;
+        this.mArsenals = mArsenals;
+        this.mTurn = mTurn;
+        this.mRules = mRules;
+        this.mCharacter = mCharacter;
+        this.mMask = mMask;
+        this.mExplosions = mExplosions;
+        this.mEvents = mEvents;
+        this.mCommand = mCommand;
+        this.mTargetX = mTargetX;
+        this.mWind = mWind;
+    }
+
+    @Override
+    public Stage getStage() {
+        return Stage.UPDATE;
+    }
+
+    /** Arma in mano a chi e' di turno; null se non c'e' nessuno o non resta niente da sparare. */
+    public WeaponDef selected() {
+        if (this.mSquads.active() == null) return null;
+        if (this.mUsed != null && this.mTurn.phase() != Phase.AIMING) return this.mUsed;
+        return this.arsenal().selected(this.mSquads.activeIsCaptain());
+    }
+
+    @Override
+    public void update(World w, double fDeltaTime) {
+        WeaponCommand c = this.mCommand.get();
+        Entity e = this.mSquads.active();
+        if (this.mTurn.phase() == Phase.AIMING) {
+            this.mUsed = null;
+            this.nShots = 0;
+        }
+        if (e == null || !this.mTurn.canAct()) return;
+        if (this.mTurn.phase() == Phase.AIMING) this.choose(c);
+        WeaponDef d = this.selected();
+        WeaponBehavior b = d == null ? null : WeaponBehavior.of(d);
+        if (b == null) return;
+        CharacterComponent ch = w.getComponent(e, CharacterComponent.class);
+        if (ch.state != State.GROUNDED || ch.bRising) return;
+        if (c.firePressed()) this.fire(w, e, ch, d, b, 1.0);
+    }
+
+    private TeamArsenal arsenal() {
+        return this.mArsenals.get(this.mSquads.activeTeam());
+    }
+
+    private void choose(WeaponCommand c) {
+        boolean bCaptain = this.mSquads.activeIsCaptain();
+        WeaponDef mOld = this.selected();
+        if (c.nextCategory()) this.arsenal().nextCategory(bCaptain);
+        if (c.cycle() != 0) this.arsenal().cycle(c.cycle(), bCaptain);
+        WeaponDef mNew = this.selected();
+        if (mNew != null && !Objects.equals(mOld, mNew)) {
+            Log.info(LogCategory.WEAPON, "Arma scelta: " + mNew.name() + " (" + mNew.category().label() + ")");
+        }
+    }
+
+    private void fire(World w, Entity e, CharacterComponent ch, WeaponDef d, WeaponBehavior b, double fCharge) {
+        TeamArsenal a = this.arsenal();
+        if (!a.consume(d, this.mRules.infiniteAmmo())) return;
+        Vector2D vMuzzle = this.muzzle(w.getComponent(e, TransformComponent.class).vPosition, ch.fAim);
+        Log.info(LogCategory.WEAPON, String.format(Locale.ROOT, "Sparo: %s carica %.2f", d.name(), fCharge));
+        b.fire(new ShotContext(w, this.mMask, this.mExplosions, this.mEvents, e, vMuzzle.getX(), vMuzzle.getY(), ch.fAim, d,
+                this.mWind.getAsDouble(), this.mTargetX.getAsDouble(), this.mCharacter.height()), fCharge);
+        this.mUsed = d;
+        this.nShots++;
+        boolean bMore = d.params() instanceof WeaponParams.Direct p && this.nShots < p.shots() && a.ammo(d) != 0;
+        this.mTurn.onFired(bMore, d.params() instanceof WeaponParams.Direct p ? p.shotWindow() : 0);
+    }
+
+    /** Bocca dell'arma: dalla spalla lungo la mira, piu' vicina se davanti c'e' un muro. */
+    private Vector2D muzzle(Vector2D vPos, double fAim) {
+        double x = vPos.getX(), y = vPos.getY() - CharacterControllerSystem.aimHeight(this.mCharacter);
+        double dx = Math.cos(fAim), dy = Math.sin(fAim), fReach = MUZZLE_REACH * this.mCharacter.height();
+        double fFree = TerrainQuery.raycast(this.mMask, x, y, dx, dy, fReach + MUZZLE_GAP) - MUZZLE_GAP;
+        double d = Math.max(0, Math.min(fReach, fFree));
+        return new Vector2D(x + dx * d, y + dy * d);
+    }
+}

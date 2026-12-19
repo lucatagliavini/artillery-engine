@@ -32,7 +32,11 @@ import ecs.systems.TerrainCollisionSystem;
 import ecs.systems.WaterSystem;
 import game.Bodies;
 import game.character.CharacterCommand;
+import game.weapon.TeamArsenal;
+import game.weapon.WeaponCatalog;
 import game.weapon.WeaponCommand;
+import game.weapon.WeaponDef;
+import game.weapon.WeaponSystem;
 import game.character.CharacterControllerSystem;
 import game.character.CharacterStateSystem;
 import game.character.PlayerControls;
@@ -101,6 +105,7 @@ public class MatchState extends GameState {
     protected PhysicsEvents mEvents;
     protected Squads mSquads;
     protected TurnFlow mTurnFlow;
+    protected WeaponSystem mWeapons;
     /** Pezzi dei personaggi: non dipendono dalla mappa. */
     protected PuppetCast mCast;
     protected PlayerControls mPlayerControls;
@@ -230,9 +235,20 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(new RenderSystem(this.mRenderer));
         this.mSquads = this.createSquads(mCharacter);
         this.mTurnFlow = new TurnFlow(Settings.weaponRules().settleTimeout());
+        this.mWeapons = new WeaponSystem(this.mSquads, createArsenals(), this.mTurnFlow, Settings.weaponRules(), mCharacter, this.mMask,
+                this.mExplosions, this.mEvents, () -> this.mWeaponCommand, () -> this.mCommand.aimX(), () -> this.fWind);
+        // Dopo CharacterControllerSystem, che sta nello stesso stage.
+        this.mWorld.registerSystem(this.mWeapons);
         this.mCommand = CharacterCommand.NONE;
         this.mDebug.onNewWorld(this.nSeed);
         this.fSettleTime = 0.0;
+    }
+
+    /** Inventario iniziale di ogni squadra: le armi di default, piu' quella personale del suo capitano. */
+    private static List<TeamArsenal> createArsenals() {
+        WeaponCatalog mCatalog = Settings.weapons();
+        List<WeaponDef> mStart = mCatalog.defaults(Settings.weaponRules());
+        return Settings.teams().stream().map(t -> new TeamArsenal(mStart, mCatalog.captainWeapon(t.captainWeapon()))).toList();
     }
 
     private CharacterCommand commandFor(Entity e) {
@@ -255,9 +271,11 @@ public class MatchState extends GameState {
             this.updateSolidPercent();
         }
         ExplosionEffects.emit(this.mParticles, this.mWater, e.x(), e.y(), e.radius(), nRemoved > 0);
+        this.fSettleTime = 0.0;
+        // Il buco di un colpo diretto non scuote lo schermo.
+        if (e.push() <= 0) return;
         this.mCameraShake.add(Math.min(1.0, e.radius() / FULL_SHAKE_RADIUS));
         this.nHitStopSteps = (int) Math.round(Settings.explosion().hitStop() * Settings.get().ups());
-        this.fSettleTime = 0.0;
     }
 
     @Override
@@ -285,18 +303,11 @@ public class MatchState extends GameState {
             this.mWorld.update(fDeltaTime);
             this.mCommand = this.mCommand.withJump(false);
             this.mWeaponCommand = this.mWeaponCommand.held();
-            this.updateTurn(fDeltaTime);
+            if (this.mTurnFlow.advance(this.mWorld, this.mSquads, this.mEvents.all(), false, fDeltaTime)) this.centerOnActive();
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);
         }
         this.fUpdateMs = ema(this.fUpdateMs, (System.nanoTime() - nStart) / 1e6);
-    }
-
-    /** Chi cade fuori prima di sparare cede subito il turno; dopo lo sparo il turno passa quando tutto e' fermo. */
-    private void updateTurn(double fDeltaTime) {
-        this.mSquads.onRemoved(this.mEvents.all(), this.mTurnFlow.phase() == TurnFlow.Phase.AIMING);
-        if (this.mSquads.active() == null) this.mTurnFlow.closeWindow();
-        if (this.mTurnFlow.update(fDeltaTime, PhysicsQueries.isSettled(this.mWorld), false)) this.nextCharacter();
     }
 
     /** La camera segue il personaggio di turno solo mentre si muove: da fermo la si sposta a mano. */

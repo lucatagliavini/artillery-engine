@@ -4,6 +4,9 @@ import ecs.Entity;
 import ecs.GameSystem;
 import ecs.Stage;
 import ecs.World;
+import ecs.components.SleepComponent;
+import ecs.components.VelocityComponent;
+import math.Vector2D;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,7 +35,7 @@ public final class PhysicsEvents implements GameSystem {
     }
 
     /**
-     * Corpo spinto da un'esplosione, uno per esplosione.
+     * Corpo spinto da un'esplosione (uno per esplosione) o da un colpo diretto.
      * @param speed velocita' data dalla spinta (px/s), non quella totale del corpo
      * @param fromX centro dell'esplosione, con fromY
      */
@@ -57,6 +60,21 @@ public final class PhysicsEvents implements GameSystem {
 
     void add(Event e) {
         this.mEvents.add(e);
+    }
+
+    /**
+     * Spinge un corpo con un colpo che non e' un'esplosione: lo sveglia, ne cambia la velocita' di (dvx, dvy) e lo segnala.
+     * @param fromX da dove arriva il colpo, con fromY
+     */
+    public void push(World w, Entity e, double dvx, double dvy, double fromX, double fromY) {
+        Vector2D v = w.getComponent(e, VelocityComponent.class).vVelocity;
+        v.set(v.getX() + dvx, v.getY() + dvy);
+        SleepComponent mSleep = w.getComponent(e, SleepComponent.class);
+        if (mSleep != null) {
+            mSleep.bAsleep = false;
+            mSleep.nCalmSteps = 0;
+        }
+        this.add(new Pushed(e, Math.hypot(dvx, dvy), fromX, fromY));
     }
 
     /** Eventi dell'ultimo step, in ordine (sola lettura). */

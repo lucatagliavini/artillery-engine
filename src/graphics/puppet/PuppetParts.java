@@ -151,7 +151,7 @@ public final class PuppetParts {
     }
 
     /** Livello per una figura alta fPixelHeight a schermo: il piu' piccolo grande almeno OVERSAMPLE volte tanto, o l'ultimo. */
-    public int levelFor(double fPixelHeight) {
+    public static int levelFor(double fPixelHeight) {
         for (int i = 0; i < LEVELS.length; i++) {
             if (LEVELS[i] >= fPixelHeight * OVERSAMPLE) return i;
         }

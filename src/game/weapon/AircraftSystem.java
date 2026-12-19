@@ -42,7 +42,7 @@ public final class AircraftSystem implements GameSystem {
                 double fDropX = a.drops[a.nNext];
                 this.mDrops.add(() -> this.drop(w, a, fDropX));
             }
-            if (fDir > 0 ? x > this.mMask.width() + Bodies.AIRCRAFT_HALF : x < -Bodies.AIRCRAFT_HALF) this.mGone.add(e);
+            if (fDir > 0 ? x > this.mMask.width() + a.fHalf : x < -a.fHalf) this.mGone.add(e);
         });
         // A visita finita: creare e togliere entity cambia le liste dei componenti.
         this.mDrops.forEach(Runnable::run);

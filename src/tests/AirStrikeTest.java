@@ -28,7 +28,7 @@ public class AirStrikeTest {
     private static final int W = WeaponSystemTest.W, H = WeaponSystemTest.H;
     private static final WeaponCommand CLICK = new WeaponCommand(true, true, true, false, 0);
     private static final WeaponDef STRIKE = WeaponSystemTest.weapon("incursione", WeaponCategory.INCURSIONE, 1, 30, 2000,
-            new WeaponParams.AirStrike(5, 40, new PlaneDef("aereo", 600, -40)));
+            new WeaponParams.AirStrike(5, 40, new PlaneDef("aereo", 600, -40, 120)));
 
     public static void runAllTests() {
         Log.configure(LogLevel.OFF, Map.of(), null);
@@ -54,6 +54,12 @@ public class AirStrikeTest {
         return a[0];
     }
 
+    private static int projectiles(World w) {
+        int[] n = {0};
+        w.each(ProjectileComponent.class, (e, p) -> n[0]++);
+        return n[0];
+    }
+
     private static void testDropXs() {
         LogTest.assertEquals("[920.0, 960.0, 1000.0, 1040.0, 1080.0]", Arrays.toString(AirStrikeBehavior.dropXs(1000, 5, 40)), "fila centrata");
         LogTest.assertEquals("[980.0, 1020.0]", Arrays.toString(AirStrikeBehavior.dropXs(1000, 2, 40)), "numero pari");
@@ -75,12 +81,16 @@ public class AirStrikeTest {
         LogTest.assertEquals(Phase.WAITING, c.turn.phase(), "sparato");
         LogTest.assertEquals(750.0, c.weapons.strikeX(), "punto scelto, per la camera");
         LogTest.assertEquals(1L, WeaponSystem.projectilesAlive(c.w), "l'aereo tiene fermo il turno");
+        LogTest.assertTrue(WeaponSystem.strikeInbound(c.w), "in arrivo");
+        while (projectiles(c.w) == 0) {
+            LogTest.assertTrue(WeaponSystem.strikeInbound(c.w), "in arrivo finche' non sgancia");
+            c.step(WeaponCommand.NONE);
+        }
+        LogTest.assertTrue(!WeaponSystem.strikeInbound(c.w), "prima bomba sganciata: la camera puo' tornare sul punto");
         int[] nMost = {0};
         for (int i = 0; i < 600; i++) {
             c.step(WeaponCommand.NONE);
-            int[] n = {0};
-            c.w.each(ProjectileComponent.class, (e, p) -> n[0]++);
-            nMost[0] = Math.max(nMost[0], n[0]);
+            nMost[0] = Math.max(nMost[0], projectiles(c.w));
         }
         LogTest.assertEquals(5, nMost[0], "cinque bombe in volo");
         List<Double> l = c.explosions.stream().map(Explosion::x).sorted().toList();

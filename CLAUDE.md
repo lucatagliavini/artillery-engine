@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M3 completata (tag `m3`). M4 armi in corso sul branch `m4-armi`: passi 1–8 di 12 fatti. Ultima nota: `docs/sessions/SESSION_2026-12-19.md`
+- **Stato:** M3 completata (tag `m3`). M4 armi in corso sul branch `m4-armi`: passi 1–9 di 12 fatti, grafica del passo 11 quasi tutta. Ultima nota: `docs/sessions/SESSION_2026-12-19.md`
 
 ## Ambiente
 
@@ -55,6 +55,8 @@ src/
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
 ├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), CameraShake, ParallaxBackground, Viewport
 ├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli), Puppet (scheletro: angoli → posizione dei pezzi), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), CharacterRenderSystem (disegno in partita e mirino)
+├── graphics/weapon/          # WeaponSprites (immagini di un'arma alle misure dei personaggi, provvisorie se mancano), WeaponArt (tutte, caricate all'avvio), WeaponRenderSystem (proiettili e aerei)
+├── graphics/hud/             # WeaponHud (arma, colpi, carica, trucchi attivi)
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
 │                             #   components/ (dati) e systems/ (Motion, DebrisSpin, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries, PhysicsEvents: urti, spinte e corpi rimossi)
@@ -70,6 +72,13 @@ src/
 - Mouse: finestra → virtuale (`Viewport.windowToVirtual`) → mondo (`Camera2D.screenToWorld`);
   usare `MouseInput.getMousePosition()` (virtuale) o `getWorldPosition(camera)`.
 - Asse Y verso il **basso**.
+
+## Armi
+
+- Arma nuova = cartella in `resources/weapons/<id>/` con `arma.properties` e immagini; regole e prompt in `docs/assets/PROMPT_ARMI.md`.
+- L'arma in mano la disegna `CharacterRenderSystem` sotto il braccio vicino. I colpi partono dalla linea di mira, non dalla bocca disegnata:
+  `WeaponSystem` riceve solo la lunghezza della canna e non dipende dalla grafica.
+- Tasti di prova (solo `debug=true`): F1 munizioni infinite, F2 tempo infinito, F4 tutte le armi alla squadra di turno.
 
 ## Disegno delle particelle
 

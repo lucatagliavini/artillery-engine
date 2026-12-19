@@ -80,6 +80,9 @@ final class MatchDebug {
     private final GameAction mSpawn;
     private final GameAction mSplash;
     private final GameAction mNext;
+    private final GameAction mCheatAmmo;
+    private final GameAction mCheatTime;
+    private final GameAction mCheatWeapons;
 
 
     MatchDebug(MatchState mMatch) {
@@ -101,6 +104,9 @@ final class MatchDebug {
         this.mSpawn = k.createKeyBinding("DEBUG_SPAWN", KeyCode.F6);
         this.mSplash = k.createKeyBinding("DEBUG_SPLASH", KeyCode.F9);
         this.mNext = k.createKeyBinding("DEBUG_NEXT_CHARACTER", KeyCode.TAB);
+        this.mCheatAmmo = k.createKeyBinding("CHEAT_AMMO", KeyCode.F1);
+        this.mCheatTime = k.createKeyBinding("CHEAT_TIME", KeyCode.F2);
+        this.mCheatWeapons = k.createKeyBinding("CHEAT_WEAPONS", KeyCode.F4);
         String mScriptPath = System.getProperty("engine.debugScript");
         this.mDebugScript = mScriptPath == null || mScriptPath.isBlank() ? null : DebugScript.load(Path.of(mScriptPath));
     }
@@ -124,6 +130,9 @@ final class MatchDebug {
             this.debugExplode(vWorld.getX(), vWorld.getY(), Settings.camera().debugCarveRadius());
         }
         if (this.mNext.isJustPressed()) this.mMatch.nextCharacter();
+        if (this.mCheatAmmo.isJustPressed()) this.mMatch.mWeapons.toggleInfiniteAmmo();
+        if (this.mCheatTime.isJustPressed()) this.mMatch.mWeapons.toggleInfiniteTime();
+        if (this.mCheatWeapons.isJustPressed()) this.mMatch.mWeapons.giveAll(Settings.weapons());
         if (this.mSplash.isJustPressed()) this.debugSplash(vWorld.getX(), bHeavy);
         if (this.mSpawn.isJustPressed()) {
             if (bHeavy) this.debugDebris(vWorld.getX(), vWorld.getY(), 12);
@@ -304,6 +313,13 @@ final class MatchDebug {
                 case "aim" -> {
                     this.fScriptAimX = Double.parseDouble(a.get(0));
                     this.fScriptAimY = Double.parseDouble(a.get(1));
+                }
+                case "cheat" -> {
+                    switch (a.get(0)) {
+                        case "ammo" -> this.mMatch.mWeapons.toggleInfiniteAmmo();
+                        case "time" -> this.mMatch.mWeapons.toggleInfiniteTime();
+                        default -> this.mMatch.mWeapons.giveAll(Settings.weapons());
+                    }
                 }
                 case "next" -> this.mMatch.nextCharacter();
                 case "wind" -> this.mMatch.setWind(Double.parseDouble(a.get(0)));

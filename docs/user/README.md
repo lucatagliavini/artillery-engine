@@ -34,19 +34,28 @@ In corso **M3**: due squadre da quattro personaggi animati (Consulenti in blu, S
 | W o ↑ | Salta in avanti, nel verso in cui guarda |
 | S o ↓ (tenuto) | Sta abbassato: mirino più fermo, ma non cammina e non salta |
 | Mouse | Mira (puntino bianco); da fermo il personaggio guarda verso il cursore |
+| Spazio o click sinistro | Spara; con gli esplosivi si tiene premuto per caricare e si lancia rilasciando |
+| Click centrale | Categoria di armi successiva: Arma, Esplosivo, Incursione |
+| Rotella | Arma successiva o precedente della categoria |
 | I J K L | Spostano la camera |
 | Tasto centrale del mouse (trascina) | Sposta la camera |
 | Ctrl + rotella | Zoom verso il punto sotto il cursore (fino alla mappa intera) |
 | F3 | Overlay di debug: FPS, UPS, tempi CPU, seed, dimensioni mappa, zoom, cella sotto il cursore |
 | F11 | Schermo intero on/off |
 
-La camera segue il personaggio di turno solo mentre si muove. Spazio, click sinistro e rotella da sola sono liberi: serviranno alle armi.
+La camera segue il personaggio di turno solo mentre si muove.
+
+In basso al centro: arma in mano, colpi rimasti (`∞` = infiniti) e, per gli esplosivi, la barra di carica. Il turno passa da solo quando, dopo
+lo sparo, tutto è fermo. Lo Spara-Ticket ha due colpi per turno. Il Reboot del Capo si trova tra gli esplosivi solo nel turno del capitano.
+Per l'incursione la camera mostra tutta la mappa: un click sceglie il punto, e la camera ci va quando cade la prima bomba.
 
 Solo con `debug=true` in `game.properties`:
 
 | Tasto | Azione |
 |-------|--------|
 | Click destro | Esplosione (cratere di raggio `debug.carveRadius`, spinta a raggera, fuoco, fumo e braci); i muri grigi sono indistruttibili |
+| F1 / F2 | Trucchi: munizioni infinite / tempo del turno infinito; quelli accesi sono scritti in alto a destra |
+| F4 | Tutte le armi, con colpi infiniti, alla squadra di turno |
 | Tab | Passa al personaggio successivo, alternando le squadre (nella partita vera lo farà il turno) |
 | F9 | Splash di prova nell'acqua sotto il cursore ("granata"); con **Shift** "personaggio" |
 | F6 | Fa cadere dall'alto `debug.spawnCount` sfere (una ogni 5 è un manichino bianco); con **Shift** un ventaglio di detriti dal cursore |
@@ -60,7 +69,7 @@ Per riprodurre una sequenza di azioni senza tastiera:
 `-Dengine.debugScript=<file>`. Una riga per comando, `<secondi> <comando> [argomenti]`
 (`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]` (solo cratere), `explode x y [raggio]`, `blast dx dy [raggio]` (esplosione a dx, dy dal personaggio di turno), `zoom z`, `move x y`,
 `snap`, `overlay`, `splash x [heavy]`, `spawn [n]`, `debris x y [n]`, `dummy x y`, `wind w`,
-`walk <-1\|1> <secondi>`, `jump`, `crouch <secondi>`, `aim x y`, `fire [secondi]` (sparo premuto e tenuto; 0 = un colpo), `category` (categoria di armi successiva), `cycle [1\|-1]` (arma successiva o precedente), `next` (personaggio di turno: con uno script in corso tasti di movimento e mouse non lo comandano), `shot [nome]` (PNG in `logs/shots/`), `quit`.
+`walk <-1\|1> <secondi>`, `jump`, `crouch <secondi>`, `aim x y`, `fire [secondi]` (sparo premuto e tenuto; 0 = un colpo), `category` (categoria di armi successiva), `cycle [1\|-1]` (arma successiva o precedente), `strike x` (incursione sul punto x), `cheat ammo\|time\|weapons` (come F1, F2, F4), `next` (personaggio di turno: con uno script in corso tasti di movimento e mouse non lo comandano), `shot [nome]` (PNG in `logs/shots/`), `quit`.
 
 ```
 0.3 regen 12345

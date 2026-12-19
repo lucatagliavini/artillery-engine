@@ -33,6 +33,7 @@ public class RunAllTests {
         WeaponSystemTest.runAllTests();
         ThrownBehaviorTest.runAllTests();
         AirStrikeTest.runAllTests();
+        WeaponSpritesTest.runAllTests();
         SpriteCutterTest.runAllTests();
         PartSheetTest.runAllTests();
         PuppetTest.runAllTests();

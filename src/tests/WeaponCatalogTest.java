@@ -58,7 +58,7 @@ public class WeaponCatalogTest {
         LogTest.assertTrue(!f.watched(), "il fucile non si guarda");
         LogTest.assertEquals(new WeaponParams.Direct(2, 5.0, 2000.0), f.params(), "parametri del fucile");
         LogTest.assertEquals(new WeaponParams.Thrown(900.0, 1.2, true), g.params(), "parametri della granata");
-        LogTest.assertEquals(new WeaponParams.AirStrike(5, 40.0, new PlaneDef("aereo", 600, -40)), c.get("aggiornamento_forzato").orElseThrow().params(), "parametri dell'incursione");
+        LogTest.assertEquals(new WeaponParams.AirStrike(5, 40.0, new PlaneDef("aereo", 600, -40, 120)), c.get("aggiornamento_forzato").orElseThrow().params(), "parametri dell'incursione");
         WeaponDef a = c.get("aggiornamento_forzato").orElseThrow();
         LogTest.assertEquals(WeaponDef.Kind.AIR_STRIKE, a.kind(), "incursione dal cielo");
         LogTest.assertEquals(1, a.ammo(), "una incursione");

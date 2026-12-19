@@ -16,6 +16,7 @@ import graphics.puppet.PuppetParts.Part;
 import graphics.puppet.PuppetParts.Sprite;
 import graphics.renderer2d.Camera2D;
 import graphics.renderer2d.Renderer2D;
+import graphics.weapon.WeaponSprites;
 import math.Vector2D;
 import terrain.TerrainMask;
 
@@ -38,6 +39,15 @@ public final class CharacterRenderSystem implements GameSystem {
     private static final int GROUND_UP = 18, GROUND_DOWN = 20, GROUND_SPAN = 1;
     private static final int AIM_COLOR = 0xFFFFFFFF, AIM_OUTLINE = 0xFF202020;
 
+    /** Durata della fiammata (s). */
+    private static final double FLASH_TIME = 0.12;
+
+    /**
+     * Arma in mano a chi e' di turno.
+     * @param shotAge tempo dall'ultimo sparo (s)
+     */
+    public record Held(WeaponSprites sprites, double shotAge) {}
+
     private record Item(CharacterComponent c, Vector2D position, Vector2D velocity, double radius, boolean active) {
         int priority() {
             return CharacterRenderSystem.priority(this.c, this.active);
@@ -51,6 +61,8 @@ public final class CharacterRenderSystem implements GameSystem {
     private final PuppetCast mCast;
     private final TerrainMask mMask;
     private final DoubleSupplier mTime;
+    /** Arma di chi e' di turno; null se a mani vuote. */
+    private final Supplier<Held> mHeld;
     private final List<Item> mItems = new ArrayList<>();
 
     /**
@@ -59,6 +71,12 @@ public final class CharacterRenderSystem implements GameSystem {
      */
     public CharacterRenderSystem(Renderer2D mRenderer, Camera2D mCamera, Supplier<Entity> mActive,
                                  CharacterSettings mSettings, PuppetCast mCast, TerrainMask mMask, DoubleSupplier mTime) {
+        this(mRenderer, mCamera, mActive, mSettings, mCast, mMask, mTime, () -> null);
+    }
+
+    /** @param mHeld arma di chi e' di turno, null se a mani vuote */
+    public CharacterRenderSystem(Renderer2D mRenderer, Camera2D mCamera, Supplier<Entity> mActive, CharacterSettings mSettings,
+                                 PuppetCast mCast, TerrainMask mMask, DoubleSupplier mTime, Supplier<Held> mHeld) {
         this.mRenderer = mRenderer;
         this.mCamera = mCamera;
         this.mActive = mActive;
@@ -66,6 +84,7 @@ public final class CharacterRenderSystem implements GameSystem {
         this.mCast = mCast;
         this.mMask = mMask;
         this.mTime = mTime;
+        this.mHeld = mHeld;
     }
 
     @Override
@@ -98,7 +117,7 @@ public final class CharacterRenderSystem implements GameSystem {
         CharacterComponent c = i.c();
         PuppetParts mParts = this.mCast.get(c.nTeam, c.mSheet);
         PuppetPose mPose = PuppetPose.of(c, i.active(), i.velocity().getX(), i.velocity().getY(), fTime, this.mSettings.height());
-        int nLevel = mParts.levelFor(this.mSettings.height() * this.mCamera.getZoom() * this.mRenderer.getViewport().getScale());
+        int nLevel = PuppetParts.levelFor(this.mSettings.height() * this.mCamera.getZoom() * this.mRenderer.getViewport().getScale());
         double k = this.mSettings.height() / PuppetParts.FIGURE_HEIGHT;
         double fFeet = i.position().getY() + i.radius();
         Puppet.Ground mGround = c.state != State.GROUNDED ? Puppet.Ground.FLAT
@@ -106,7 +125,13 @@ public final class CharacterRenderSystem implements GameSystem {
         this.mRenderer.pushTransform();
         this.mRenderer.translate(i.position().getX(), fFeet);
         this.mRenderer.scale(k * c.nFacing, k);
-        for (Placed p : Puppet.layout(mPose, c.mSheet.build(), mGround, c.state == State.GROUNDED && !c.bWalking)) {
+        List<Placed> l = Puppet.layout(mPose, c.mSheet.build(), mGround, c.state == State.GROUNDED && !c.bWalking);
+        // In aria e mentre si rialza non mira: niente arma in mano.
+        Held mWeapon = i.active() && c.state == State.GROUNDED && !c.bRising ? this.mHeld.get() : null;
+        for (int n = 0; n < l.size(); n++) {
+            // Sotto il braccio vicino: il pugno copre l'impugnatura.
+            if (mWeapon != null && n == l.size() - Puppet.ARM_PIECES) this.drawWeapon(mWeapon, Puppet.hand(l), nLevel, k);
+            Placed p = l.get(n);
             Sprite s = p.part() == Part.HEAD ? mParts.head(mPose.face(), nLevel) : mParts.get(p.part(), p.layer(), p.far(), nLevel);
             this.mRenderer.pushTransform();
             this.mRenderer.translate(p.x(), p.y());
@@ -115,6 +140,29 @@ public final class CharacterRenderSystem implements GameSystem {
             this.mRenderer.drawTexture(s.texture(), -s.pivotX(), -s.pivotY());
             this.mRenderer.popTransform();
         }
+        this.mRenderer.popTransform();
+    }
+
+    /** @param k px del mondo per unita' dello scheletro */
+    private void drawWeapon(Held mWeapon, Puppet.Hand mHand, int nLevel, double k) {
+        WeaponSprites w = mWeapon.sprites();
+        this.mRenderer.pushTransform();
+        this.mRenderer.translate(mHand.x(), mHand.y());
+        this.mRenderer.rotate(mHand.angle());
+        // Misure dell'arma in px del mondo; mirando dietro le spalle si ribalta, altrimenti sarebbe a testa in giu'.
+        this.mRenderer.scale(1 / k, Math.cos(mHand.angle()) < 0 ? -1 / k : 1 / k);
+        this.drawSprite(w.arma(nLevel), 0, 0);
+        List<Sprite> mFlash = w.sparo(nLevel);
+        int nFrame = (int) Math.min(mWeapon.shotAge() / FLASH_TIME * mFlash.size(), mFlash.size());
+        if (nFrame < mFlash.size()) this.drawSprite(mFlash.get(nFrame), w.barrel(), w.muzzleY());
+        this.mRenderer.popTransform();
+    }
+
+    private void drawSprite(Sprite s, double x, double y) {
+        this.mRenderer.pushTransform();
+        this.mRenderer.translate(x, y);
+        this.mRenderer.scale(s.scale(), s.scale());
+        this.mRenderer.drawTexture(s.texture(), -s.pivotX(), -s.pivotY());
         this.mRenderer.popTransform();
     }
 

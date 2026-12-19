@@ -33,12 +33,8 @@ public final class Bodies {
     /** Raggio (px) e massa relativa di un personaggio: riferimento per la massa delle sfere. */
     public static final double CHARACTER_RADIUS = 11.0;
     public static final double CHARACTER_MASS = 4.0;
-    /** Raggio (px) di un proiettile e colore del disegno provvisorio. */
+    /** Raggio (px) di un proiettile. */
     public static final double PROJECTILE_RADIUS = 4.0;
-    private static final int PROJECTILE_COLOR = 0xFF2B2B33;
-    /** Mezza lunghezza (px) di un aereo e colore del disegno provvisorio. */
-    public static final double AIRCRAFT_HALF = 60.0;
-    private static final int AIRCRAFT_COLOR = 0xFF5A6472;
     /** Massa relativa di una scheggia. */
     private static final double DEBRIS_MASS = 0.3;
     /** Rotazione massima di una scheggia in aria, oltre a quella data dal moto (rad/s). */
@@ -85,7 +81,7 @@ public final class Bodies {
     }
 
     /**
-     * Proiettile in volo, con disegno provvisorio. Non ha massa: le altre esplosioni non lo spostano. Non si addormenta:
+     * Proiettile in volo, disegnato da WeaponRenderSystem. Non ha massa: le altre esplosioni non lo spostano. Non si addormenta:
      * esplode al primo impatto (ProjectileSystem).
      */
     public static Entity projectile(World w, double x, double y, double vx, double vy, WeaponDef d, Entity mOwner, boolean bWind) {
@@ -97,18 +93,14 @@ public final class Bodies {
         w.addComponent(e, new WaterBodyComponent());
         w.addComponent(e, new ProjectileComponent(d, mOwner, x, y));
         if (bWind) w.addComponent(e, new WindAffectedComponent(1));
-        return shape(w, e, PROJECTILE_RADIUS, PROJECTILE_COLOR, RenderLayer.PROJECTILE);
+        return e;
     }
 
-    /** Aereo di un'incursione, con disegno provvisorio: lo muove AircraftSystem, non la fisica. */
-    public static Entity aircraft(World w, double x, double y, double fSpeed, double[] mDrops, WeaponDef d, Entity mOwner) {
+    /** Aereo di un'incursione: lo muove AircraftSystem, non la fisica; lo disegna WeaponRenderSystem. */
+    public static Entity aircraft(World w, double x, double y, double fSpeed, double fHalf, double[] mDrops, WeaponDef d, Entity mOwner) {
         Entity e = w.createEntity();
         w.addComponent(e, new TransformComponent(new Vector2D(x, y), 0, 1));
-        w.addComponent(e, new AircraftComponent(d, mOwner, fSpeed, mDrops));
-        double l = Math.signum(fSpeed) * AIRCRAFT_HALF;
-        Polygon mBody = new Polygon(new Vector2D[] {new Vector2D(l, 0), new Vector2D(0.4 * l, 10), new Vector2D(-l, 2),
-                new Vector2D(-l, -16), new Vector2D(0.4 * l, -8)});
-        w.addComponent(e, new ShapeRenderComponent(mBody, AIRCRAFT_COLOR, true, RenderLayer.PROJECTILE));
+        w.addComponent(e, new AircraftComponent(d, mOwner, fSpeed, fHalf, mDrops));
         return e;
     }
 

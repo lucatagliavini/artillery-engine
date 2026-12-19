@@ -7,6 +7,7 @@ import core.config.PhysicsSettings;
 import core.config.TeamSettings;
 import core.config.TerrainMaterial;
 import core.config.WaterSettings;
+import core.config.WeaponRules;
 import effects.ExplosionEffects;
 import effects.LightMap;
 import effects.LightSources;
@@ -46,6 +47,7 @@ import game.team.SpawnPlanner;
 import game.team.Squads;
 import game.team.TurnFlow;
 import graphics.Texture;
+import graphics.hud.WeaponHud;
 import graphics.puppet.CharacterRenderSystem;
 import graphics.puppet.PuppetCast;
 import graphics.renderer2d.Camera2D;
@@ -55,6 +57,9 @@ import graphics.renderer2d.ParallaxBackground;
 import graphics.renderer2d.Renderer2D;
 import graphics.renderer2d.StrikeCamera;
 import graphics.renderer2d.Viewport;
+import graphics.weapon.WeaponArt;
+import graphics.weapon.WeaponRenderSystem;
+import graphics.weapon.WeaponSprites;
 import math.Vector2D;
 import resources.TextureLoader;
 import terrain.TerrainGenerator;
@@ -111,6 +116,8 @@ public class MatchState extends GameState {
     protected Squads mSquads;
     protected TurnFlow mTurnFlow;
     protected WeaponSystem mWeapons;
+    /** Immagini delle armi: non dipendono dalla mappa. */
+    protected WeaponArt mWeaponArt;
     /** Pezzi dei personaggi: non dipendono dalla mappa. */
     protected PuppetCast mCast;
     protected PlayerControls mPlayerControls;
@@ -165,6 +172,7 @@ public class MatchState extends GameState {
             this.mBackgroundImage = TextureLoader.loadBackground(Settings.map().background());
         }
         this.mCast = PuppetCast.load(Settings.teams());
+        this.mWeaponArt = WeaponArt.load(Settings.weapons(), Settings.WEAPONS_DIR, Settings.character().height());
         this.generateMap(TerrainGenerator.resolveSeed(Settings.map().seed()));
         this.setPhase(StatePhase.LOADED);
     }
@@ -238,12 +246,16 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(new DebrisSpinSystem());
         this.mWorld.registerSystem(new LifetimeSystem());
         this.mWorld.registerSystem(new CharacterRenderSystem(this.mRenderer, this.mCamera, () -> this.mSquads.active(), mCharacter,
-                this.mCast, this.mMask, () -> this.mGameContainer.getGameLoop().getGameTime()));
+                this.mCast, this.mMask, () -> this.mGameContainer.getGameLoop().getGameTime(), this::heldWeapon));
+        this.mWorld.registerSystem(new WeaponRenderSystem(this.mRenderer, this.mCamera, this.mWeaponArt, mCharacter.height()));
         this.mWorld.registerSystem(new RenderSystem(this.mRenderer));
         this.mSquads = this.createSquads(mCharacter);
         this.mTurnFlow = new TurnFlow(Settings.weaponRules().settleTimeout());
-        this.mWeapons = new WeaponSystem(this.mSquads, createArsenals(), this.mTurnFlow, Settings.weaponRules(), mCharacter, this.mMask,
-                this.mExplosions, this.mEvents, () -> this.mWeaponCommand, () -> this.mCommand.aimX(), () -> this.fWind);
+        // I trucchi accesi restano anche sulla mappa nuova.
+        WeaponRules mRules = this.mWeapons == null ? Settings.weaponRules() : this.mWeapons.rules();
+        this.mWeapons = new WeaponSystem(this.mSquads, createArsenals(), this.mTurnFlow, mRules, mCharacter, this.mMask,
+                this.mExplosions, this.mEvents, () -> this.mWeaponCommand, () -> this.mCommand.aimX(), () -> this.fWind,
+                d -> this.mWeaponArt.of(d).barrel());
         // Dopo CharacterControllerSystem, che sta nello stesso stage.
         this.mWorld.registerSystem(this.mWeapons);
         this.mWorld.registerSystem(new AircraftSystem(this.mMask));
@@ -257,6 +269,22 @@ public class MatchState extends GameState {
         WeaponCatalog mCatalog = Settings.weapons();
         List<WeaponDef> mStart = mCatalog.defaults(Settings.weaponRules());
         return Settings.teams().stream().map(t -> new TeamArsenal(mStart, mCatalog.captainWeapon(t.captainWeapon()))).toList();
+    }
+
+    /** Arma da disegnare in mano a chi e' di turno. */
+    private CharacterRenderSystem.Held heldWeapon() {
+        WeaponDef d = this.mWeapons.selected();
+        if (d == null) return null;
+        WeaponSprites s = this.mWeaponArt.of(d);
+        // Lanciata la granata, la mano resta vuota fino al turno dopo.
+        if (s.leavesHand() && this.mTurnFlow.phase() != TurnFlow.Phase.AIMING) return null;
+        return new CharacterRenderSystem.Held(s, this.mWeapons.shotAge());
+    }
+
+    private void drawHud() {
+        WeaponDef d = this.mWeapons.selected();
+        if (d != null) WeaponHud.draw(this.mRenderer, d, this.mWeaponArt.of(d), this.mWeapons.ammo(), this.mWeapons.charge());
+        WeaponHud.drawCheats(this.mRenderer, this.mWeapons.rules());
     }
 
     private CharacterCommand commandFor(Entity e) {
@@ -303,7 +331,7 @@ public class MatchState extends GameState {
         this.mCommand = this.mDebug.overrideCommand(this.mCommand, fDeltaTime);
         this.mWeaponCommand = this.mDebug.overrideWeapon(this.mWeaponCommand, fDeltaTime);
         this.followActive();
-        if (this.mStrikeCamera.update(this.mWeapons.choosingStrike())) this.afterStrikeChoice();
+        if (this.mStrikeCamera.update(this.mWeapons.choosingStrike() || WeaponSystem.strikeInbound(this.mWorld))) this.afterStrikeChoice();
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
         if (this.nHitStopSteps > 0) {
@@ -328,7 +356,7 @@ public class MatchState extends GameState {
         if (c.bWalking || c.state != CharacterComponent.State.GROUNDED) this.centerOnActive();
     }
 
-    /** Scelto il punto la camera va li', sul terreno; se invece si e' cambiata arma torna sul personaggio. */
+    /** Caduta la prima bomba la camera va sul punto scelto, sul terreno; se invece si e' cambiata arma torna sul personaggio. */
     private void afterStrikeChoice() {
         double x = this.mWeapons.strikeX();
         if (Double.isNaN(x)) {
@@ -388,6 +416,7 @@ public class MatchState extends GameState {
                 this.mParticleRenderer.drawExplosions(this.mRenderer, this.mParticles);
             this.mRenderer.popCamera();
             this.drawLight();
+            this.drawHud();
 
             this.mDebug.drawOverlay(this.mRenderer, mDebugLines);
         } finally {

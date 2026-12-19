@@ -23,9 +23,9 @@ public record AirStrikeBehavior(WeaponParams.AirStrike params) implements Weapon
                 mDrops[nBombs - 1 - i] = f;
             }
         }
-        double fSpeed = this.params.plane().speed();
-        Bodies.aircraft(s.world(), bLeft ? nWidth + Bodies.AIRCRAFT_HALF : -Bodies.AIRCRAFT_HALF, this.params.plane().altitude(),
-                bLeft ? -fSpeed : fSpeed, mDrops, s.weapon(), s.shooter());
+        double fSpeed = this.params.plane().speed(), fHalf = this.params.plane().size() / 2;
+        Bodies.aircraft(s.world(), bLeft ? nWidth + fHalf : -fHalf, this.params.plane().altitude(),
+                bLeft ? -fSpeed : fSpeed, fHalf, mDrops, s.weapon(), s.shooter());
     }
 
     /** Punto scelto, spostato quanto basta perche' tutta la fila stia nella mappa; se non ci sta, al centro. */

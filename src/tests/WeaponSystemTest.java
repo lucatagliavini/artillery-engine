@@ -66,6 +66,9 @@ public class WeaponSystemTest {
         testNoFireInAir();
         testCaptainWeapon();
         testShooterRemovedInWindow();
+        testPointBlank();
+        testCheats();
+        testShotAge();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST WEAPONSYSTEM PASSATI");
     }
@@ -97,6 +100,7 @@ public class WeaponSystemTest {
         CharacterCommand mMove = CharacterCommand.NONE;
         WeaponCommand mWeapon = WeaponCommand.NONE;
         double fWind = 0;
+        double fBarrel = 10;
         int nPassed = 0;
 
         Scene(WeaponDef... mWeapons) {
@@ -112,7 +116,7 @@ public class WeaponSystemTest {
                         List.of(mWeapons).stream().filter(WeaponDef::captainOnly).findFirst()));
             }
             this.weapons = new WeaponSystem(this.s, this.arsenals, this.turn, WeaponRules.defaults(), cs, this.m, this.x, this.ev,
-                    () -> this.mWeapon, () -> this.mMove.aimX(), () -> this.fWind);
+                    () -> this.mWeapon, () -> this.mMove.aimX(), () -> this.fWind, a -> this.fBarrel);
             this.w.registerSystem(this.ev);
             this.w.registerSystem(new CharacterControllerSystem(this.m, cs, e -> e.equals(this.s.active()) ? this.mMove : CharacterCommand.NONE));
             this.w.registerSystem(this.weapons);
@@ -265,6 +269,42 @@ public class WeaponSystemTest {
         LogTest.assertEquals("A2", c.name(), "capitano");
         c.step(mNext);
         LogTest.assertEquals(mBoss, c.weapons.selected(), "arma del capitano");
+    }
+
+    /** Nemico piu' vicino della bocca dell'arma: il colpo non lo scavalca. */
+    private static void testPointBlank() {
+        Scene c = new Scene(RIFLE);
+        c.fBarrel = 40;
+        Entity b1 = c.s.alive(1).get(0);
+        c.pos(b1).set(318, c.pos(b1).getY());
+        c.aim(600, FLOOR - 40);
+        c.step(WeaponCommand.NONE);
+        c.step(FIRE);
+        LogTest.assertEquals(State.BLOWN, c.ch(b1).state, "colpito a bruciapelo");
+    }
+
+    private static void testCheats() {
+        WeaponDef mOne = weapon("contato", WeaponCategory.ARMA, 1, 8, 300, new WeaponParams.Direct(1, 5, 2000));
+        Scene c = new Scene(mOne);
+        LogTest.assertEquals(1, c.weapons.ammo(), "colpi rimasti");
+        c.weapons.toggleInfiniteAmmo();
+        LogTest.assertTrue(c.weapons.rules().infiniteAmmo() && c.weapons.ammo() == -1, "munizioni infinite");
+        c.aim(420, FLOOR);
+        c.step(FIRE);
+        LogTest.assertEquals(1, c.arsenals.get(0).ammo(mOne), "non consuma");
+        c.weapons.toggleInfiniteAmmo();
+        c.weapons.toggleInfiniteTime();
+        LogTest.assertTrue(!c.weapons.rules().infiniteAmmo() && c.weapons.rules().infiniteTime(), "si spengono uno alla volta");
+    }
+
+    private static void testShotAge() {
+        Scene c = new Scene(RIFLE);
+        LogTest.assertTrue(c.weapons.shotAge() > 100, "nessuno sparo");
+        c.aim(300, 0);
+        c.step(FIRE);
+        LogTest.assertTrue(c.weapons.shotAge() < 0.02, "appena sparato");
+        c.run(0.5);
+        TerrainCollisionTest.near(0.5, c.weapons.shotAge(), 0.02, "tempo dallo sparo");
     }
 
     private static void testShooterRemovedInWindow() {

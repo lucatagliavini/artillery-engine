@@ -1,6 +1,6 @@
 package graphics.renderer2d;
 
-/** Scelta del punto di un'incursione: la camera si allontana fino a mostrare tutta la mappa, poi torna allo zoom di prima. */
+/** Incursione: dalla scelta del punto alla prima bomba la camera mostra tutta la mappa, poi torna allo zoom di prima. */
 public final class StrikeCamera {
 
     private final CameraController mCamera;
@@ -14,8 +14,8 @@ public final class StrikeCamera {
 
     /**
      * Da chiamare a ogni step.
-     * @param bNow si sta scegliendo il punto
-     * @return true nello step in cui la scelta finisce: la camera va riportata dove serve
+     * @param bNow si sta scegliendo il punto o l'aereo sta arrivando
+     * @return true nello step in cui finisce: la camera va riportata dove serve
      */
     public boolean update(boolean bNow) {
         if (bNow == this.bChoosing) return false;

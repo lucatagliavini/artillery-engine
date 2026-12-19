@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M3 completata (tag `m3`). M4 armi in corso sul branch `m4-armi`: passi 1–4 di 12 fatti e rivisti. Ultima nota: `docs/sessions/SESSION_2026-12-18.md`
+- **Stato:** M3 completata (tag `m3`). M4 armi in corso sul branch `m4-armi`: passi 1–8 di 12 fatti. Ultima nota: `docs/sessions/SESSION_2026-12-19.md`
 
 ## Ambiente
 
@@ -47,12 +47,13 @@ src/
 ├── states/                   # GameState, GameStateManager, MatchState (mappa, mondo, disegno), MatchDebug (tasti di prova, overlay, script, screenshot)
 ├── game/                     # Bodies (crea personaggi, sfere, manichini e detriti componendo le entity)
 │   ├── character/            # Walker (camminata sulla maschera), CharacterCommand, CharacterControllerSystem (comandi → movimento), CharacterStateSystem (a terra / in aria / sbalzato), Tumble (assetto di chi è sbalzato: inclinato in volo, disteso sul pendio; molla smorzata, solo aspetto), PlayerControls (tasti e mouse → comandi)
-│   └── team/                 # SpawnPlanner (punti di caduta), Squads (creazione, turno)
+│   ├── team/                 # SpawnPlanner (punti di caduta), Squads (creazione, turno), TurnFlow (dopo lo sparo il turno passa al fermo)
+│   └── weapon/               # WeaponCatalog/WeaponDef/WeaponParams/PlaneDef (armi da resources/weapons/), TeamArsenal (inventario), WeaponInput → WeaponCommand, WeaponSystem (scelta, carica, sparo), WeaponBehavior (Direct, Thrown, AirStrike), FigureHit (colpo contro figura), ProjectileSystem, AircraftSystem
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
 ├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi; contatto e avanzamento esatti di un cerchio), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
-├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), CameraShake, ParallaxBackground, Viewport
+├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), CameraShake, ParallaxBackground, Viewport
 ├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli), Puppet (scheletro: angoli → posizione dei pezzi), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), CharacterRenderSystem (disegno in partita e mirino)
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)

@@ -24,6 +24,8 @@ public class TurnFlowTest {
         testWindowExpires();
         testCloseWindow();
         testReset();
+        testMinimumWait();
+        testShortTimeoutWaitsForPlane();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST TURNFLOW PASSATI");
     }
@@ -49,7 +51,7 @@ public class TurnFlowTest {
         t.onFired(false, 0);
         LogTest.assertEquals(Phase.WAITING, t.phase(), "dopo lo sparo");
         LogTest.assertTrue(!t.canAct(), "fermo dopo lo sparo");
-        LogTest.assertTrue(t.update(DT, true, false), "mondo fermo: passa subito");
+        LogTest.assertTrue(passesAfter(t, 0.5, true, false) > 0, "mondo fermo: passa quasi subito");
         LogTest.assertEquals(Phase.AIMING, t.phase(), "nuovo turno");
         LogTest.assertTrue(passesAfter(t, 20, true, false) < 0, "una volta sola");
     }
@@ -90,7 +92,7 @@ public class TurnFlowTest {
         LogTest.assertTrue(t.canAct(), "si puo' sparare ancora");
         t.onFired(false, 5);
         LogTest.assertTrue(!t.canAct(), "secondo colpo: finestra chiusa");
-        LogTest.assertTrue(t.update(DT, true, false), "passa");
+        LogTest.assertTrue(passesAfter(t, 0.5, true, false) > 0, "passa");
     }
 
     private static void testWindowExpires() {
@@ -105,7 +107,22 @@ public class TurnFlowTest {
         LogTest.assertEquals(Phase.AIMING, t.phase(), "senza sparo non cambia niente");
         t.onFired(true, 5);
         t.closeWindow();
-        LogTest.assertTrue(t.update(DT, true, false), "chi sparava non c'e' piu': passa al fermo");
+        LogTest.assertTrue(passesAfter(t, 0.5, true, false) > 0, "chi sparava non c'e' piu': passa al fermo");
+    }
+
+    /** Anche a mondo gia' fermo resta il tempo di vedere la fiammata (0.12 s). */
+    private static void testMinimumWait() {
+        TurnFlow t = new TurnFlow(8);
+        t.onFired(false, 0);
+        double f = passesAfter(t, 2, true, false);
+        LogTest.assertTrue(f > 0.12 && f < 0.5, "breve attesa dopo lo sparo: " + f);
+    }
+
+    /** Un aereo impiega circa 7 s ad attraversare la mappa: un'attesa massima corta non deve tagliarlo. */
+    private static void testShortTimeoutWaitsForPlane() {
+        TurnFlow t = new TurnFlow(1);
+        t.onFired(false, 0);
+        LogTest.assertTrue(passesAfter(t, 8, true, true) < 0, "aereo in volo con turn.settleTimeout=1");
     }
 
     private static void testReset() {

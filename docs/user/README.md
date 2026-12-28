@@ -1,9 +1,9 @@
 # Documentazione Utente
 
 Game engine 2D in Java/JavaFX per un gioco di artiglieria a turni su terreno distruttibile
-(genere "Worms-like"). Stato: milestone **M2** completata (terreno, acqua dinamica, corpi fisici, esplosioni) — all'avvio viene generata una
-mappa procedurale distruttibile circondata da acqua che si increspa, esplorabile con la camera.
-In corso **M3**: due squadre da quattro personaggi animati (Consulenti in blu, Sistemisti in arancione) che camminano, saltano, mirano e volano via con le esplosioni.
+(genere "Worms-like"). Stato: milestone **M3** completata — su una mappa procedurale distruttibile, circondata da acqua che si increspa,
+giocano due squadre da quattro personaggi animati che camminano, saltano, mirano e volano via con le esplosioni.
+In corso **M4**: le armi (Spara-Ticket, Bug Critico, Aggiornamento Forzato e, per il capitano, Reboot del Capo) e il turno che passa da solo.
 
 ## Requisiti
 

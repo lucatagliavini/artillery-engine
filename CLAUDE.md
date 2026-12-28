@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M3 completata (tag `m3`). M4 armi in corso sul branch `m4-armi`: passi 1–11 di 12 fatti, revisione fatta (`docs/reviews/2026-12-19-m4-armi.md`, non rifarla): restano le correzioni e la chiusura (passo 12). Ultima nota: `docs/sessions/SESSION_2026-12-19.md`
+- **Stato:** M3 completata (tag `m3`). M4 armi in corso sul branch `m4-armi`: passi 1–11 di 12 fatti, revisione (`docs/reviews/2026-12-19-m4-armi.md`, non rifarla) e sue 12 correzioni fatte: resta il merge in `main`, con l'ok dell'utente. Ultima nota: `docs/sessions/SESSION_2026-12-28.md`
 
 ## Ambiente
 
@@ -41,7 +41,7 @@ Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()
 src/
 ├── Main.java                 # Settings.load(config, logs/) poi Application.launch(GameContainer)
 ├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), GameContainer (F11), GameWindow, GameCanvas, Settings
-│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings, PhysicsSettings, ExplosionSettings (record), TerrainMaterial (temi: tile + sfondo), LiquidType (acqua/lava/acido)
+│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings, PhysicsSettings, ExplosionSettings, WeaponRules (record), TerrainMaterial (temi: tile + sfondo), LiquidType (acqua/lava/acido)
 │   ├── log/                  # Log (console + logs/engine.log), LogLevel, LogCategory
 │   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)
 ├── states/                   # GameState, GameStateManager, MatchState (mappa, mondo, disegno), MatchDebug (tasti di prova, overlay, script, screenshot)
@@ -55,6 +55,7 @@ src/
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
 ├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), CameraShake, ParallaxBackground, Viewport
 ├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli), Puppet (scheletro: angoli → posizione dei pezzi), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), Gaze (teste verso il colpo in volo, facce spaventate), CharacterRenderSystem (disegno in partita e mirino)
+├── graphics/sprite/          # SpriteCutter (ritaglio dal fondo magenta, pezzi di un foglio, riduzione alle misure di gioco)
 ├── graphics/weapon/          # WeaponSprites (immagini di un'arma alle misure dei personaggi, provvisorie se mancano), WeaponArt (tutte, caricate all'avvio), WeaponRenderSystem (proiettili e aerei), Blasts (animazioni delle esplosioni, sotto le particelle)
 ├── graphics/hud/             # WeaponHud (arma, colpi, carica, trucchi attivi)
 ├── graphics/                 # Texture

@@ -56,38 +56,39 @@ public final class TeamArsenal {
 
     /** Usa un colpo; false se l'arma non ha munizioni. Col trucco delle munizioni infinite non consuma. */
     public boolean consume(WeaponDef w, boolean bInfiniteCheat) {
+        if (bInfiniteCheat) return this.has(w) || this.isCaptainWeapon(w);
         int n = this.ammo(w);
         if (n == 0) return false;
-        if (n > 0 && !bInfiniteCheat) this.mAmmo.put(w, n - 1);
+        if (n > 0) this.mAmmo.put(w, n - 1);
         return true;
     }
 
-    /** Armi della categoria con munizioni; quella del capitano in coda solo nel suo turno. */
-    public List<WeaponDef> available(WeaponCategory c, boolean bCaptainTurn) {
+    /** Armi della categoria con munizioni (col trucco anche quelle finite); quella del capitano in coda solo nel suo turno. */
+    public List<WeaponDef> available(WeaponCategory c, boolean bCaptainTurn, boolean bInfiniteCheat) {
         List<WeaponDef> mOut = new ArrayList<>();
         this.mAmmo.forEach((w, n) -> {
-            if (w.category() == c && n != 0) mOut.add(w);
+            if (w.category() == c && (n != 0 || bInfiniteCheat)) mOut.add(w);
         });
         if (bCaptainTurn) this.mCaptainWeapon.filter(w -> w.category() == c).ifPresent(mOut::add);
         return mOut;
     }
 
     /** Arma da usare ora; null se la squadra non ha piu' niente da sparare. */
-    public WeaponDef selected(boolean bCaptainTurn) {
-        WeaponCategory c = this.resolvedCategory(bCaptainTurn);
+    public WeaponDef selected(boolean bCaptainTurn, boolean bInfiniteCheat) {
+        WeaponCategory c = this.resolvedCategory(bCaptainTurn, bInfiniteCheat);
         if (c == null) return null;
-        List<WeaponDef> mList = this.available(c, bCaptainTurn);
+        List<WeaponDef> mList = this.available(c, bCaptainTurn, bInfiniteCheat);
         return mList.contains(this.mChoice) ? this.mChoice : mList.getFirst();
     }
 
     /** Prima arma della categoria successiva che ne ha (le vuote si saltano). */
-    public void nextCategory(boolean bCaptainTurn) {
-        WeaponCategory c = this.resolvedCategory(bCaptainTurn);
+    public void nextCategory(boolean bCaptainTurn, boolean bInfiniteCheat) {
+        WeaponCategory c = this.resolvedCategory(bCaptainTurn, bInfiniteCheat);
         if (c == null) return;
         WeaponCategory[] mAll = WeaponCategory.values();
         for (int i = 1; i <= mAll.length; i++) {
             WeaponCategory n = mAll[(c.ordinal() + i) % mAll.length];
-            List<WeaponDef> mList = this.available(n, bCaptainTurn);
+            List<WeaponDef> mList = this.available(n, bCaptainTurn, bInfiniteCheat);
             if (mList.isEmpty()) continue;
             this.mCategory = n;
             this.mChoice = mList.getFirst();
@@ -96,10 +97,10 @@ public final class TeamArsenal {
     }
 
     /** Arma successiva (nStep 1) o precedente (-1) nella categoria corrente, in tondo. */
-    public void cycle(int nStep, boolean bCaptainTurn) {
-        WeaponDef w = this.selected(bCaptainTurn);
+    public void cycle(int nStep, boolean bCaptainTurn, boolean bInfiniteCheat) {
+        WeaponDef w = this.selected(bCaptainTurn, bInfiniteCheat);
         if (w == null || nStep == 0) return;
-        List<WeaponDef> mList = this.available(w.category(), bCaptainTurn);
+        List<WeaponDef> mList = this.available(w.category(), bCaptainTurn, bInfiniteCheat);
         int i = Math.floorMod(mList.indexOf(w) + Integer.signum(nStep), mList.size());
         this.mCategory = w.category();
         this.mChoice = mList.get(i);
@@ -117,11 +118,11 @@ public final class TeamArsenal {
     }
 
     /** Categoria scelta se ha armi, altrimenti la prima successiva che ne ha; null se tutte vuote. */
-    private WeaponCategory resolvedCategory(boolean bCaptainTurn) {
+    private WeaponCategory resolvedCategory(boolean bCaptainTurn, boolean bInfiniteCheat) {
         WeaponCategory[] mAll = WeaponCategory.values();
         for (int i = 0; i < mAll.length; i++) {
             WeaponCategory c = mAll[(this.mCategory.ordinal() + i) % mAll.length];
-            if (!this.available(c, bCaptainTurn).isEmpty()) return c;
+            if (!this.available(c, bCaptainTurn, bInfiniteCheat).isEmpty()) return c;
         }
         return null;
     }

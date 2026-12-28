@@ -13,6 +13,7 @@ import ecs.World;
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
 import ecs.components.TransformComponent;
+import ecs.components.VelocityComponent;
 import ecs.systems.ExplosionSystem;
 import ecs.systems.LifetimeSystem;
 import ecs.systems.MotionSystem;
@@ -69,6 +70,13 @@ public class WeaponSystemTest {
         testPointBlank();
         testCheats();
         testShotAge();
+        testNoWalkInWindow();
+        testFlashStaysWithShooter();
+        testInfiniteAmmoBringsBackEmptyWeapon();
+        testNoFireWhileJumpStarts();
+        testBulkResistsPush();
+        testPushLimited();
+        testActiveRemovedBeforeShot();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST WEAPONSYSTEM PASSATI");
     }
@@ -86,7 +94,7 @@ public class WeaponSystemTest {
         return new WeaponDef(mId, mId, c, k, nAmmo, 20, 0, 0, 0, 0, "standard", fRadius, fPush, false, mId.startsWith("capo"), p, Path.of("."));
     }
 
-    /** Pianura con due squadre da due (A1 x=300, B1 x=600, A2 x=900, B2 x=1200) gia' a terra. */
+    /** Pianura con due squadre da due (A1 x=300, B1 x=600, A2 x=900, B2 x=1200) gia' a terra; i secondi hanno braccio e stazza 5. */
     static final class Scene {
         final TerrainMask m = new TerrainMask(W, H);
         final World w = new World();
@@ -118,7 +126,7 @@ public class WeaponSystemTest {
             this.weapons = new WeaponSystem(this.s, this.arsenals, this.turn, WeaponRules.defaults(), cs, this.m, this.x, this.ev,
                     () -> this.mWeapon, () -> this.mMove.aimX(), () -> this.fWind, a -> this.fBarrel);
             this.w.registerSystem(this.ev);
-            this.w.registerSystem(new CharacterControllerSystem(this.m, cs, e -> e.equals(this.s.active()) ? this.mMove : CharacterCommand.NONE));
+            this.w.registerSystem(new CharacterControllerSystem(this.m, cs, e -> e.equals(this.s.active()) ? this.turn.allowed(this.mMove) : CharacterCommand.NONE));
             this.w.registerSystem(this.weapons);
             this.w.registerSystem(new AircraftSystem(this.m));
             this.w.registerSystem(new MotionSystem(ps, () -> this.fWind));
@@ -132,7 +140,7 @@ public class WeaponSystemTest {
 
         private static TeamSettings team(String n) {
             List<CharacterSheet> l = new ArrayList<>();
-            for (int i = 1; i <= 2; i++) l.add(new CharacterSheet(n + i, n + i, "", "", "", 0, 0, 1.0, 3, 3, 3, 3, 3, 3));
+            for (int i = 1; i <= 2; i++) l.add(new CharacterSheet(n + i, n + i, "", "", "", 0, 0, 1.0, 3, 3, 3, 3, i == 2 ? 5 : 3, i == 2 ? 5 : 3));
             return new TeamSettings(n, 0, l, n + "2", "");
         }
 
@@ -182,8 +190,7 @@ public class WeaponSystemTest {
         c.run(1);
         LogTest.assertEquals("A1", c.name(), "ancora lui");
         c.step(FIRE);
-        // Colpi in aria: il mondo e' gia' fermo, il turno passa nello stesso step.
-        LogTest.assertEquals(1, c.nPassed, "secondo colpo: finito");
+        LogTest.assertTrue(!c.turn.canAct(), "secondo colpo: finito");
         c.run(6);
         LogTest.assertEquals("B1", c.name(), "tocca all'altra squadra");
         LogTest.assertEquals(1, c.nPassed, "passato una volta sola");
@@ -305,6 +312,96 @@ public class WeaponSystemTest {
         LogTest.assertTrue(c.weapons.shotAge() < 0.02, "appena sparato");
         c.run(0.5);
         TerrainCollisionTest.near(0.5, c.weapons.shotAge(), 0.02, "tempo dallo sparo");
+    }
+
+    /** Nella finestra del secondo colpo si mira soltanto (design generale, sez. 5.7). */
+    private static void testNoWalkInWindow() {
+        Scene c = new Scene(RIFLE);
+        c.aim(300, 0);
+        c.step(FIRE);
+        c.mMove = new CharacterCommand(1, true, false, 900, FLOOR - 40);
+        c.run(1);
+        LogTest.assertEquals(Phase.FIRED, c.turn.phase(), "finestra aperta");
+        TerrainCollisionTest.near(300, c.pos(c.s.active()).getX(), 0.01, "non cammina");
+        LogTest.assertEquals(State.GROUNDED, c.ch(c.s.active()).state, "non salta");
+        LogTest.assertTrue(Math.abs(c.ch(c.s.active()).fAimBase) < 0.1, "ma mira");
+    }
+
+    /** Colpo in aria a mondo fermo: la fiammata si vede in mano a chi ha sparato, mai al successivo. */
+    private static void testFlashStaysWithShooter() {
+        Scene c = new Scene(OTHER);
+        c.aim(300, 0);
+        c.step(FIRE);
+        LogTest.assertEquals("A1", c.name(), "il turno non passa nello step dello sparo");
+        LogTest.assertTrue(c.weapons.shotAge() < 0.02, "fiammata di chi ha sparato");
+        double f = c.untilPassed(2);
+        LogTest.assertTrue(f > 0.12, "tempo per vedere la fiammata: " + f);
+        LogTest.assertEquals("B1", c.name(), "successivo");
+        LogTest.assertTrue(c.weapons.shotAge() > 100, "nessuna fiammata in mano al successivo");
+    }
+
+    private static void testInfiniteAmmoBringsBackEmptyWeapon() {
+        WeaponDef mOne = weapon("contato", WeaponCategory.ARMA, 1, 8, 300, new WeaponParams.Direct(1, 5, 2000));
+        Scene c = new Scene(mOne);
+        c.arsenals.get(0).consume(mOne, false);
+        LogTest.assertTrue(c.weapons.selected() == null, "finita");
+        c.weapons.toggleInfiniteAmmo();
+        LogTest.assertEquals(mOne, c.weapons.selected(), "col trucco torna");
+        c.aim(300, 0);
+        c.step(FIRE);
+        LogTest.assertEquals(Phase.WAITING, c.turn.phase(), "e spara");
+        LogTest.assertEquals(0, c.arsenals.get(0).ammo(mOne), "senza cambiare le munizioni vere");
+    }
+
+    private static void testNoFireWhileJumpStarts() {
+        Scene c = new Scene(RIFLE);
+        c.mMove = new CharacterCommand(0, true, false, 300, 0);
+        c.step(WeaponCommand.NONE);
+        c.mMove = CharacterCommand.NONE;
+        c.step(FIRE);
+        LogTest.assertEquals(Phase.AIMING, c.turn.phase(), "mentre carica il salto non si spara");
+        c.run(0.2);
+        LogTest.assertEquals(State.AIRBORNE, c.ch(c.s.active()).state, "il salto parte");
+    }
+
+    /** Velocita' data dal colpo diretto a chi viene colpito nell'ultimo step. */
+    private static double pushed(Scene c) {
+        for (PhysicsEvents.Event e : c.ev.all()) if (e instanceof PhysicsEvents.Pushed p) return p.speed();
+        throw new AssertionError("nessuno colpito");
+    }
+
+    private static void testBulkResistsPush() {
+        Scene a = new Scene(RIFLE);
+        a.aim(600, FLOOR - 40);
+        a.step(WeaponCommand.NONE);
+        a.step(FIRE);
+        TerrainCollisionTest.near(300, pushed(a), 0.01, "stazza 3: spinta dell'arma");
+        Scene b = new Scene(RIFLE);
+        b.s.next();
+        b.s.next();
+        b.aim(1200, FLOOR - 40);
+        b.step(WeaponCommand.NONE);
+        b.step(FIRE);
+        TerrainCollisionTest.near(300 / 1.3, pushed(b), 0.01, "stazza 5: vola meno");
+    }
+
+    private static void testPushLimited() {
+        Scene c = new Scene(weapon("cannone", WeaponCategory.ARMA, -1, 8, 20000, new WeaponParams.Direct(1, 5, 2000)));
+        Entity b1 = c.s.alive(1).get(0);
+        c.aim(600, FLOOR - 40);
+        c.step(WeaponCommand.NONE);
+        c.step(FIRE);
+        double v = c.w.getComponent(b1, VelocityComponent.class).vVelocity.length();
+        LogTest.assertTrue(v > 1000 && v < ExplosionSettings.defaults().maxSpeed() + 20, "limite delle esplosioni: " + v);
+    }
+
+    /** Chi cade fuori prima di sparare cede il turno: va segnalato, la camera deve andare sul successivo. */
+    private static void testActiveRemovedBeforeShot() {
+        Scene c = new Scene(RIFLE);
+        c.pos(c.s.active()).set(300, H + 100);
+        c.run(0.5);
+        LogTest.assertEquals("B1", c.name(), "tocca al successivo");
+        LogTest.assertEquals(1, c.nPassed, "cambio segnalato una volta");
     }
 
     private static void testShooterRemovedInWindow() {

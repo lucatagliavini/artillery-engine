@@ -1,6 +1,7 @@
 package game.weapon;
 
 import core.config.CharacterSettings;
+import core.config.CharacterSheet;
 import core.config.WeaponRules;
 import core.log.Log;
 import core.log.LogCategory;
@@ -40,6 +41,8 @@ public final class WeaponSystem implements GameSystem {
     private static final double HAND_REACH = 0.25;
     /** Aria tra la bocca e un muro vicino (px): l'arma non spara da dentro la roccia. */
     private static final double MUZZLE_GAP = 5.0;
+    /** Aria sotto un soffitto basso (px): un lancio orizzontale non lo tocca, nemmeno con l'oscillazione della mira. */
+    private static final double ROOF_GAP = 10.0;
 
     private final Squads mSquads;
     private final List<TeamArsenal> mArsenals;
@@ -62,7 +65,8 @@ public final class WeaponSystem implements GameSystem {
     private double fCharge = 0.0;
     /** Punto dell'incursione di questo turno; NaN = nessuno. */
     private double fStrikeX = Double.NaN;
-    /** Tempo dall'ultimo sparo (s). */
+    /** Chi ha sparato per ultimo e tempo dal suo sparo (s). */
+    private Entity mShooter = null;
     private double fShotAge = Double.POSITIVE_INFINITY;
 
 
@@ -98,7 +102,7 @@ public final class WeaponSystem implements GameSystem {
     public WeaponDef selected() {
         if (this.mSquads.active() == null) return null;
         if (this.mUsed != null && this.mTurn.phase() != Phase.AIMING) return this.mUsed;
-        return this.arsenal().selected(this.mSquads.activeIsCaptain());
+        return this.arsenal().selected(this.mSquads.activeIsCaptain(), this.mRules.infiniteAmmo());
     }
 
     /** Carica in corso, da 0 a 1. */
@@ -106,9 +110,10 @@ public final class WeaponSystem implements GameSystem {
         return this.fCharge;
     }
 
-    /** Tempo dall'ultimo sparo (s): serve alla fiammata. */
+    /** Tempo dallo sparo di chi e' di turno (s), infinito se non ha sparato: serve alla fiammata. */
     public double shotAge() {
-        return this.fShotAge;
+        Entity e = this.mSquads.active();
+        return e != null && e.equals(this.mShooter) ? this.fShotAge : Double.POSITIVE_INFINITY;
     }
 
     /** Colpi rimasti dell'arma in mano; -1 = infiniti. */
@@ -184,7 +189,8 @@ public final class WeaponSystem implements GameSystem {
         if (d == null) return;
         WeaponBehavior b = WeaponBehavior.of(d);
         CharacterComponent ch = w.getComponent(e, CharacterComponent.class);
-        if (ch.state != State.GROUNDED || ch.bRising) {
+        // Neanche mentre carica il salto: staccherebbe da terra dopo lo sparo.
+        if (ch.state != State.GROUNDED || ch.bRising || ch.fWindup > 0) {
             this.stopCharge();
             return;
         }
@@ -224,10 +230,10 @@ public final class WeaponSystem implements GameSystem {
     }
 
     private void choose(WeaponCommand c) {
-        boolean bCaptain = this.mSquads.activeIsCaptain();
+        boolean bCaptain = this.mSquads.activeIsCaptain(), bInfinite = this.mRules.infiniteAmmo();
         WeaponDef mOld = this.selected();
-        if (c.nextCategory()) this.arsenal().nextCategory(bCaptain);
-        if (c.cycle() != 0) this.arsenal().cycle(c.cycle(), bCaptain);
+        if (c.nextCategory()) this.arsenal().nextCategory(bCaptain, bInfinite);
+        if (c.cycle() != 0) this.arsenal().cycle(c.cycle(), bCaptain, bInfinite);
         WeaponDef mNew = this.selected();
         if (mNew != null && !Objects.equals(mOld, mNew)) {
             Log.info(LogCategory.WEAPON, "Arma scelta: " + mNew.name() + " (" + mNew.category().label() + ")");
@@ -240,18 +246,25 @@ public final class WeaponSystem implements GameSystem {
         Vector2D vMuzzle = this.muzzle(w, e, w.getComponent(e, TransformComponent.class).vPosition, ch.fAim, this.mBarrel.applyAsDouble(d));
         Log.info(LogCategory.WEAPON, String.format(Locale.ROOT, "Sparo: %s carica %.2f", d.name(), fCharge));
         b.fire(new ShotContext(w, this.mMask, this.mExplosions, this.mEvents, e, vMuzzle.getX(), vMuzzle.getY(), ch.fAim, d,
-                this.mWind.getAsDouble(), this.mTargetX.getAsDouble(), this.mCharacter.height()), fCharge);
+                this.mWind.getAsDouble(), this.mTargetX.getAsDouble(), this.mCharacter.height(),
+                CharacterSheet.scaled(1.0, ch.mSheet.arm(), this.mCharacter.statStep())), fCharge);
         this.mUsed = d;
         this.nShots++;
+        this.mShooter = e;
         this.fShotAge = 0.0;
         boolean bMore = d.params() instanceof WeaponParams.Direct p && this.nShots < p.shots()
                 && (a.ammo(d) != 0 || this.mRules.infiniteAmmo());
         this.mTurn.onFired(bMore, d.params() instanceof WeaponParams.Direct p ? p.shotWindow() : 0);
     }
 
-    /** Bocca dell'arma: dalla spalla lungo la mira, piu' vicina se davanti c'e' un muro o un personaggio. */
+    /**
+     * Bocca dell'arma: dalla spalla lungo la mira, piu' vicina se davanti c'e' un muro o un personaggio. Sotto un soffitto
+     * basso la figura entra nella roccia: si parte dal punto libero piu' alto sopra il corpo.
+     */
     private Vector2D muzzle(World w, Entity e, Vector2D vPos, double fAim, double fBarrel) {
-        double x = vPos.getX(), y = vPos.getY() - CharacterControllerSystem.aimHeight(this.mCharacter);
+        double fShoulder = CharacterControllerSystem.aimHeight(this.mCharacter);
+        double fRoof = TerrainQuery.raycast(this.mMask, vPos.getX(), vPos.getY(), 0, -1, fShoulder + ROOF_GAP) - ROOF_GAP;
+        double x = vPos.getX(), y = vPos.getY() - Math.max(0, Math.min(fShoulder, fRoof));
         double dx = Math.cos(fAim), dy = Math.sin(fAim), fReach = HAND_REACH * this.mCharacter.height() + Math.max(0, fBarrel);
         double fFree = TerrainQuery.raycast(this.mMask, x, y, dx, dy, fReach + MUZZLE_GAP) - MUZZLE_GAP;
         FigureHit.Target t = FigureHit.first(w, e, x, y, dx, dy, fReach, 0, this.mCharacter.height());

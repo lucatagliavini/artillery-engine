@@ -65,6 +65,13 @@ public final class ConfigLoader {
         return this.remember(mKey, mValue);
     }
 
+    /** Nome di una cartella di risorse: lettere, cifre, '_' e '-'; altro = ERROR e default. Vuoto solo se bEmptyAllowed. */
+    public String getId(String mKey, String mDefault, boolean bEmptyAllowed) {
+        String mRaw = this.raw(mKey, mDefault);
+        if (mRaw == null) return this.remember(mKey, mDefault);
+        return mRaw.matches("[A-Za-z0-9_-]+") || bEmptyAllowed && mRaw.isEmpty() ? this.remember(mKey, mRaw) : this.invalid(mKey, mRaw, mDefault);
+    }
+
     public int getInt(String mKey, int nDefault, int nMin, int nMax) {
         String mRaw = this.raw(mKey, nDefault);
         if (mRaw == null) return this.remember(mKey, nDefault);

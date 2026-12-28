@@ -71,9 +71,11 @@ public final class WeaponCatalog {
             Log.warn(LogCategory.WEAPON, "Arma '" + mId + "' senza " + IMAGE + ": disegno provvisorio");
         }
         double[] mGrip = point(c, "grip", mId), mMuzzle = point(c, "muzzle", mId);
+        // Solo il colpo diretto puo' non bucare: un proiettile senza raggio sparirebbe senza esplodere.
+        double fMinRadius = mKind.get() == WeaponDef.Kind.DIRECT ? 0.0 : 1.0;
         WeaponDef w = new WeaponDef(mId, c.getString("name", mId), mCategory.get(), mKind.get(),
                 c.getInt("ammo", -1, -1, 999), c.getDouble("size", 24.0, 4.0, 400.0), mGrip[0], mGrip[1], mMuzzle[0], mMuzzle[1],
-                c.getString("explosion", "standard").trim(), c.getDouble("radius", 30.0, 0.0, 500.0), c.getDouble("push", 2000.0, 0.0, 20000.0),
+                c.getId("explosion", "standard", true), c.getDouble("radius", 30.0, fMinRadius, 500.0), c.getDouble("push", 2000.0, 0.0, 20000.0),
                 c.getBoolean("watched", false), c.getBoolean("captain.only", false), WeaponParams.from(mKind.get(), c, mDir.getParent()), mDir);
         c.effectiveValues().forEach((mKey, mValue) -> Log.info(LogCategory.CONFIG, "weapon " + mId + " " + mKey + " = " + mValue));
         Log.info(LogCategory.WEAPON, String.format(Locale.ROOT, "Arma '%s' (%s, %s, munizioni %s)", w.name(), w.category().label(),

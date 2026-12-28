@@ -19,6 +19,7 @@ public class BlastsTest {
         Log.configure(LogLevel.OFF, Map.of(), null);
         testFrames();
         testMissing();
+        testEmptyStyleIsSilent();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST BLASTS PASSATI");
     }
@@ -54,6 +55,13 @@ public class BlastsTest {
         LogTest.assertEquals(1, b.size(), "ancora in corso");
         b.prune(5.35);
         LogTest.assertEquals(0, b.size(), "tolta alla fine");
+    }
+
+    /** "explosion=" vuoto e' una scelta valida: nessun WARN. */
+    private static void testEmptyStyleIsSilent() throws Exception {
+        Blasts b = new Blasts(root(false), HEIGHT);
+        String mLog = WeaponCatalogTest.logOf(() -> b.preload(""));
+        LogTest.assertTrue(!mLog.contains("[WARN "), "nessun avviso: " + mLog);
     }
 
     /** Stile vuoto o senza immagine: nessuna animazione e nessun errore. */

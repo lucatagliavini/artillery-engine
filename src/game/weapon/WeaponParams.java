@@ -39,7 +39,7 @@ public sealed interface WeaponParams {
             case THROWN -> new Thrown(c.getDouble("speed.max", 900.0, 50.0, 5000.0), c.getDouble("charge.time", 1.2, 0.1, 10.0),
                     c.getBoolean("wind", true));
             case AIR_STRIKE -> new AirStrike(c.getInt("bombs", 5, 1, 50), c.getDouble("bombSpacing", 40.0, 0.0, 500.0),
-                    PlaneDef.load(mRoot, c.getString("plane", "aereo").trim()));
+                    PlaneDef.load(mRoot, c.getId("plane", "aereo", false)));
         };
     }
 }

@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 /** Test headless delle armi descritte da file. */
 public class WeaponCatalogTest {
@@ -33,6 +34,8 @@ public class WeaponCatalogTest {
             testIdentity();
             testParamsDefaults();
             testValuesLogged();
+            testInvalidIds();
+            testZeroRadius();
         } finally {
             Log.configure(LogLevel.INFO, Map.of(), null);
         }
@@ -96,7 +99,13 @@ public class WeaponCatalogTest {
         write(mRoot.resolve("tipo_strano"), "name=Strana\ncategory=ARMA\nbehavior=boh\n");
         write(mRoot.resolve("senza_categoria"), "name=Vuota\ncategory=\nbehavior=lanciato\n");
         Files.createDirectories(mRoot.resolve("esplosioni").resolve("standard"));
-        WeaponCatalog c = WeaponCatalog.load(mRoot);
+        WeaponCatalog[] mLoaded = {null};
+        String mLog = logOf(() -> mLoaded[0] = WeaponCatalog.load(mRoot));
+        WeaponCatalog c = mLoaded[0];
+        for (String mId : List.of("senza_file", "tipo_strano", "senza_categoria")) {
+            LogTest.assertTrue(errors(mLog).anyMatch(r -> r.contains("Arma '" + mId + "' saltata")), "ERROR per " + mId);
+        }
+        LogTest.assertEquals(3L, errors(mLog).count(), "solo questi ERROR");
         LogTest.assertEquals(List.of("buona"), c.all().stream().map(WeaponDef::id).toList(), "solo l'arma valida");
         LogTest.assertEquals(-1, c.get("buona").orElseThrow().ammo(), "munizioni di default infinite");
         LogTest.assertTrue(WeaponCatalog.load(mRoot.resolve("non_esiste")).all().isEmpty(), "cartella assente");
@@ -140,6 +149,51 @@ public class WeaponCatalogTest {
             Settings.resetForTests();
             Log.configure(LogLevel.OFF, Map.of(), null);
         }
+    }
+
+    /** Id che non sono nomi di cartella: ERROR, default e il gioco parte (spec M4, sez. 6.2). */
+    private static void testInvalidIds() throws IOException {
+        Path mRoot = Files.createTempDirectory("armi");
+        write(mRoot.resolve("a"), "name=A\ncategory=INCURSIONE\nbehavior=dal_cielo\nplane=a?b\n");
+        write(mRoot.resolve("b"), "name=B\ncategory=ESPLOSIVO\nbehavior=lanciato\nexplosion=a?b\n");
+        write(mRoot.resolve("c"), "name=C\ncategory=ESPLOSIVO\nbehavior=lanciato\nexplosion=../fuori\n");
+        write(mRoot.resolve("d"), "name=D\ncategory=ESPLOSIVO\nbehavior=lanciato\nexplosion=\n");
+        WeaponCatalog[] c = {null};
+        String mLog = logOf(() -> c[0] = WeaponCatalog.load(mRoot));
+        LogTest.assertEquals("aereo", ((WeaponParams.AirStrike) c[0].get("a").orElseThrow().params()).plane().id(), "velivolo di default");
+        LogTest.assertEquals("standard", c[0].get("b").orElseThrow().explosion(), "esplosione di default");
+        LogTest.assertEquals("standard", c[0].get("c").orElseThrow().explosion(), "niente percorsi");
+        LogTest.assertEquals("", c[0].get("d").orElseThrow().explosion(), "vuoto = nessuna animazione");
+        LogTest.assertEquals(3L, errors(mLog).count(), "un ERROR per ogni id non valido");
+    }
+
+    /** Un proiettile senza raggio sparirebbe senza esplodere; un colpo diretto puo' non bucare. */
+    private static void testZeroRadius() throws IOException {
+        Path mRoot = Files.createTempDirectory("armi");
+        write(mRoot.resolve("l"), "name=L\ncategory=ESPLOSIVO\nbehavior=lanciato\nradius=0\n");
+        write(mRoot.resolve("c"), "name=C\ncategory=INCURSIONE\nbehavior=dal_cielo\nradius=0\n");
+        write(mRoot.resolve("d"), "name=D\ncategory=ARMA\nbehavior=diretto\nradius=0\n");
+        WeaponCatalog c = WeaponCatalog.load(mRoot);
+        LogTest.assertEquals(30.0, c.get("l").orElseThrow().radius(), "lanciato: default");
+        LogTest.assertEquals(30.0, c.get("c").orElseThrow().radius(), "dal cielo: default");
+        LogTest.assertEquals(0.0, c.get("d").orElseThrow().radius(), "diretto: nessun buco");
+    }
+
+    /** Righe scritte nel log durante l'azione; poi il log torna spento. */
+    static String logOf(Runnable mAction) throws IOException {
+        Path mLogs = Files.createTempDirectory("log");
+        Log.configure(LogLevel.INFO, Map.of(), mLogs);
+        try {
+            mAction.run();
+        } finally {
+            Log.shutdown();
+            Log.configure(LogLevel.OFF, Map.of(), null);
+        }
+        return Files.readString(mLogs.resolve("engine.log"));
+    }
+
+    private static Stream<String> errors(String mLog) {
+        return mLog.lines().filter(r -> r.contains("[ERROR]"));
     }
 
     private static void write(Path mDir, String mText) throws IOException {

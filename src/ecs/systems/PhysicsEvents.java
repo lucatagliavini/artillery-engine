@@ -65,10 +65,13 @@ public final class PhysicsEvents implements GameSystem {
     /**
      * Spinge un corpo con un colpo che non e' un'esplosione: lo sveglia, ne cambia la velocita' di (dvx, dvy) e lo segnala.
      * @param fromX da dove arriva il colpo, con fromY
+     * @param fMaxSpeed velocita' massima del corpo dopo la spinta (px/s)
      */
-    public void push(World w, Entity e, double dvx, double dvy, double fromX, double fromY) {
+    public void push(World w, Entity e, double dvx, double dvy, double fromX, double fromY, double fMaxSpeed) {
         Vector2D v = w.getComponent(e, VelocityComponent.class).vVelocity;
-        v.set(v.getX() + dvx, v.getY() + dvy);
+        double vx = v.getX() + dvx, vy = v.getY() + dvy, fSpeed = Math.hypot(vx, vy);
+        double fScale = fSpeed > fMaxSpeed ? fMaxSpeed / fSpeed : 1.0;
+        v.set(vx * fScale, vy * fScale);
         SleepComponent mSleep = w.getComponent(e, SleepComponent.class);
         if (mSleep != null) {
             mSleep.bAsleep = false;

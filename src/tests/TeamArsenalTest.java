@@ -63,8 +63,8 @@ public class TeamArsenalTest {
 
     private static void testStart() {
         TeamArsenal a = arsenal();
-        LogTest.assertEquals(TICKET, a.selected(false), "si parte dalla prima categoria");
-        LogTest.assertEquals(List.of(BUG), a.available(WeaponCategory.ESPLOSIVO, false), "esplosivi per tutti");
+        LogTest.assertEquals(TICKET, a.selected(false, false), "si parte dalla prima categoria");
+        LogTest.assertEquals(List.of(BUG), a.available(WeaponCategory.ESPLOSIVO, false, false), "esplosivi per tutti");
         LogTest.assertEquals(1, a.ammo(AIR), "una incursione");
         LogTest.assertEquals(-1, a.ammo(BUG), "granate infinite");
         LogTest.assertTrue(a.has(TICKET) && !a.has(REBOOT), "l'arma del capitano non e' della squadra");
@@ -72,32 +72,32 @@ public class TeamArsenalTest {
 
     private static void testNextCategory() {
         TeamArsenal a = arsenal();
-        a.nextCategory(false);
-        LogTest.assertEquals(BUG, a.selected(false), "esplosivo");
-        a.nextCategory(false);
-        LogTest.assertEquals(AIR, a.selected(false), "incursione");
-        a.nextCategory(false);
-        LogTest.assertEquals(TICKET, a.selected(false), "si torna all'arma");
+        a.nextCategory(false, false);
+        LogTest.assertEquals(BUG, a.selected(false, false), "esplosivo");
+        a.nextCategory(false, false);
+        LogTest.assertEquals(AIR, a.selected(false, false), "incursione");
+        a.nextCategory(false, false);
+        LogTest.assertEquals(TICKET, a.selected(false, false), "si torna all'arma");
     }
 
     private static void testCycleSingle() {
         TeamArsenal a = arsenal();
-        a.cycle(1, false);
-        LogTest.assertEquals(TICKET, a.selected(false), "un'arma sola: resta");
-        a.cycle(-1, false);
-        LogTest.assertEquals(TICKET, a.selected(false), "un'arma sola, all'indietro: resta");
+        a.cycle(1, false, false);
+        LogTest.assertEquals(TICKET, a.selected(false, false), "un'arma sola: resta");
+        a.cycle(-1, false, false);
+        LogTest.assertEquals(TICKET, a.selected(false, false), "un'arma sola, all'indietro: resta");
     }
 
     private static void testCaptainWeapon() {
         TeamArsenal a = arsenal();
-        LogTest.assertEquals(List.of(BUG, REBOOT), a.available(WeaponCategory.ESPLOSIVO, true), "nel turno del capitano");
-        a.nextCategory(true);
-        a.cycle(1, true);
-        LogTest.assertEquals(REBOOT, a.selected(true), "capitano sceglie la sua arma");
-        a.cycle(1, true);
-        LogTest.assertEquals(BUG, a.selected(true), "la rotella gira in tondo");
-        a.cycle(-1, true);
-        LogTest.assertEquals(REBOOT, a.selected(true), "all'indietro");
+        LogTest.assertEquals(List.of(BUG, REBOOT), a.available(WeaponCategory.ESPLOSIVO, true, false), "nel turno del capitano");
+        a.nextCategory(true, false);
+        a.cycle(1, true, false);
+        LogTest.assertEquals(REBOOT, a.selected(true, false), "capitano sceglie la sua arma");
+        a.cycle(1, true, false);
+        LogTest.assertEquals(BUG, a.selected(true, false), "la rotella gira in tondo");
+        a.cycle(-1, true, false);
+        LogTest.assertEquals(REBOOT, a.selected(true, false), "all'indietro");
         LogTest.assertTrue(a.consume(REBOOT, false), "spara");
         LogTest.assertEquals(-1, a.ammo(REBOOT), "colpi infiniti del capitano");
     }
@@ -105,24 +105,24 @@ public class TeamArsenalTest {
     /** Il capitano lascia la sua arma selezionata: il compagno dopo trova la prima della stessa categoria. */
     private static void testCaptainLeaves() {
         TeamArsenal a = arsenal();
-        a.nextCategory(true);
-        a.cycle(1, true);
-        LogTest.assertEquals(BUG, a.selected(false), "un compagno non puo' usare l'arma del capitano");
+        a.nextCategory(true, false);
+        a.cycle(1, true, false);
+        LogTest.assertEquals(BUG, a.selected(false, false), "un compagno non puo' usare l'arma del capitano");
     }
 
     private static void testEmptyCategorySkipped() {
         TeamArsenal a = arsenal();
-        a.nextCategory(false);
-        a.nextCategory(false);
+        a.nextCategory(false, false);
+        a.nextCategory(false, false);
         LogTest.assertTrue(a.consume(AIR, false), "incursione usata");
         LogTest.assertEquals(0, a.ammo(AIR), "finita");
         LogTest.assertTrue(!a.consume(AIR, false), "non si spara a zero");
-        LogTest.assertEquals(TICKET, a.selected(false), "categoria vuota: si passa alla prossima");
-        a.nextCategory(false);
-        LogTest.assertEquals(BUG, a.selected(false), "dall'arma all'esplosivo");
-        a.nextCategory(false);
-        LogTest.assertEquals(TICKET, a.selected(false), "l'incursione vuota si salta");
-        LogTest.assertTrue(a.available(WeaponCategory.INCURSIONE, false).isEmpty(), "nessuna incursione disponibile");
+        LogTest.assertEquals(TICKET, a.selected(false, false), "categoria vuota: si passa alla prossima");
+        a.nextCategory(false, false);
+        LogTest.assertEquals(BUG, a.selected(false, false), "dall'arma all'esplosivo");
+        a.nextCategory(false, false);
+        LogTest.assertEquals(TICKET, a.selected(false, false), "l'incursione vuota si salta");
+        LogTest.assertTrue(a.available(WeaponCategory.INCURSIONE, false, false).isEmpty(), "nessuna incursione disponibile");
     }
 
     private static void testCheat() {
@@ -140,7 +140,7 @@ public class TeamArsenalTest {
         TeamArsenal b = new TeamArsenal(List.of(TICKET), Optional.empty());
         b.add(AIR, 1);
         LogTest.assertTrue(b.has(AIR), "arma nuova");
-        LogTest.assertEquals(List.of(AIR), b.available(WeaponCategory.INCURSIONE, false), "nella sua categoria");
+        LogTest.assertEquals(List.of(AIR), b.available(WeaponCategory.INCURSIONE, false, false), "nella sua categoria");
     }
 
     private static void testGiveAll() {
@@ -154,16 +154,16 @@ public class TeamArsenalTest {
     private static void testNothingLeft() {
         TeamArsenal a = new TeamArsenal(List.of(AIR), Optional.empty());
         a.consume(AIR, false);
-        LogTest.assertTrue(a.selected(false) == null, "niente da sparare");
-        a.nextCategory(false);
-        a.cycle(1, false);
-        LogTest.assertTrue(a.selected(false) == null, "e nessun errore");
+        LogTest.assertTrue(a.selected(false, false) == null, "niente da sparare");
+        a.nextCategory(false, false);
+        a.cycle(1, false, false);
+        LogTest.assertTrue(a.selected(false, false) == null, "e nessun errore");
     }
 
     /** Un'arma di squadra passata come arma del capitano viene rifiutata: niente colpi infiniti per tutti. */
     private static void testCaptainWeaponNotTeamWeapon() {
         TeamArsenal a = new TeamArsenal(CATALOG.defaults(WeaponRules.defaults()), Optional.of(BUG));
-        LogTest.assertEquals(List.of(BUG), a.available(WeaponCategory.ESPLOSIVO, true), "una sola volta");
+        LogTest.assertEquals(List.of(BUG), a.available(WeaponCategory.ESPLOSIVO, true, false), "una sola volta");
         LogTest.assertTrue(a.consume(AIR, false), "incursione usata");
         TeamArsenal b = new TeamArsenal(List.of(TICKET), Optional.of(AIR));
         LogTest.assertEquals(0, b.ammo(AIR), "non diventa infinita");

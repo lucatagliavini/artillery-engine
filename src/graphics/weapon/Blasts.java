@@ -52,9 +52,9 @@ public final class Blasts {
         this.fFigureHeight = fFigureHeight;
     }
 
-    /** Legge subito uno stile, cosi' la prima esplosione non rallenta la partita. */
+    /** Legge subito uno stile, cosi' la prima esplosione non rallenta la partita; vuoto = niente da leggere. */
     public void preload(String mStyle) {
-        this.style(mStyle);
+        if (!mStyle.isEmpty()) this.style(mStyle);
     }
 
     /** @param mStyle id in esplosioni/; vuoto = nessuna animazione */

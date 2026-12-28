@@ -53,6 +53,8 @@ public class ThrownBehaviorTest {
         testWind();
         testExplosionDoesNotMoveProjectiles();
         testShooterRemovedWhileFlying();
+        testArmSetsRange();
+        testLowTunnel();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST THROWNBEHAVIOR PASSATI");
     }
@@ -122,6 +124,30 @@ public class ThrownBehaviorTest {
         for (; n < 400 && projectile(c.w) == null; n++) c.step(WeaponSystemTest.HELD);
         TerrainCollisionTest.near(1.2, n * DT, 0.03, "parte da sola a carica piena");
         TerrainCollisionTest.near(900, speed(c).length(), 20, "velocita' massima");
+    }
+
+    /** Braccio 3 = velocita' dell'arma; ogni punto vale character.statStep. */
+    private static void testArmSetsRange() {
+        Scene c = new Scene(GRENADE);
+        c.s.next();
+        c.s.next();
+        c.aim(900, -1000);
+        c.step(WeaponSystemTest.FIRE);
+        for (int i = 0; i < 400 && projectile(c.w) == null; i++) c.step(WeaponSystemTest.HELD);
+        TerrainCollisionTest.near(900 * 1.3, speed(c).length(), 20, "braccio 5: lancia piu' forte");
+    }
+
+    /** Galleria piu' bassa delle spalle: il colpo parte sotto il soffitto, non dentro la roccia. */
+    private static void testLowTunnel() {
+        for (int nGap : new int[] {30, 40, 48}) {
+            Scene c = new Scene(GRENADE);
+            TerrainCollisionTest.fill(c.m, 0, 0, 560, FLOOR - nGap, TerrainMask.DIRT);
+            c.aim(2000, SHOULDER);
+            launch(c, 1.0);
+            c.run(0.08);
+            LogTest.assertEquals(0, c.explosions.size(), "non esplode in mano, galleria di " + nGap);
+            LogTest.assertTrue(c.pos(projectile(c.w)).getX() > 340, "in volo, galleria di " + nGap);
+        }
     }
 
     private static void testHeldButtonDoesNotCharge() {

@@ -5,6 +5,7 @@ import core.log.LogCategory;
 import ecs.World;
 import ecs.systems.PhysicsEvents;
 import ecs.systems.PhysicsQueries;
+import game.character.CharacterCommand;
 
 import java.util.List;
 import java.util.Locale;
@@ -28,11 +29,18 @@ public final class TurnFlow {
     /** Attesa massima con un proiettile ancora vivo, in multipli di fTimeout: un aereo impiega secondi ad attraversare la mappa. */
     private static final double PROJECTILE_FACTOR = 4.0;
 
+    /** Attesa minima con un proiettile ancora vivo (s), anche con fTimeout corto: l'aereo ne impiega circa 7. */
+    private static final double MIN_FLIGHT = 20.0;
+    /** Dallo sparo al cambio di turno passa almeno questo tempo (s): la fiammata si vede tutta. */
+    private static final double MIN_WAIT = 0.2;
+
     private final double fTimeout;
     private Phase mPhase = Phase.AIMING;
     private double fWindow = 0.0;
     private double fFlight = 0.0;
     private double fSettling = 0.0;
+    /** Tempo dall'ultimo sparo (s). */
+    private double fSinceShot = 0.0;
 
 
     /** @param fTimeout attesa massima perche' i corpi si fermino, dalla fine dell'ultimo proiettile (s) */
@@ -44,9 +52,14 @@ public final class TurnFlow {
         return this.mPhase;
     }
 
-    /** Il personaggio di turno puo' muoversi e sparare. */
+    /** Il personaggio di turno puo' sparare. */
     public boolean canAct() {
         return this.mPhase != Phase.WAITING;
+    }
+
+    /** Cio' che resta del comando di movimento del personaggio di turno: dal primo sparo in poi mira soltanto. */
+    public CharacterCommand allowed(CharacterCommand c) {
+        return this.mPhase == Phase.AIMING ? c : c.still();
     }
 
     /**
@@ -55,6 +68,7 @@ public final class TurnFlow {
      * @param fWindow tempo per usarli (s)
      */
     public void onFired(boolean bMoreShots, double fWindow) {
+        this.fSinceShot = 0.0;
         if (bMoreShots) {
             this.mPhase = Phase.FIRED;
             this.fWindow = fWindow;
@@ -70,6 +84,7 @@ public final class TurnFlow {
 
     /** Avanza di uno step; true una sola volta, quando il turno deve passare. */
     public boolean update(double dt, boolean bSettled, boolean bProjectilesAlive) {
+        this.fSinceShot += dt;
         if (this.mPhase == Phase.FIRED) {
             this.fWindow -= dt;
             if (this.fWindow <= 0) this.startWaiting();
@@ -79,8 +94,10 @@ public final class TurnFlow {
         if (bProjectilesAlive) this.fFlight += dt;
         else this.fSettling += dt;
         if (!bSettled || bProjectilesAlive) {
-            if (this.fSettling < this.fTimeout && this.fFlight < PROJECTILE_FACTOR * this.fTimeout) return false;
+            if (this.fSettling < this.fTimeout && this.fFlight < Math.max(MIN_FLIGHT, PROJECTILE_FACTOR * this.fTimeout)) return false;
             Log.warn(LogCategory.MATCH, String.format(Locale.ROOT, "Turno forzato dopo %.1f s: mondo non fermo", this.fFlight + this.fSettling));
+        } else if (this.fSinceShot < MIN_WAIT) {
+            return false;
         }
         this.reset();
         return true;
@@ -90,10 +107,10 @@ public final class TurnFlow {
      * Da chiamare dopo ogni step del mondo: chi cade fuori prima di sparare cede subito il turno, dopo lo sparo invece
      * il turno passa una volta sola, quando tutto e' fermo.
      * @param mEvents eventi fisici dello step
-     * @return true se il turno e' passato perche' tutto e' fermo
+     * @return true se il turno e' passato, in uno dei due modi
      */
     public boolean advance(World w, Squads s, List<PhysicsEvents.Event> mEvents, boolean bProjectilesAlive, double dt) {
-        s.onRemoved(mEvents, this.mPhase == Phase.AIMING);
+        if (s.onRemoved(mEvents, this.mPhase == Phase.AIMING)) return true;
         if (s.active() == null) this.closeWindow();
         if (!this.update(dt, PhysicsQueries.isSettled(w), bProjectilesAlive)) return false;
         s.next();

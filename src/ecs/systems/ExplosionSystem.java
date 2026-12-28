@@ -63,6 +63,11 @@ public final class ExplosionSystem implements GameSystem {
         this.mEvents = mEvents;
     }
 
+    /** Velocita' massima di un corpo spinto (px/s). */
+    public double maxSpeed() {
+        return this.mSettings.maxSpeed();
+    }
+
     /** Accoda un'esplosione; false (con WARN) se i valori non sono validi. */
     public boolean explode(double x, double y, double fRadius, double fPush) {
         return this.explode(x, y, fRadius, fPush, DEFAULT_STYLE);

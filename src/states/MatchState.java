@@ -296,7 +296,7 @@ public class MatchState extends GameState {
 
     private CharacterCommand commandFor(Entity e) {
         if (!e.equals(this.mSquads.active())) return CharacterCommand.NONE;
-        return this.mTurnFlow.canAct() ? this.mCommand : this.mCommand.still();
+        return this.mTurnFlow.allowed(this.mCommand);
     }
 
     private Squads createSquads(CharacterSettings mCharacter) {

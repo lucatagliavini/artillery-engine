@@ -50,6 +50,9 @@ public class RunAllTests {
         LightMapTest.runAllTests();
         LightSourcesTest.runAllTests();
         CameraShakeTest.runAllTests();
+        ClimateDefTest.runAllTests();
+        AmbientFieldTest.runAllTests();
+        ClimateSpritesTest.runAllTests();
         GameActionTest.runAllTests();
         MouseInputTest.runAllTests();
         Renderer2DTest.runAllTests();

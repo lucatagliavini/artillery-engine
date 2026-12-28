@@ -6,6 +6,7 @@ import java.util.OptionalLong;
 /**********************************************************************************************
  * Impostazioni della mappa e del terreno, lette da map.properties.
  * Colori in ARGB (opachi o con alpha). ambientLight: 1 = giorno pieno, 0 = buio totale.
+ * climate: cartella in resources/climates/, vuoto = nessuno; climateIntensity moltiplica il numero di elementi.
  */
 public record MapSettings(
         double widthScreens,
@@ -33,7 +34,9 @@ public record MapSettings(
         int scorchWidth,
         String background,
         int colorSky,
-        double ambientLight) {
+        double ambientLight,
+        String climate,
+        double climateIntensity) {
 
     /** Larghezza della mappa in pixel di mondo, dato la larghezza virtuale. */
     public int mapWidth(int nVirtualWidth) {
@@ -48,6 +51,12 @@ public record MapSettings(
     /** Vuoto = sfondo del tema; "none" = nessuno (solo colorSky); altrimenti il file indicato. */
     private static String backgroundFor(String mValue, TerrainMaterial mMaterial) {
         if (mValue.isBlank()) return mMaterial.background();
+        return mValue.equalsIgnoreCase("none") ? "" : mValue;
+    }
+
+    /** Vuoto = clima del tema; "none" = nessuno; altrimenti la cartella indicata. */
+    private static String climateFor(String mValue, TerrainMaterial mMaterial) {
+        if (mValue.isBlank()) return mMaterial.climate();
         return mValue.equalsIgnoreCase("none") ? "" : mValue;
     }
 
@@ -80,6 +89,8 @@ public record MapSettings(
                 c.getInt("terrain.scorchWidth", 12, 0, 100),
                 backgroundFor(c.getString("map.background", ""), mMaterial),
                 c.getColor("map.colorSky", 0xFF1B2440),
-                c.getDouble("light.ambient", 1.0, 0.0, 1.0));
+                c.getDouble("light.ambient", 1.0, 0.0, 1.0),
+                climateFor(c.getId("climate", "", true), mMaterial),
+                c.getDouble("climate.intensity", 1.0, 0.0, 2.0));
     }
 }

@@ -9,6 +9,7 @@ import core.log.LogCategory;
 import ecs.components.TransformComponent;
 import ecs.systems.PhysicsQueries;
 import effects.ParticleSystem;
+import effects.climate.ClimateDef;
 import game.weapon.ScriptedWeapon;
 import game.weapon.WeaponCategory;
 import game.weapon.WeaponCommand;
@@ -327,6 +328,8 @@ final class MatchDebug {
                     }
                 }
                 case "next" -> this.mMatch.nextCharacter();
+                case "climate" -> this.mMatch.setClimate(ClimateDef.load(Settings.CLIMATES_DIR, a.get(0).equals("none") ? "" : a.get(0)),
+                        a.size() > 1 ? Double.parseDouble(a.get(1)) : 1.0);
                 case "wind" -> this.mMatch.setWind(Double.parseDouble(a.get(0)));
                 case "quit" -> Platform.exit();
                 default -> Log.warn(LogCategory.CORE, "Comando di debug sconosciuto: " + mCommand.name());
@@ -375,6 +378,8 @@ final class MatchDebug {
                 "cella          " + mCell,
                 "di turno       " + this.mMatch.mSquads.describeActive(),
                 String.format(Locale.ROOT, "vento          %.1f   energia acqua %.0f", this.mMatch.fWind, this.mMatch.mWater.energy()),
+                String.format(Locale.ROOT, "aria           %s %d di %d%s", this.mMatch.mClimate.id().isEmpty() ? "-" : this.mMatch.mClimate.id(),
+                        this.mMatch.mAmbient.visible(), this.mMatch.mAmbient.count(), this.mMatch.mAmbient.gusting() ? "  folata" : ""),
                 String.format(Locale.ROOT, "luce ambiente  %.2f", Settings.map().ambientLight()),
                 String.format(Locale.ROOT, "corpi          %d (svegli %d)  splash %d", this.mMatch.mWorld.getEntityCount(),
                         PhysicsQueries.awakeCount(this.mMatch.mWorld), this.mMatch.mWaterSystem.splashCount()),

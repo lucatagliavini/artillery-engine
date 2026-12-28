@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M4 armi completata (tag `m4`), in `main`. Prossimo passo da scegliere con l'utente: M5 (partita e camera) oppure l'audio, con una spec breve. Ultima nota: `docs/sessions/SESSION_2026-12-28.md`
+- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Prossimi passi, in ordine: animazioni descritte da file, M5 (partita e camera). Ultima nota: `docs/sessions/SESSION_2026-12-28.md`
 
 ## Ambiente
 
@@ -51,6 +51,7 @@ src/
 │   └── weapon/               # WeaponCatalog/WeaponDef/WeaponParams/PlaneDef (armi da resources/weapons/), TeamArsenal (inventario), WeaponInput → WeaponCommand, WeaponSystem (scelta, carica, sparo), WeaponBehavior (Direct, Thrown, AirStrike), FigureHit (colpo contro figura), ProjectileSystem, AircraftSystem
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
 ├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
+│   └── climate/              # ClimateDef (climi da resources/climates/), AmbientField (elementi attorno alla camera, pura logica), Gust (folate), ClimateSprites, AmbientRenderer (dietro, davanti, luminosi)
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi; contatto e avanzamento esatti di un cerchio), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
 ├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), ShotCamera (segue il colpo lanciato), CameraShake, ParallaxBackground, Viewport
@@ -86,6 +87,11 @@ src/
 - Sempre `SRC_OVER` con sprite premoltiplicati (alpha 0 + colore = luce additiva). Mai `setBlendMode` per
   particella: ogni disegno passerebbe da un buffer temporaneo (1000 particelle ≈ +45 ms per frame).
 - Tipo nuovo = una riga in `ParticleSystem.Kind`; immagine e colori in `ParticleSprites.Art`; prompt in `docs/assets/PROMPT_PARTICELLE.md`.
+
+## Climi
+
+- Clima nuovo = cartella in `resources/climates/<id>/` con `clima.properties`, più un foglio 3x3 bianco su nero se serve una forma. Solo aspetto: il vento
+  vero resta costante, le folate non spostano i colpi. In prova: comando di script `climate <id> [intensità]`, F7/F8 per il vento.
 
 ## Configurazione e log
 

@@ -69,7 +69,7 @@ Solo con `debug=true` in `game.properties`:
 Per riprodurre una sequenza di azioni senza tastiera:
 `-Dengine.debugScript=<file>`. Una riga per comando, `<secondi> <comando> [argomenti]`
 (`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]` (solo cratere), `explode x y [raggio]`, `blast dx dy [raggio]` (esplosione a dx, dy dal personaggio di turno), `zoom z`, `move x y`,
-`snap`, `overlay`, `splash x [heavy]`, `spawn [n]`, `debris x y [n]`, `dummy x y`, `wind w`,
+`snap`, `overlay`, `splash x [heavy]`, `spawn [n]`, `debris x y [n]`, `dummy x y`, `wind w`, `climate <id\|none> [intensità]` (clima, 1 = quantità normale),
 `walk <-1\|1> <secondi>`, `jump`, `crouch <secondi>`, `aim x y`, `fire [secondi]` (sparo premuto e tenuto; 0 = un colpo), `category <1\|2\|3>` (categoria di armi, come i tasti), `cycle [1\|-1]` (arma successiva o precedente), `strike x` (incursione sul punto x), `cheat ammo\|time\|weapons` (come F1, F2, F4), `next` (personaggio di turno: con uno script in corso tasti di movimento e mouse non lo comandano), `shot [nome]` (PNG in `logs/shots/`), `quit`.
 
 ```
@@ -94,6 +94,8 @@ File `resources/config/game.properties` (commentato). Principali chiavi:
 | `log.level` | INFO | livello di log (`log.level.<CATEGORIA>` per categoria) |
 | `log.file` | true | scrittura su `logs/engine.log` |
 
+| `climate` (in `map.properties`) | vuoto | clima: vuoto = quello del materiale, `none` = nessuno, oppure `neve`, `sabbia`, `cenere`, `foglie`, `polvere`, `cristalli` |
+| `climate.intensity` (in `map.properties`) | 1 | quanti elementi nell'aria (0-2) |
 | `camera.smoothing` | 10 | rapidità della camera nel raggiungere posizione e zoom |
 | `camera.zoomMax` / `camera.zoomStep` | 2.0 / 1.15 | zoom massimo, fattore per scatto di rotella |
 | `camera.keyPanSpeed` | 900 | velocità della camera con I J K L (px schermo/s) |

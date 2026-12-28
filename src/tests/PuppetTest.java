@@ -10,7 +10,7 @@ import game.character.Tumble;
 import graphics.puppet.Puppet;
 import graphics.puppet.Puppet.Placed;
 import graphics.puppet.PuppetParts;
-import graphics.puppet.PuppetParts.Face;
+import animation.Face;
 import graphics.puppet.PuppetParts.Layer;
 import graphics.puppet.PuppetParts.Part;
 import graphics.puppet.PuppetParts.Sprite;

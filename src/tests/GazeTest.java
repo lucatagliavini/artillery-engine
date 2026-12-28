@@ -12,7 +12,7 @@ import ecs.components.TransformComponent;
 import game.Bodies;
 import game.weapon.WeaponDef;
 import graphics.puppet.Gaze;
-import graphics.puppet.PuppetParts.Face;
+import animation.Face;
 import graphics.puppet.PuppetPose;
 
 import java.util.Map;

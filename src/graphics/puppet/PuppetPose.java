@@ -3,7 +3,7 @@ package graphics.puppet;
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
 import game.character.Tumble;
-import graphics.puppet.PuppetParts.Face;
+import animation.Face;
 import math.MathUtils;
 
 /**********************************************************************************************

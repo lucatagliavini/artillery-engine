@@ -38,6 +38,7 @@ public class RunAllTests {
         BlastsTest.runAllTests();
         SpriteCutterTest.runAllTests();
         PartSheetTest.runAllTests();
+        AnimationTest.runAllTests();
         PuppetTest.runAllTests();
         CharacterRenderTest.runAllTests();
         CameraControllerTest.runAllTests();

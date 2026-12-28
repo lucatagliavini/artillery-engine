@@ -1,5 +1,6 @@
 package graphics.puppet;
 
+import animation.Face;
 import core.Settings;
 import core.config.CharacterSheet;
 import core.config.ConfigLoader;
@@ -58,8 +59,6 @@ public final class PuppetParts {
         OPEN
     }
 
-    /** Espressioni, nell'ordine delle celle dei fogli a sei teste. */
-    public enum Face {NORMAL, SHOCKED, AIMING, PAIN, JOY, KO}
 
     /** Immagine di un pezzo: perno in pixel della texture, scale = unita' dello scheletro per pixel. */
     public record Sprite(Texture texture, double pivotX, double pivotY, double scale) {}

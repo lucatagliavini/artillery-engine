@@ -9,7 +9,7 @@ import ecs.components.TransformComponent;
 import ecs.components.VelocityComponent;
 import game.Bodies;
 import game.weapon.FigureHit;
-import graphics.puppet.PuppetParts.Face;
+import animation.Face;
 import math.Vector2D;
 
 import java.util.ArrayList;

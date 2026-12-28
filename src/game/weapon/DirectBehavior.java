@@ -31,6 +31,7 @@ public record DirectBehavior(WeaponParams.Direct params) implements WeaponBehavi
     public void fire(ShotContext s, double fCharge) {
         Hit h = trace(s.world(), s.mask(), s.shooter(), s.x(), s.y(), s.aim(), this.params.range(), s.figureHeight());
         if (h.character() != null) {
+            s.events().struck(h.character(), h.x(), h.y(), Math.cos(s.aim()), Math.sin(s.aim()));
             // La spinta dell'arma vale per la stazza normale: chi pesa di piu' vola meno, come con le esplosioni.
             double fPush = s.weapon().push() * Bodies.CHARACTER_MASS / s.world().getComponent(h.character(), MassComponent.class).fMass;
             s.events().push(s.world(), h.character(), Math.cos(s.aim()) * fPush, Math.sin(s.aim()) * fPush, s.x(), s.y(), s.explosions().maxSpeed());

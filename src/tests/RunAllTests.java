@@ -47,6 +47,7 @@ public class RunAllTests {
         ParticleSystemTest.runAllTests();
         ParticleSpritesTest.runAllTests();
         SmolderTest.runAllTests();
+        HitEffectsTest.runAllTests();
         LightMapTest.runAllTests();
         LightSourcesTest.runAllTests();
         CameraShakeTest.runAllTests();

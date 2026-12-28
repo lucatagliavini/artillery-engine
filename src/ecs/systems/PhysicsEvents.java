@@ -18,7 +18,7 @@ import java.util.List;
  */
 public final class PhysicsEvents implements GameSystem {
 
-    public sealed interface Event permits Impact, Pushed, Removed {
+    public sealed interface Event permits Impact, Pushed, Struck, Removed {
         Entity entity();
     }
 
@@ -40,6 +40,14 @@ public final class PhysicsEvents implements GameSystem {
      * @param fromX centro dell'esplosione, con fromY
      */
     public record Pushed(Entity entity, double speed, double fromX, double fromY) implements Event {
+    }
+
+    /**
+     * Personaggio centrato da un colpo diretto, che voli via o no: serve agli effetti.
+     * @param x punto colpito, con y
+     * @param dirX verso del colpo (unitario), con dirY
+     */
+    public record Struck(Entity entity, double x, double y, double dirX, double dirY) implements Event {
     }
 
     /** Corpo tolto dal mondo dalla fisica; l'entity e' gia' distrutta, resta valida come identita'. */
@@ -78,6 +86,11 @@ public final class PhysicsEvents implements GameSystem {
             mSleep.nCalmSteps = 0;
         }
         this.add(new Pushed(e, Math.hypot(dvx, dvy), fromX, fromY));
+    }
+
+    /** Segnala che un colpo diretto ha centrato e in (x, y), arrivando nel verso (dirX, dirY). */
+    public void struck(Entity e, double x, double y, double dirX, double dirY) {
+        this.add(new Struck(e, x, y, dirX, dirY));
     }
 
     /** Eventi dell'ultimo step, in ordine (sola lettura). */

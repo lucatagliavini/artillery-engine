@@ -9,6 +9,7 @@ import core.config.TerrainMaterial;
 import core.config.WaterSettings;
 import core.config.WeaponRules;
 import effects.ExplosionEffects;
+import effects.HitEffects;
 import effects.LightMap;
 import effects.LightSources;
 import effects.ParticleRenderer;
@@ -378,6 +379,9 @@ public class MatchState extends GameState {
             this.nHitStopSteps--;
         } else {
             this.mWorld.update(fDeltaTime);
+            for (PhysicsEvents.Event e : this.mEvents.all()) {
+                if (e instanceof PhysicsEvents.Struck h) HitEffects.emit(this.mParticles, this.mWater, h.x(), h.y(), h.dirX(), h.dirY());
+            }
             this.mCommand = this.mCommand.withJump(false);
             this.mWeaponCommand = this.mWeaponCommand.held();
             boolean bProjectiles = WeaponSystem.projectilesAlive(this.mWorld) > 0;

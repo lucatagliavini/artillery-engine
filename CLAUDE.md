@@ -51,6 +51,7 @@ src/
 │   └── weapon/               # WeaponCatalog/WeaponDef/WeaponParams/PlaneDef (armi da resources/weapons/), TeamArsenal (inventario), WeaponInput → WeaponCommand, WeaponSystem (scelta, carica, sparo), WeaponBehavior (Direct, Thrown, AirStrike), FigureHit (colpo contro figura), ProjectileSystem, AircraftSystem
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
 ├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
+│   └── climate/              # ClimateDef (climi da resources/climates/), AmbientField (elementi attorno alla camera, pura logica), Gust (folate), ClimateSprites, AmbientRenderer (dietro, davanti, luminosi)
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi; contatto e avanzamento esatti di un cerchio), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
 ├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), ShotCamera (segue il colpo lanciato), CameraShake, ParallaxBackground, Viewport
@@ -86,6 +87,11 @@ src/
 - Sempre `SRC_OVER` con sprite premoltiplicati (alpha 0 + colore = luce additiva). Mai `setBlendMode` per
   particella: ogni disegno passerebbe da un buffer temporaneo (1000 particelle ≈ +45 ms per frame).
 - Tipo nuovo = una riga in `ParticleSystem.Kind`; immagine e colori in `ParticleSprites.Art`; prompt in `docs/assets/PROMPT_PARTICELLE.md`.
+
+## Climi
+
+- Clima nuovo = cartella in `resources/climates/<id>/` con `clima.properties`, più un foglio 3x3 bianco su nero se serve una forma. Solo aspetto: il vento
+  vero resta costante, le folate non spostano i colpi. In prova: comando di script `climate <id> [intensità]`, F7/F8 per il vento.
 
 ## Configurazione e log
 

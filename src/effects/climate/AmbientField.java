@@ -128,6 +128,10 @@ public final class AmbientField {
         return this.nCount;
     }
 
+    public boolean gusting() {
+        return this.mGust.active();
+    }
+
     /** Quanti elementi non sono del tutto trasparenti. */
     public int visible() {
         int n = 0;

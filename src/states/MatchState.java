@@ -15,6 +15,10 @@ import effects.ParticleRenderer;
 import effects.ParticleSprites;
 import effects.ParticleSystem;
 import effects.Smolder;
+import effects.climate.AmbientField;
+import effects.climate.AmbientRenderer;
+import effects.climate.ClimateDef;
+import effects.climate.ClimateSprites;
 import core.log.Log;
 import core.log.LogCategory;
 import ecs.Entity;
@@ -114,6 +118,11 @@ public class MatchState extends GameState {
     /** Buio e luci dello schermo; null = giorno pieno (light.ambient=1), nessun calcolo. */
     protected LightMap mLightMap;
     protected double fWind = 0.0;
+    /** Neve, sabbia, foglie... attorno alla camera; il clima resta lo stesso sulla mappa nuova. */
+    protected ClimateDef mClimate;
+    protected double fClimateIntensity;
+    protected AmbientField mAmbient;
+    private AmbientRenderer mAmbientRenderer;
 
     protected PhysicsEvents mEvents;
     protected Squads mSquads;
@@ -181,6 +190,8 @@ public class MatchState extends GameState {
         this.mBlasts = new Blasts(Settings.WEAPONS_DIR, Settings.character().height());
         this.mBlasts.preload(ExplosionSystem.DEFAULT_STYLE);
         for (WeaponDef d : Settings.weapons().all()) this.mBlasts.preload(d.explosion());
+        this.mClimate = Settings.climate();
+        this.fClimateIntensity = Settings.map().climateIntensity();
         this.generateMap(TerrainGenerator.resolveSeed(Settings.map().seed()));
         this.setPhase(StatePhase.LOADED);
     }
@@ -226,7 +237,19 @@ public class MatchState extends GameState {
         this.mStrikeCamera = new StrikeCamera(this.mCameraController);
         this.mShotCamera = new ShotCamera(this.mCameraController);
         this.mCameraController.frameBottom();
+        this.setClimate(this.mClimate, this.fClimateIntensity);
         Log.info(LogCategory.MATCH, "Mappa pronta (seed " + nNewSeed + ")");
+    }
+
+    /** Riempie l'aria con gli elementi di un clima; quelli di prima spariscono. */
+    void setClimate(ClimateDef d, double fIntensity) {
+        if (this.mAmbientRenderer == null || d != this.mClimate) {
+            this.mAmbientRenderer = new AmbientRenderer(ClimateSprites.loadAll(Settings.CLIMATES_DIR, d));
+        }
+        this.mClimate = d;
+        this.fClimateIntensity = fIntensity;
+        Viewport mViewport = this.mRenderer.getViewport();
+        this.mAmbient = new AmbientField(d, mViewport.getVirtualWidth(), mViewport.getVirtualHeight(), fIntensity, this.nSeed);
     }
 
     /** Nuovo mondo ECS per la mappa corrente: i corpi della mappa precedente spariscono. */
@@ -349,6 +372,8 @@ public class MatchState extends GameState {
         if (this.mStrikeCamera.update(this.mWeapons.choosingStrike() || WeaponSystem.strikeInbound(this.mWorld))) this.afterStrikeChoice();
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
+        Vector2D vCamera = this.mCamera.getPosition();
+        this.mAmbient.step(fDeltaTime, this.fWind, vCamera.getX(), vCamera.getY(), this.mCamera.getZoom());
         if (this.nHitStopSteps > 0) {
             this.nHitStopSteps--;
         } else {
@@ -423,6 +448,7 @@ public class MatchState extends GameState {
             double fX0 = vTopLeft.getX(), fX1 = vBottomRight.getX(), fBottom = vBottomRight.getY();
 
             if (this.mBackground != null) this.mBackground.draw(this.mRenderer, this.mCamera);
+            this.mAmbientRenderer.drawBack(this.mRenderer, this.mAmbient);
             boolean bBubblesOnTop = Settings.water().bubblesOnTop();
             this.mRenderer.pushCamera(this.mCamera);
                 this.mWaterRenderer.drawBack(this.mRenderer, fX0, fX1, fBottom);
@@ -435,7 +461,9 @@ public class MatchState extends GameState {
                 this.mBlasts.draw(this.mRenderer, this.mCamera.getZoom() * mViewport.getScale(), this.mGameContainer.getGameLoop().getGameTime());
                 this.mParticleRenderer.drawExplosions(this.mRenderer, this.mParticles);
             this.mRenderer.popCamera();
+            this.mAmbientRenderer.drawFront(this.mRenderer, this.mAmbient, false);
             this.drawLight();
+            this.mAmbientRenderer.drawFront(this.mRenderer, this.mAmbient, true);
             this.drawHud();
 
             this.mDebug.drawOverlay(this.mRenderer, mDebugLines);

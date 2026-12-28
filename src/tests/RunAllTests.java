@@ -44,6 +44,7 @@ public class RunAllTests {
         PoseIdentityTest.runAllTests();
         RiseLayoutTest.runAllTests();
         RiseRulesTest.runAllTests();
+        RiseOnMapsTest.runAllTests();
         PuppetTest.runAllTests();
         CharacterRenderTest.runAllTests();
         CameraControllerTest.runAllTests();

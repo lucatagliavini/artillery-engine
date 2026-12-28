@@ -48,7 +48,8 @@ spostarla a mano (I J K L o tasto centrale) smette di seguire quel colpo.
 
 In basso al centro: arma in mano, colpi rimasti (`∞` = infiniti) e, per gli esplosivi, la barra di carica. Il turno passa da solo quando, dopo
 lo sparo, tutto è fermo. Lo Spara-Ticket ha due colpi per turno. Il Reboot del Capo si trova tra gli esplosivi solo nel turno del capitano.
-Per l'incursione la camera mostra tutta la mappa: un click sceglie il punto, e la camera ci va quando cade la prima bomba.
+Per l'incursione la camera mostra tutta la mappa: un click sceglie il punto, e la camera ci si avvicina
+poco alla volta mentre le bombe cadono.
 
 Solo con `debug=true` in `game.properties`:
 
@@ -62,6 +63,7 @@ Solo con `debug=true` in `game.properties`:
 | F6 | Fa cadere dall'alto `debug.spawnCount` sfere (una ogni 5 è un manichino bianco); con **Shift** un ventaglio di detriti dal cursore |
 | F7 / F8 | Vento verso sinistra / destra (passi di 0.1, da -1 a 1): cambia le onde |
 | F5 | Genera una nuova mappa con un seed casuale (scritto nel log) |
+| F10 | Rilegge le animazioni da `resources/animations/`; un file sbagliato dà un ERROR nel log e resta quella di prima |
 | F12 | Screenshot in `logs/shots/` |
 
 ### Script di debug
@@ -70,7 +72,7 @@ Per riprodurre una sequenza di azioni senza tastiera:
 `-Dengine.debugScript=<file>`. Una riga per comando, `<secondi> <comando> [argomenti]`
 (`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]` (solo cratere), `explode x y [raggio]`, `blast dx dy [raggio]` (esplosione a dx, dy dal personaggio di turno), `zoom z`, `move x y`,
 `snap`, `overlay`, `splash x [heavy]`, `spawn [n]`, `debris x y [n]`, `dummy x y`, `wind w`, `climate <id\|none> [intensità]` (clima, 1 = quantità normale),
-`walk <-1\|1> <secondi>`, `jump`, `crouch <secondi>`, `aim x y`, `fire [secondi]` (sparo premuto e tenuto; 0 = un colpo), `category <1\|2\|3>` (categoria di armi, come i tasti), `cycle [1\|-1]` (arma successiva o precedente), `strike x` (incursione sul punto x), `cheat ammo\|time\|weapons` (come F1, F2, F4), `next` (personaggio di turno: con uno script in corso tasti di movimento e mouse non lo comandano), `shot [nome]` (PNG in `logs/shots/`), `quit`.
+`walk <-1\|1> <secondi>`, `jump`, `crouch <secondi>`, `aim x y`, `fire [secondi]` (sparo premuto e tenuto; 0 = un colpo), `category <1\|2\|3>` (categoria di armi, come i tasti), `cycle [1\|-1]` (arma successiva o precedente), `strike x` (incursione sul punto x), `cheat ammo\|time\|weapons` (come F1, F2, F4), `next` (personaggio di turno: con uno script in corso tasti di movimento e mouse non lo comandano), `animations` (come F10), `rise <id>\|auto` (tutti si rialzano con quell'animazione; `auto` = regola normale), `shot [nome]` (PNG in `logs/shots/`), `quit`.
 
 ```
 0.3 regen 12345
@@ -124,7 +126,6 @@ Personaggi, sempre in `game.properties` (le caratteristiche delle schede corregg
 | `character.sway` / `character.crouchSway` / `character.swayPeriod` | 4 / 1 / 2.5 | oscillazione del mirino in piedi e da abbassato (gradi), durata di un'oscillazione (s) |
 | `character.blownSpeed` | 150 | spinta oltre cui un'esplosione fa volare via il personaggio (px/s) |
 | `character.blownBounce` | 0.35 | rimbalzo di chi è sbalzato (0-0.95) |
-| `character.riseTime` | 1.2 | tempo per rialzarsi dopo un volo, in cui non si muove (s) |
 | `spawn.mode` / `spawn.distance` | RANDOM / 120 | squadre mescolate (`RANDOM`) o separate (`GROUPED`); distanza minima tra i personaggi (px) |
 | `spawn.area` | 0.35 | fascia centrale della mappa in cui cadono i personaggi (1 = tutta); si allarga se non ci stanno |
 | `weapons.default.arma` / `.esplosivo` / `.incursione` | spara_ticket / bug_critico / aggiornamento_forzato | arma di default di ogni categoria (cartella in `resources/weapons/`) |
@@ -142,8 +143,9 @@ Squadre in `team1.properties` e `team2.properties`, una scheda per personaggio i
 | `bottom.tone` | 0 | pantaloni rispetto al colore della squadra: da -1 (più scuri) a 1 (più chiari) |
 | `skin` / `build` | `#FFFDB27F` / 1.0 | colore della pelle; corporatura (0.8-1.25) |
 | `stat.health`, `stat.pace`, `stat.jump`, `stat.steady`, `stat.arm`, `stat.bulk` | 3 | caratteristiche da 1 a 5: vita, passo, salto, mano ferma, braccio, stazza |
+| `rise`, `rise.mischia`, `rise.diretto`, `rise.esplosione` | vuoto | come si rialza dopo un volo, sempre o dopo un tipo di colpo: `rialzo_fatica`, `rialzo_scattante`, `rialzo_comico`; vuoto = regola generale |
 
-Un foglio vuoto o mancante diventa il manichino.
+Un foglio vuoto o mancante diventa il manichino. Pose e tempi delle animazioni: `docs/assets/GUIDA_ANIMAZIONI.md`.
 
 File `resources/config/map.properties` (mappa e terreno, commentato):
 

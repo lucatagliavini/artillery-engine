@@ -76,6 +76,13 @@ public final class StrikeCamera {
         if (this.mPhase == Phase.FALLING) this.mPhase = Phase.IDLE;
     }
 
+    /** Il turno e' passato, anche con l'avvicinamento a meta' (una bomba affonda a lungo): la camera va al personaggio nuovo, con lo zoom di prima. */
+    public void turnPassed() {
+        if (this.mPhase != Phase.FALLING) return;
+        this.mPhase = Phase.IDLE;
+        this.mCamera.setTargetZoom(this.fZoomBefore);
+    }
+
     private void follow(List<Vector2D> lBombs, double fDt) {
         double fLeft = this.vTarget.getX(), fRight = fLeft, fTop = this.vTarget.getY(), fBottom = fTop, fLowest = Double.NEGATIVE_INFINITY;
         for (Vector2D v : lBombs) {

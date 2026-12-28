@@ -391,7 +391,7 @@ public class MatchState extends GameState {
             this.mCommand = this.mCommand.withJump(false);
             this.mWeaponCommand = this.mWeaponCommand.held();
             boolean bProjectiles = WeaponSystem.projectilesAlive(this.mWorld) > 0;
-            if (this.mTurnFlow.advance(this.mWorld, this.mSquads, this.mEvents.all(), bProjectiles, fDeltaTime)) this.centerOnActive();
+            if (this.mTurnFlow.advance(this.mWorld, this.mSquads, this.mEvents.all(), bProjectiles, fDeltaTime)) this.showActive();
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);
         }
@@ -419,6 +419,12 @@ public class MatchState extends GameState {
         return new Vector2D(x, Math.min(this.mWater.restY(), fTop + TerrainQuery.raycast(this.mMask, x, fTop, 0, 1, this.mMask.height())));
     }
 
+    /** Turno passato: la camera lascia l'incursione e va sul personaggio nuovo. */
+    private void showActive() {
+        this.mStrikeCamera.turnPassed();
+        this.centerOnActive();
+    }
+
     private void centerOnActive() {
         Entity e = this.mSquads.active();
         if (e == null) return;
@@ -430,7 +436,7 @@ public class MatchState extends GameState {
     void nextCharacter() {
         this.mTurnFlow.reset();
         this.mSquads.next();
-        this.centerOnActive();
+        this.showActive();
     }
 
     /** Media mobile esponenziale per i tempi mostrati nell'overlay. */

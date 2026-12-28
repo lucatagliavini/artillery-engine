@@ -33,6 +33,8 @@ import java.util.function.Supplier;
  */
 public final class CharacterRenderSystem implements GameSystem {
 
+    /** Chi si rialza: pendenza massima del terreno che segue (px per px), e gradino (px) oltre cui e' un muro. */
+    private static final double RISE_SLOPE = 0.8, RISE_WALL = 18;
     /** Distanza del mirino dalle spalle, in altezze della figura, e suo raggio (px). */
     private static final double AIM_DISTANCE = 1.65;
     private static final double AIM_RADIUS = 2.0;
@@ -130,8 +132,7 @@ public final class CharacterRenderSystem implements GameSystem {
         this.mRenderer.translate(i.position().getX(), fFeet);
         this.mRenderer.scale(k * c.nFacing, k);
         List<Placed> l = mSupport == Support.punti && c.state == State.GROUNDED
-                ? RiseLayout.layout(c, i.active(), fTime, mGround,
-                        x -> groundOffsetFar(this.mMask, i.position().getX() + x * k * c.nFacing, fFeet, this.mSettings.height()) / k)
+                ? RiseLayout.layout(c, i.active(), fTime, mGround, riseGround(this.mMask, i.position().getX(), fFeet, this.mSettings.height(), c.nFacing))
                 : Puppet.layout(mPose, c.mSheet.build(), mGround, c.state == State.GROUNDED && mSupport == Support.piedi);
         // In aria e mentre si rialza non mira: niente arma in mano.
         Held mWeapon = i.active() && c.state == State.GROUNDED && !c.bRising ? this.mHeld.get() : null;
@@ -189,21 +190,39 @@ public final class CharacterRenderSystem implements GameSystem {
     }
 
     /**
-     * Come groundOffset ma per punti lontani dai piedi, fino a fReach (px) sopra o sotto. Dalla quota dei piedi si va verso
-     * la superficie, senza attraversare vuoti: in una grotta trova il pavimento, non il soffitto.
+     * Terreno attorno a chi si rialza, fino a un'altezza di figura per lato, in unita' dello scheletro. Dai piedi si segue la
+     * superficie una colonna alla volta, quindi in una grotta si trova il pavimento e non il soffitto. Il profilo non ha
+     * gradini: sale e scende al massimo di RISE_SLOPE, cosi' un ginocchio che passa sul bordo di un cratere non fa scattare il
+     * corpo. Davanti a un muro, o sul vuoto, resta alla quota dell'ultimo punto buono.
      */
-    public static double groundOffsetFar(TerrainMask m, double x, double fFeet, double fReach) {
-        double fSum = 0;
-        int n = 0;
-        for (int dx = -GROUND_SPAN; dx <= GROUND_SPAN; dx++) {
-            int nX = (int) Math.floor(x) + dx, y = (int) Math.floor(fFeet);
-            boolean bSolid = m.isSolid(nX, y);
-            while (Math.abs(y - fFeet) <= fReach && m.isSolid(nX, y) == bSolid) y += bSolid ? -1 : 1;
-            if (Math.abs(y - fFeet) > fReach) continue;
-            fSum += (bSolid ? y + 1 : y) - fFeet;
-            n++;
+    public static Puppet.Ground riseGround(TerrainMask m, double x, double fFeet, double fHeight, int nFacing) {
+        int n = (int) Math.ceil(fHeight);
+        double[] y = new double[2 * n + 1];
+        double fStart = groundOffset(m, x, fFeet);
+        y[n] = Double.isNaN(fStart) ? 0 : fStart;
+        for (int nSide : new int[] {-1, 1}) {
+            for (int i = 1; i <= n; i++) {
+                double fLast = y[n + nSide * (i - 1)], f = surface(m, (int) Math.floor(x) + nSide * i, fFeet + fLast, fHeight) - fFeet;
+                y[n + nSide * i] = Double.isNaN(f) ? fLast : Math.max(fLast - RISE_SLOPE, Math.min(fLast + RISE_SLOPE, f));
+            }
         }
-        return n == 0 ? Double.NaN : fSum / n;
+        double k = fHeight / PuppetParts.FIGURE_HEIGHT;
+        return u -> {
+            double p = Math.max(0, Math.min(2 * n, n + u * k * nFacing));
+            int i = Math.min(2 * n - 1, (int) p);
+            return (y[i] + (y[i + 1] - y[i]) * (p - i)) / k;
+        };
+    }
+
+    /** Superficie piu' vicina a fFrom nella colonna nX, salendo se li' e' pieno e scendendo se e' vuoto; NaN oltre fReach o davanti a un muro. */
+    private static double surface(TerrainMask m, int nX, double fFrom, double fReach) {
+        int nFrom = (int) Math.floor(fFrom), y = nFrom;
+        if (m.isSolid(nX, y)) {
+            while (m.isSolid(nX, y - 1)) if (nFrom - --y > RISE_WALL) return Double.NaN;
+            return y;
+        }
+        while (!m.isSolid(nX, y)) if (++y - nFrom > fReach) return Double.NaN;
+        return y;
     }
 
     private void drawAim(Item i) {

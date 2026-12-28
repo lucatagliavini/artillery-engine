@@ -8,6 +8,7 @@ import core.config.CharacterSheet;
 import graphics.puppet.CharacterRenderSystem;
 import graphics.puppet.LimbSolver;
 import graphics.puppet.Puppet;
+import graphics.puppet.PuppetParts;
 import graphics.puppet.Puppet.Placed;
 import graphics.puppet.PuppetParts.Layer;
 import graphics.puppet.PuppetParts.Part;
@@ -47,7 +48,7 @@ public class RiseLayoutTest {
             testHoldsDoNotSlide();
             testNothingBelowGround();
             testMissingGround();
-            testGroundOffsetFar();
+            testRiseGround();
         } finally {
             Settings.resetForTests();
         }
@@ -174,16 +175,34 @@ public class RiseLayoutTest {
         }
     }
 
-    private static void testGroundOffsetFar() {
+    /** Terreno attorno a chi si rialza con i piedi in (150, fFeet), in px, a dx px da lui. */
+    private static double ground(TerrainMask m, double fFeet, int nFacing, double dx) {
+        double k = 80.0 / PuppetParts.FIGURE_HEIGHT;
+        return CharacterRenderSystem.riseGround(m, 150, fFeet, 80, nFacing).at(dx / k) * k;
+    }
+
+    private static void testRiseGround() {
         TerrainMask m = new TerrainMask(300, 300);
-        for (int x = 0; x < 300; x++) for (int y = Math.max(0, x); y < 300; y++) m.set(x, y, TerrainMask.DIRT);
+        for (int x = 0; x < 300; x++) for (int y = (int) (75 + 0.5 * x); y < 300; y++) m.set(x, y, TerrainMask.DIRT);
         for (int dx : new int[] {-70, -30, 0, 30, 70}) {
-            MathUtilsTest.assertNear(dx, CharacterRenderSystem.groundOffsetFar(m, 150 + dx, 150, 80), 1.5, "pendio a " + dx);
+            MathUtilsTest.assertNear(0.5 * dx, ground(m, 150, 1, dx), 1.5, "pendio a " + dx);
+            MathUtilsTest.assertNear(-0.5 * dx, ground(m, 150, -1, dx), 1.5, "girato, pendio a " + dx);
         }
-        LogTest.assertTrue(Double.isNaN(CharacterRenderSystem.groundOffsetFar(m, 150 + 90, 150, 80)), "troppo in basso");
-        LogTest.assertTrue(Double.isNaN(CharacterRenderSystem.groundOffsetFar(m, 150 - 90, 150, 80)), "troppo in alto");
         TerrainMask mCave = new TerrainMask(300, 300);
-        for (int x = 0; x < 300; x++) for (int y = 0; y < 300; y++) if (y < 110 || y >= 155) mCave.set(x, y, TerrainMask.DIRT);
-        MathUtilsTest.assertNear(5, CharacterRenderSystem.groundOffsetFar(mCave, 150, 150, 80), 1.5, "il pavimento, non il soffitto");
+        TerrainCollisionTest.fill(mCave, 0, 0, 300, 110, TerrainMask.DIRT);
+        TerrainCollisionTest.fill(mCave, 0, 150, 300, 300, TerrainMask.DIRT);
+        for (int dx : new int[] {-60, 0, 60}) MathUtilsTest.assertNear(0, ground(mCave, 150, 1, dx), 1.5, "il pavimento, non il soffitto");
+        TerrainMask mWall = new TerrainMask(300, 300);
+        TerrainCollisionTest.fill(mWall, 0, 150, 160, 300, TerrainMask.DIRT);
+        TerrainCollisionTest.fill(mWall, 0, 90, 130, 150, TerrainMask.DIRT);
+        MathUtilsTest.assertNear(0, ground(mWall, 150, 1, -60), 1.5, "un muro non e' terreno");
+        MathUtilsTest.assertNear(0, ground(mWall, 150, 1, 60), 1.5, "sul vuoto resta alla quota del bordo");
+        TerrainMask mLedge = new TerrainMask(300, 300);
+        TerrainCollisionTest.fill(mLedge, 0, 150, 300, 300, TerrainMask.DIRT);
+        TerrainCollisionTest.fill(mLedge, 170, 138, 300, 150, TerrainMask.DIRT);
+        MathUtilsTest.assertNear(-12, ground(mLedge, 150, 1, 60), 1.5, "sopra il gradino");
+        for (int dx = -79; dx < 79; dx++) {
+            LogTest.assertTrue(Math.abs(ground(mLedge, 150, 1, dx + 1) - ground(mLedge, 150, 1, dx)) <= 1.01, "nessun salto a " + dx);
+        }
     }
 }

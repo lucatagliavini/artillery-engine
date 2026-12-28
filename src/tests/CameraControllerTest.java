@@ -27,6 +27,7 @@ public class CameraControllerTest {
         testStrikeCamera();
         testStrikeFallIsGradual();
         testStrikeReleased();
+        testStrikeTurnPassed();
         testStrikeTargetAtTop();
         testShotCameraFollowsAndStays();
         testShotCameraKeepsFastShotInView();
@@ -137,6 +138,21 @@ public class CameraControllerTest {
     }
 
     /** Bersaglio all'altezza dello sgancio: niente divisioni per zero, si arriva comunque. */
+    /** Turno passato durante la caduta: la camera resta sul personaggio nuovo e lo zoom torna quello di prima. */
+    private static void testStrikeTurnPassed() {
+        CameraController mCtrl = controller(new Camera2D(1920, 540, 1.0), 3840, 1080);
+        StrikeCamera s = falling(mCtrl, 1.0);
+        for (double t = 0; t < 0.6; t += DT) s.update(false, () -> TARGET, bombs(t), DT);
+        s.turnPassed();
+        mCtrl.moveTo(2500, 500);
+        for (int i = 0; i < 100; i++) s.update(false, () -> TARGET, List.of(), DT);
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 2500, 1e-9, "resta sul personaggio nuovo");
+        MathUtilsTest.assertNear(mCtrl.targetZoom(), 1.0, 1e-9, "zoom di prima");
+        mCtrl.setTargetZoom(1.5);
+        s.turnPassed();
+        MathUtilsTest.assertNear(mCtrl.targetZoom(), 1.5, 1e-9, "senza incursione lo zoom non cambia");
+    }
+
     private static void testStrikeTargetAtTop() {
         for (double y : new double[] {DROP_Y, DROP_Y - 10}) {
             Camera2D mCamera = new Camera2D(1920, 540, 1.0);

@@ -74,10 +74,17 @@ public record ClimateDef(String id, List<Element> elements, Gusts gusts) {
         int nStrong = (int) atLeast(mClimate, e + ".count.strong", c.getInt(e + ".count.strong", 200, 0, 2000), nCalm);
         double fMin = c.getDouble(e + ".size.min", 1.5, 0.5, 64.0);
         double fMax = atLeast(mClimate, e + ".size.max", c.getDouble(e + ".size.max", 3.0, 0.5, 64.0), fMin);
-        return new Element(e, c.getString(e + ".image", ""), c.getColor(e + ".color", 0xFFFFFFFF), nCalm, nStrong, fMin, fMax,
+        return new Element(e, image(mClimate, e, c.getString(e + ".image", "")), c.getColor(e + ".color", 0xFFFFFFFF), nCalm, nStrong, fMin, fMax,
                 c.getDouble(e + ".fall", 20.0, -500.0, 500.0), c.getDouble(e + ".wind", 400.0, 0.0, 3000.0),
                 c.getDouble(e + ".sway", 0.0, 0.0, 200.0), c.getDouble(e + ".spin", 0.0, 0.0, 10.0),
                 c.getDouble(e + ".stretch", 0.0, 0.0, 5.0), c.getDouble(e + ".opacity", 1.0, 0.0, 1.0), c.getBoolean(e + ".glow", false));
+    }
+
+    /** Solo il nome di un file in questa cartella: altro = ERROR e sfumatura generata. */
+    private static String image(String mClimate, String e, String mName) {
+        if (mName.isEmpty() || mName.matches("[A-Za-z0-9_-]+\\.[A-Za-z0-9]+")) return mName;
+        Log.error(LogCategory.CONFIG, "Clima '" + mClimate + "': " + e + ".image=" + mName + " non e' un nome di file valido, uso una sfumatura");
+        return "";
     }
 
     private static double atLeast(String mClimate, String mKey, double fValue, double fMin) {

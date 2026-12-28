@@ -23,6 +23,7 @@ public class ClimateDefTest {
             testMissingFolder();
             testBadValues();
             testBadId();
+            testBadImageNames();
         } finally {
             Log.configure(LogLevel.INFO, Map.of(), null);
         }
@@ -101,6 +102,21 @@ public class ClimateDefTest {
         LogTest.assertEquals(6.0, e.sizeMax(), "massimo non sotto il minimo");
         LogTest.assertEquals(5.0, r.climate().gusts().everyMax(), "attesa massima non sotto la minima");
         LogTest.assertEquals(3L, r.errors(), "un ERROR per valore");
+    }
+
+    /** Un nome di immagine sbagliato non deve impedire l'avvio: ERROR e sfumatura generata. */
+    private static void testBadImageNames() throws Exception {
+        String mGood = Files.readString(ROOT.resolve("foglie").resolve("clima.properties"));
+        LogTest.assertTrue(mGood.contains("verdi.image=foglie.png"), "clima di partenza");
+        for (String mName : new String[]{"\"foglie.png\"", "foglie?.png", "../neve/foglie.png", "C:/foglie.png", ".."}) {
+            Path d = Files.createTempDirectory("climi");
+            Files.createDirectories(d.resolve("prova"));
+            Files.writeString(d.resolve("prova").resolve("clima.properties"), mGood.replace("verdi.image=foglie.png", "verdi.image=" + mName));
+            Read r = read(d, "prova");
+            LogTest.assertEquals("", r.climate().elements().get(0).image(), "scartato: " + mName);
+            LogTest.assertEquals("foglie.png", r.climate().elements().get(1).image(), "gli altri restano");
+            LogTest.assertEquals(1L, r.errors(), "un ERROR: " + mName);
+        }
     }
 
     private static void testBadId() throws Exception {

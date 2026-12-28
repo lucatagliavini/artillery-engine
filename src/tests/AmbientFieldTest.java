@@ -6,9 +6,11 @@ import effects.climate.AmbientField;
 import effects.climate.ClimateDef;
 import effects.climate.ClimateDef.Element;
 import effects.climate.ClimateDef.Gusts;
+import effects.climate.Gust;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 
 /** Test headless degli elementi portati dal vento attorno alla camera. */
 public class AmbientFieldTest {
@@ -33,6 +35,10 @@ public class AmbientFieldTest {
             testStretchAlongMotion();
             testDeterministic();
             testNone();
+            testNoGustWhenCalm();
+            testGustCrosses();
+            testWindFlipsDuringGust();
+            testGustAddsElements();
         } finally {
             Log.configure(LogLevel.INFO, Map.of(), null);
         }
@@ -150,5 +156,86 @@ public class AmbientFieldTest {
         LogTest.assertEquals(0, run(new AmbientField(ClimateDef.NONE, W, H, 1, 1), 1, 1).count(), "nessun clima");
         AmbientField a = new AmbientField(new ClimateDef("prova", List.of(FLAKE), NO_GUSTS), W, H, 0, 1);
         LogTest.assertEquals(0, run(a, 1, 1).visible(), "intensita' 0");
+    }
+
+    private static final Gusts GUSTS = new Gusts(2, 3, 0.6, 1.6);
+
+    private static Gust gust() {
+        return new Gust(GUSTS, W, new Random(3));
+    }
+
+    /** Avanza finche' non nasce una folata. */
+    private static void untilActive(Gust g, double fWind) {
+        for (int i = 0; i < 4 / DT && !g.active(); i++) g.step(DT, fWind);
+        LogTest.assertTrue(g.active(), "folata nata entro l'attesa massima");
+    }
+
+    /** Punto dello schermo dove soffia di piu'; NaN se da nessuna parte. */
+    private static double peak(Gust g) {
+        double fBest = 0, fAt = Double.NaN;
+        for (int x = 0; x <= W; x += 10) {
+            double k = g.strengthAt(x);
+            LogTest.assertTrue(k >= 0 && k <= 1, "forza tra 0 e 1: " + k);
+            if (k > fBest) {
+                fBest = k;
+                fAt = x;
+            }
+        }
+        return fAt;
+    }
+
+    private static void testNoGustWhenCalm() {
+        Gust g = gust();
+        for (int i = 0; i < 120 / DT; i++) {
+            g.step(DT, 0.1);
+            LogTest.assertTrue(!g.active(), "poco vento: nessuna folata");
+        }
+    }
+
+    /** Entra dal lato sopravento, attraversa lo schermo e finisce; al bordo entra con gradualita'. */
+    private static void testGustCrosses() {
+        for (int s : new int[]{1, -1}) {
+            Gust g = gust();
+            untilActive(g, s);
+            LogTest.assertTrue(g.strengthAt(W / 2.0) < 0.01 && g.strengthAt(s > 0 ? 0 : W) < 0.1, "nasce fuori dallo schermo");
+            double fFirst = Double.NaN, fLast = Double.NaN, t = 0;
+            for (; g.active() && t < 10; t += DT) {
+                double p = peak(g);
+                if (Double.isNaN(fFirst)) fFirst = p;
+                if (!Double.isNaN(p)) fLast = p;
+                g.step(DT, s);
+            }
+            LogTest.assertTrue(t < 6, "finisce: " + t);
+            LogTest.assertTrue(s * (fLast - fFirst) > W * 0.9, "attraversa nel verso del vento: " + fFirst + " -> " + fLast);
+        }
+    }
+
+    /** Il vento gira a meta' folata: questa finisce nel suo verso, la prossima arriva dall'altro lato. */
+    private static void testWindFlipsDuringGust() {
+        Gust g = gust();
+        untilActive(g, 1);
+        for (int i = 0; i < 1 / DT; i++) g.step(DT, 1);
+        double fBefore = peak(g);
+        for (int i = 0; i < 0.3 / DT; i++) g.step(DT, -1);
+        LogTest.assertTrue(peak(g) > fBefore, "non torna indietro");
+        double t = 0;
+        for (; g.active(); t += DT) g.step(DT, -1);
+        LogTest.assertTrue(t < 6, "finisce comunque: " + t);
+        untilActive(g, -1);
+        for (int i = 0; i < 1 / DT; i++) g.step(DT, -1);
+        LogTest.assertTrue(peak(g) > W / 2.0, "la nuova entra da destra");
+        // Vento caduto a zero durante la folata: finisce lo stesso.
+        for (t = 0; g.active() && t < 10; t += DT) g.step(DT, 0);
+        LogTest.assertTrue(t < 7, "finisce anche senza vento: " + t);
+    }
+
+    private static void testGustAddsElements() {
+        int nQuiet = run(field(NO_GUSTS), 1, 10).visible(), nMost = 0;
+        AmbientField a = run(field(GUSTS), 1, 5);
+        for (int i = 0; i < 10 / DT; i++) {
+            a.step(DT, 1, 1000, 500, 1);
+            nMost = Math.max(nMost, a.visible());
+        }
+        LogTest.assertTrue(nMost > nQuiet * 1.2, "piu' fitta: " + nQuiet + " -> " + nMost);
     }
 }

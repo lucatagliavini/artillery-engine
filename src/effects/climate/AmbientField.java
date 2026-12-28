@@ -7,7 +7,7 @@ import java.util.Random;
 /**********************************************************************************************
  * Cio' che vola nell'aria attorno alla camera: un numero fisso di elementi in coordinate dello schermo virtuale, che uscendo
  * da un lato rientrano dall'altro. Un elemento su quattro sta davanti al terreno, gli altri dietro, piu' lenti e con meno
- * parallasse. Il vento ne cambia velocita' e quantita'. Solo aspetto: non tocca fisica ne' particelle.
+ * parallasse. Il vento ne cambia velocita' e quantita', le folate di piu'. Solo aspetto: non tocca fisica ne' particelle.
  */
 public final class AmbientField {
 
@@ -31,6 +31,8 @@ public final class AmbientField {
     private final int nCount;
     private final Element[] mElement;
     private final double[] mX, mY, mSize, mSpeed, mParallax, mRank, mPhase, mAngle, mLength, mAlpha;
+    private final Gust mGust;
+    private final double fGustSpeed;
     private double fWind = 0.0;
     private double fCamX, fCamY;
     private boolean bStarted = false;
@@ -55,6 +57,8 @@ public final class AmbientField {
         this.mLength = new double[n];
         this.mAlpha = new double[n];
         Random r = new Random(nSeed);
+        this.mGust = new Gust(d.gusts(), fViewW, r);
+        this.fGustSpeed = d.gusts().speed();
         int i = 0;
         for (Element e : d.elements()) {
             for (int k = quantity(e, fIntensity); k > 0; k--, i++) {
@@ -91,9 +95,12 @@ public final class AmbientField {
         this.fCamY = fCamY;
         this.bStarted = true;
         double w = Math.min(1, Math.abs(this.fWind));
+        this.mGust.step(fDt, fWind);
         for (int i = 0; i < this.nCount; i++) {
             Element e = this.mElement[i];
-            double vx = this.fWind * e.wind() * this.mSpeed[i], vy = e.fall() * this.mSpeed[i];
+            // Una folata con poco vento resta piccola.
+            double fGust = this.mGust.strengthAt(this.mX[i]) * w;
+            double vx = this.fWind * e.wind() * this.mSpeed[i] * (1 + (this.fGustSpeed - 1) * fGust), vy = e.fall() * this.mSpeed[i];
             this.mPhase[i] = (this.mPhase[i] + SWAY_RATE * fDt) % (2 * Math.PI);
             // Ondeggia di traverso al moto: di lato quando cade, su e giu' quando il vento lo porta via.
             double fSway = e.sway() * SWAY_RATE * Math.cos(this.mPhase[i]);
@@ -106,7 +113,7 @@ public final class AmbientField {
                 this.mAngle[i] = (this.mAngle[i] + e.spin() * 2 * Math.PI * fDt * (i % 2 == 0 ? 1 : -1)) % (2 * Math.PI);
             }
             double fCalm = e.strong() == 0 ? 0 : (double) e.calm() / e.strong();
-            double fDensity = fCalm + (1 - fCalm) * STEADY * w;
+            double fDensity = fCalm + (1 - fCalm) * (STEADY * w + (1 - STEADY) * fGust);
             this.mAlpha[i] = e.opacity() * Math.max(0, Math.min(1, (fDensity * (1 + FADE) - this.mRank[i]) / FADE));
         }
     }

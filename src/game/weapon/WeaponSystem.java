@@ -24,6 +24,7 @@ import math.Vector2D;
 import terrain.TerrainMask;
 import terrain.TerrainQuery;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -170,6 +171,15 @@ public final class WeaponSystem implements GameSystem {
             if (p.mWeapon.kind() == WeaponDef.Kind.THROWN) v[0] = t.vPosition;
         });
         return v[0];
+    }
+
+    /** Posizioni delle bombe di un'incursione ancora in volo. */
+    public static List<Vector2D> strikeBombs(World w) {
+        List<Vector2D> l = new ArrayList<>();
+        w.view(ProjectileComponent.class, TransformComponent.class).forEach((e, p, t) -> {
+            if (p.mWeapon.kind() == WeaponDef.Kind.AIR_STRIKE) l.add(t.vPosition);
+        });
+        return l;
     }
 
     /** Proiettili e aerei ancora in volo: finche' ce ne sono il turno non passa. */

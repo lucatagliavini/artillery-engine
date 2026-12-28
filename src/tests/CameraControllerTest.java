@@ -7,6 +7,9 @@ import graphics.renderer2d.ShotCamera;
 import graphics.renderer2d.StrikeCamera;
 import math.Vector2D;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /** Test headless del controller di camera: smoothing, limiti di zoom e di mappa, zoom sul cursore. */
 public class CameraControllerTest {
 
@@ -22,6 +25,9 @@ public class CameraControllerTest {
         testPanByScreen();
         testFrameBottom();
         testStrikeCamera();
+        testStrikeFallIsGradual();
+        testStrikeReleased();
+        testStrikeTargetAtTop();
         testShotCameraFollowsAndStays();
         testShotCameraKeepsFastShotInView();
         testShotCameraReleased();
@@ -41,15 +47,110 @@ public class CameraControllerTest {
     private static void testStrikeCamera() {
         CameraController mCtrl = controller(new Camera2D(1920, 540, 1.0), 3840, 1080);
         mCtrl.setTargetZoom(1.5);
-        StrikeCamera s = new StrikeCamera(mCtrl);
-        LogTest.assertTrue(!s.update(false), "niente da fare");
+        StrikeCamera s = new StrikeCamera(mCtrl, 1280, 720);
+        LogTest.assertTrue(!s.update(false, () -> null, List.of(), DT), "niente da fare");
         MathUtilsTest.assertNear(mCtrl.targetZoom(), 1.5, 1e-12, "zoom invariato");
-        s.update(true);
+        s.update(true, () -> null, List.of(), DT);
         MathUtilsTest.assertNear(mCtrl.targetZoom(), mCtrl.minZoom(), 1e-12, "scelta del punto: mappa intera");
-        LogTest.assertTrue(!s.update(true), "ancora in scelta");
-        LogTest.assertTrue(s.update(false), "scelta finita, una volta");
+        LogTest.assertTrue(!s.update(true, () -> null, List.of(), DT), "ancora in scelta");
+        LogTest.assertTrue(s.update(false, () -> null, List.of(), DT), "arma cambiata: scelta finita, una volta");
         MathUtilsTest.assertNear(mCtrl.targetZoom(), 1.5, 1e-12, "torna lo zoom di prima");
-        LogTest.assertTrue(!s.update(false), "poi piu' niente");
+        LogTest.assertTrue(!s.update(false, () -> null, List.of(), DT), "poi piu' niente");
+    }
+
+    private static final Vector2D TARGET = new Vector2D(1000, 650);
+    private static final double DROP_Y = 20;
+
+    /** Le 5 bombe dell'arma di serie, sganciate ogni 40 px da un aereo a 600 px/s; vive fino alla quota del bersaglio. */
+    private static List<Vector2D> bombs(double t) {
+        List<Vector2D> l = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            double fFall = t - i * 40 / 600.0, y = DROP_Y + 450 * fFall * fFall;
+            if (fFall >= 0 && y < TARGET.getY()) l.add(new Vector2D(920 + 40 * i, y));
+        }
+        return l;
+    }
+
+    private static void inView(Camera2D c, Vector2D v, String mWhat) {
+        double z = c.getZoom(), dx = Math.abs(v.getX() - c.getPosition().getX()) * z, dy = Math.abs(v.getY() - c.getPosition().getY()) * z;
+        LogTest.assertTrue(dx <= 640 && dy <= 360, mWhat + " fuori vista: " + dx + ", " + dy + " zoom " + z);
+    }
+
+    /** Camera all'inizio della caduta: mappa intera gia' raggiunta. */
+    private static StrikeCamera falling(CameraController mCtrl, double fZoom) {
+        mCtrl.setTargetZoom(fZoom);
+        StrikeCamera s = new StrikeCamera(mCtrl, 1280, 720);
+        for (int i = 0; i < 240; i++) {
+            s.update(true, () -> TARGET, List.of(), DT);
+            mCtrl.update(DT);
+        }
+        return s;
+    }
+
+    /** Dallo sgancio all'impatto lo zoom cresce per gradi, con bombe e bersaglio sempre in vista. */
+    private static void testStrikeFallIsGradual() {
+        double fHalf = Math.sqrt((335 - DROP_Y) / 450), fEnd = Math.sqrt((650 - DROP_Y) / 450) + 4 * 40 / 600.0;
+        for (double fZoom : new double[] {1.0, 2.0}) {
+            Camera2D mCamera = new Camera2D(1920, 540, 1.0);
+            CameraController mCtrl = controller(mCamera, 3840, 1080);
+            StrikeCamera s = falling(mCtrl, fZoom);
+            double fLast = mCamera.getZoom();
+            boolean bHalf = false;
+            for (double t = 0; t < fEnd + 1.5; t += DT) {
+                List<Vector2D> l = bombs(t);
+                s.update(false, () -> TARGET, l, DT);
+                mCtrl.update(DT);
+                double z = mCamera.getZoom();
+                LogTest.assertTrue(z >= fLast - 1e-9 && z / fLast <= 1.05, "zoom da " + fLast + " a " + z + " a t=" + t);
+                for (Vector2D v : l) inView(mCamera, v, "bomba a t=" + t);
+                inView(mCamera, TARGET, "bersaglio a t=" + t);
+                if (!bHalf && t >= fHalf) {
+                    bHalf = true;
+                    LogTest.assertTrue(z < 0.9 * fZoom, "a meta' caduta non e' gia' arrivata: " + z);
+                }
+                fLast = z;
+            }
+            CameraController mToday = controller(new Camera2D(1000, 650, fZoom), 3840, 1080);
+            mToday.setTargetZoom(fZoom);
+            mToday.moveTo(TARGET.getX(), TARGET.getY());
+            mToday.snap();
+            MathUtilsTest.assertNear(mCamera.getZoom(), fZoom, 1e-2, "zoom finale");
+            MathUtilsTest.assertNear(mCamera.getPosition().getX(), mToday.targetPosition().getX(), 1, "x finale");
+            MathUtilsTest.assertNear(mCamera.getPosition().getY(), mToday.targetPosition().getY(), 1, "y finale");
+        }
+    }
+
+    private static void testStrikeReleased() {
+        CameraController mCtrl = controller(new Camera2D(1920, 540, 1.0), 3840, 1080);
+        StrikeCamera s = falling(mCtrl, 1.0);
+        for (double t = 0; t < 0.6; t += DT) s.update(false, () -> TARGET, bombs(t), DT);
+        s.release();
+        mCtrl.moveTo(2000, 500);
+        double z = mCtrl.targetZoom();
+        for (double t = 0.6; t < 3; t += DT) s.update(false, () -> TARGET, bombs(t), DT);
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 2000, 1e-9, "spostata a mano: resta al giocatore");
+        MathUtilsTest.assertNear(mCtrl.targetZoom(), z, 1e-12, "zoom del giocatore");
+        s.update(true, () -> TARGET, List.of(), DT);
+        s.update(false, () -> TARGET, bombs(0), DT);
+        for (double t = 0; t < 3; t += DT) s.update(false, () -> TARGET, bombs(t), DT);
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 1000, 1e-9, "l'incursione dopo si segue di nuovo");
+    }
+
+    /** Bersaglio all'altezza dello sgancio: niente divisioni per zero, si arriva comunque. */
+    private static void testStrikeTargetAtTop() {
+        for (double y : new double[] {DROP_Y, DROP_Y - 10}) {
+            Camera2D mCamera = new Camera2D(1920, 540, 1.0);
+            CameraController mCtrl = controller(mCamera, 3840, 1080);
+            StrikeCamera s = falling(mCtrl, 1.0);
+            Vector2D vTop = new Vector2D(1000, y);
+            for (double t = 0; t < 1; t += DT) {
+                s.update(false, () -> vTop, t < DT ? List.of(new Vector2D(1000, DROP_Y)) : List.of(), DT);
+                mCtrl.update(DT);
+                LogTest.assertTrue(Double.isFinite(mCamera.getZoom()) && Double.isFinite(mCamera.getPosition().getY()), "valori finiti");
+            }
+            MathUtilsTest.assertNear(mCamera.getPosition().getX(), 1000, 2, "sul bersaglio");
+            MathUtilsTest.assertNear(mCamera.getZoom(), 1, 0.02, "zoom di prima");
+        }
     }
 
     private static void testShotCameraFollowsAndStays() {

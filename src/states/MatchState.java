@@ -235,7 +235,7 @@ public class MatchState extends GameState {
         this.buildWorld();
         this.mCameraController.setWorldBounds(nWidth, nHeight);
         this.mCameraController.setTargetZoom(1.0);
-        this.mStrikeCamera = new StrikeCamera(this.mCameraController);
+        this.mStrikeCamera = new StrikeCamera(this.mCameraController, mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
         this.mShotCamera = new ShotCamera(this.mCameraController);
         this.mCameraController.frameBottom();
         this.setClimate(this.mClimate, this.fClimateIntensity);
@@ -370,7 +370,8 @@ public class MatchState extends GameState {
         this.mWeaponCommand = this.mDebug.overrideWeapon(this.mWeaponCommand, fDeltaTime);
         this.followActive();
         this.mShotCamera.update(WeaponSystem.thrownShot(this.mWorld));
-        if (this.mStrikeCamera.update(this.mWeapons.choosingStrike() || WeaponSystem.strikeInbound(this.mWorld))) this.afterStrikeChoice();
+        if (this.mStrikeCamera.update(this.mWeapons.choosingStrike() || WeaponSystem.strikeInbound(this.mWorld), this::strikeTarget,
+                WeaponSystem.strikeBombs(this.mWorld), fDeltaTime)) this.centerOnActive();
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
         Vector2D vCamera = this.mCamera.getPosition();
@@ -404,16 +405,13 @@ public class MatchState extends GameState {
         if (c.bWalking || c.state != CharacterComponent.State.GROUNDED) this.centerOnActive();
     }
 
-    /** Caduta la prima bomba la camera va sul punto scelto, sul terreno; se invece si e' cambiata arma torna sul personaggio. */
-    private void afterStrikeChoice() {
+    /** Punto dell'incursione, sul terreno; null se invece si e' cambiata arma. */
+    private Vector2D strikeTarget() {
         double x = this.mWeapons.strikeX();
-        if (Double.isNaN(x)) {
-            this.centerOnActive();
-            return;
-        }
+        if (Double.isNaN(x)) return null;
         // Sotto il bordo alto, che e' roccia.
         double fTop = Settings.map().borderThickness() + 1;
-        this.mCameraController.moveTo(x, Math.min(this.mWater.restY(), fTop + TerrainQuery.raycast(this.mMask, x, fTop, 0, 1, this.mMask.height())));
+        return new Vector2D(x, Math.min(this.mWater.restY(), fTop + TerrainQuery.raycast(this.mMask, x, fTop, 0, 1, this.mMask.height())));
     }
 
     private void centerOnActive() {

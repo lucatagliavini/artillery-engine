@@ -33,6 +33,7 @@ public class AmbientFieldTest {
             testCameraJump();
             testParallax();
             testStretchAlongMotion();
+            testSpinsBothWays();
             testDeterministic();
             testNone();
             testNoGustWhenCalm();
@@ -145,6 +146,24 @@ public class AmbientFieldTest {
         LogTest.assertTrue(a.length(1) > 2, "allungato: " + a.length(1));
         MathUtilsTest.assertNear(a.angle(1), fMotion, Math.toRadians(5), "nel verso del moto");
         LogTest.assertTrue(run(field(NO_GUSTS), 0, 10).length(1) < 1.4, "senza vento quasi tondo");
+    }
+
+    /** In ciascuno strato circa meta' gira in un verso e meta' nell'altro. */
+    private static void testSpinsBothWays() {
+        Element mLeaf = new Element("foglia", "", 0xFFFFFFFF, 60, 300, 9, 15, 40, 380, 22, 0.5, 0, 1, false);
+        AmbientField a = new AmbientField(new ClimateDef("prova", List.of(mLeaf), NO_GUSTS), W, H, 1.0, 7);
+        double[] mBefore = new double[a.count()];
+        for (int i = 0; i < mBefore.length; i++) mBefore[i] = a.angle(i);
+        a.step(DT, 0, 1000, 500, 1);
+        for (boolean bFront : new boolean[]{true, false}) {
+            int nAll = 0, nRight = 0;
+            for (int i = 0; i < a.count(); i++) {
+                if (a.front(i) != bFront) continue;
+                nAll++;
+                if (Math.sin(a.angle(i) - mBefore[i]) > 0) nRight++;
+            }
+            LogTest.assertTrue(nRight > nAll * 0.4 && nRight < nAll * 0.6, "due versi, strato vicino " + bFront + ": " + nRight + " di " + nAll);
+        }
     }
 
     private static void testDeterministic() {

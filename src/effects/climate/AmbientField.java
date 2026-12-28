@@ -110,7 +110,8 @@ public final class AmbientField {
                 this.mAngle[i] = Math.atan2(vy, vx);
                 this.mLength[i] = 1 + 2 * e.stretch() * Math.min(1, Math.hypot(vx, vy) / Math.max(1, e.wind()));
             } else {
-                this.mAngle[i] = (this.mAngle[i] + e.spin() * 2 * Math.PI * fDt * (i % 2 == 0 ? 1 : -1)) % (2 * Math.PI);
+                // Verso a gruppi di quattro: lo strato vicino e' fatto dei soli multipli di quattro.
+                this.mAngle[i] = (this.mAngle[i] + e.spin() * 2 * Math.PI * fDt * (i / 4 % 2 == 0 ? 1 : -1)) % (2 * Math.PI);
             }
             double fCalm = e.strong() == 0 ? 0 : (double) e.calm() / e.strong();
             double fDensity = fCalm + (1 - fCalm) * (STEADY * w + (1 - STEADY) * fGust);

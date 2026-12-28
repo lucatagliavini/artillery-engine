@@ -1,9 +1,9 @@
 # Documentazione Utente
 
 Game engine 2D in Java/JavaFX per un gioco di artiglieria a turni su terreno distruttibile
-(genere "Worms-like"). Stato: milestone **M2** completata (terreno, acqua dinamica, corpi fisici, esplosioni) — all'avvio viene generata una
-mappa procedurale distruttibile circondata da acqua che si increspa, esplorabile con la camera.
-In corso **M3**: due squadre da quattro personaggi animati (Consulenti in blu, Sistemisti in arancione) che camminano, saltano, mirano e volano via con le esplosioni.
+(genere "Worms-like"). Stato: milestone **M3** completata — su una mappa procedurale distruttibile, circondata da acqua che si increspa,
+giocano due squadre da quattro personaggi animati che camminano, saltano, mirano e volano via con le esplosioni.
+In corso **M4**: le armi (Spara-Ticket, Bug Critico, Aggiornamento Forzato e, per il capitano, Reboot del Capo) e il turno che passa da solo.
 
 ## Requisiti
 
@@ -34,19 +34,29 @@ In corso **M3**: due squadre da quattro personaggi animati (Consulenti in blu, S
 | W o ↑ | Salta in avanti, nel verso in cui guarda |
 | S o ↓ (tenuto) | Sta abbassato: mirino più fermo, ma non cammina e non salta |
 | Mouse | Mira (puntino bianco); da fermo il personaggio guarda verso il cursore |
+| Spazio o click sinistro | Spara; con gli esplosivi si tiene premuto per caricare e si lancia rilasciando |
+| Rotella | Arma successiva o precedente, fra tutte quelle disponibili |
+| 1 / 2 / 3 | Categoria di armi: Arma, Esplosivo, Incursione (anche dal tastierino) |
 | I J K L | Spostano la camera |
 | Tasto centrale del mouse (trascina) | Sposta la camera |
 | Ctrl + rotella | Zoom verso il punto sotto il cursore (fino alla mappa intera) |
 | F3 | Overlay di debug: FPS, UPS, tempi CPU, seed, dimensioni mappa, zoom, cella sotto il cursore |
 | F11 | Schermo intero on/off |
 
-La camera segue il personaggio di turno solo mentre si muove. Spazio, click sinistro e rotella da sola sono liberi: serviranno alle armi.
+La camera segue il personaggio di turno solo mentre si muove. Un colpo lanciato lo segue in volo e resta dove esplode fino al cambio di turno;
+spostarla a mano (I J K L o tasto centrale) smette di seguire quel colpo.
+
+In basso al centro: arma in mano, colpi rimasti (`∞` = infiniti) e, per gli esplosivi, la barra di carica. Il turno passa da solo quando, dopo
+lo sparo, tutto è fermo. Lo Spara-Ticket ha due colpi per turno. Il Reboot del Capo si trova tra gli esplosivi solo nel turno del capitano.
+Per l'incursione la camera mostra tutta la mappa: un click sceglie il punto, e la camera ci va quando cade la prima bomba.
 
 Solo con `debug=true` in `game.properties`:
 
 | Tasto | Azione |
 |-------|--------|
 | Click destro | Esplosione (cratere di raggio `debug.carveRadius`, spinta a raggera, fuoco, fumo e braci); i muri grigi sono indistruttibili |
+| F1 / F2 | Trucchi: munizioni infinite / tempo del turno infinito; quelli accesi sono scritti in alto a destra |
+| F4 | Tutte le armi, con colpi infiniti, alla squadra di turno |
 | Tab | Passa al personaggio successivo, alternando le squadre (nella partita vera lo farà il turno) |
 | F9 | Splash di prova nell'acqua sotto il cursore ("granata"); con **Shift** "personaggio" |
 | F6 | Fa cadere dall'alto `debug.spawnCount` sfere (una ogni 5 è un manichino bianco); con **Shift** un ventaglio di detriti dal cursore |
@@ -60,7 +70,7 @@ Per riprodurre una sequenza di azioni senza tastiera:
 `-Dengine.debugScript=<file>`. Una riga per comando, `<secondi> <comando> [argomenti]`
 (`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]` (solo cratere), `explode x y [raggio]`, `blast dx dy [raggio]` (esplosione a dx, dy dal personaggio di turno), `zoom z`, `move x y`,
 `snap`, `overlay`, `splash x [heavy]`, `spawn [n]`, `debris x y [n]`, `dummy x y`, `wind w`,
-`walk <-1\|1> <secondi>`, `jump`, `crouch <secondi>`, `aim x y`, `next` (personaggio di turno: con uno script in corso tasti di movimento e mouse non lo comandano), `shot [nome]` (PNG in `logs/shots/`), `quit`.
+`walk <-1\|1> <secondi>`, `jump`, `crouch <secondi>`, `aim x y`, `fire [secondi]` (sparo premuto e tenuto; 0 = un colpo), `category <1\|2\|3>` (categoria di armi, come i tasti), `cycle [1\|-1]` (arma successiva o precedente), `strike x` (incursione sul punto x), `cheat ammo\|time\|weapons` (come F1, F2, F4), `next` (personaggio di turno: con uno script in corso tasti di movimento e mouse non lo comandano), `shot [nome]` (PNG in `logs/shots/`), `quit`.
 
 ```
 0.3 regen 12345
@@ -115,6 +125,9 @@ Personaggi, sempre in `game.properties` (le caratteristiche delle schede corregg
 | `character.riseTime` | 1.2 | tempo per rialzarsi dopo un volo, in cui non si muove (s) |
 | `spawn.mode` / `spawn.distance` | RANDOM / 120 | squadre mescolate (`RANDOM`) o separate (`GROUPED`); distanza minima tra i personaggi (px) |
 | `spawn.area` | 0.35 | fascia centrale della mappa in cui cadono i personaggi (1 = tutta); si allarga se non ci stanno |
+| `weapons.default.arma` / `.esplosivo` / `.incursione` | spara_ticket / bug_critico / aggiornamento_forzato | arma di default di ogni categoria (cartella in `resources/weapons/`) |
+| `turn.settleTimeout` | 8 | attesa massima (s) dopo lo sparo prima di passare comunque il turno |
+| `cheat.infiniteAmmo` / `cheat.infiniteTime` | false / false | trucchi per i test: munizioni infinite, tempo del turno infinito |
 | `turn.first` | sistemista_1 | scheda di chi gioca per primo; vuoto = il primo della squadra 1 |
 
 Squadre in `team1.properties` e `team2.properties`, una scheda per personaggio in `characters/<id>.properties`:

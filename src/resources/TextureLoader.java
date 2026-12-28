@@ -11,6 +11,8 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -74,6 +76,11 @@ public class TextureLoader {
         Texture texture = readCharacterSheet(filename);
         mTextureCache.put(path, texture);
         return texture;
+    }
+
+    /** Legge un'immagine facoltativa, senza cache; null, senza avvisi, se il file non c'e'. */
+    public static Texture readOptional(Path mFile) {
+        return Files.isRegularFile(mFile) ? loadFromPath(mFile.toString()) : null;
     }
 
     /** Carica una texture da file senza usare la cache. */

@@ -10,9 +10,11 @@ import core.config.MapSettings;
 import core.config.PhysicsSettings;
 import core.config.TeamSettings;
 import core.config.WaterSettings;
+import core.config.WeaponRules;
 import core.log.Log;
 import core.log.LogCategory;
 import core.log.LogLevel;
+import game.weapon.WeaponCatalog;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -31,6 +33,8 @@ public final class Settings {
     public static final String GAME_CONFIG_FILE = "game.properties";
     public static final String MAP_CONFIG_FILE = "map.properties";
     public static final String KITS_CONFIG_FILE = "kits.properties";
+    /** Cartella delle armi: una sottocartella per arma. */
+    public static final Path WEAPONS_DIR = Path.of("resources", "weapons");
     private static final String CHARACTERS_DIR = "characters";
     /** Colori di default delle due squadre. */
     private static final int[] TEAM_COLORS = {0xFF3F73C4, 0xFF7F9C6C};
@@ -44,6 +48,8 @@ public final class Settings {
     private static CharacterSettings mCharacter = null;
     private static List<TeamSettings> mTeams = null;
     private static ConfigLoader mKits = null;
+    private static WeaponRules mWeaponRules = null;
+    private static WeaponCatalog mWeapons = null;
 
 
     private Settings() {
@@ -88,6 +94,7 @@ public final class Settings {
         MapSettings mMapSettings = MapSettings.from(mMapConfig);
         WaterSettings mWaterSettings = WaterSettings.from(mMapConfig);
         CharacterSettings mCharacterSettings = CharacterSettings.from(mConfig);
+        WeaponRules mWeaponRulesSettings = WeaponRules.from(mConfig);
 
         Log.configure(mSettings.logLevel(), mSettings.logLevelOverrides(), mSettings.logToFile() ? mLogDir : null);
         logValues("config", mConfig);
@@ -103,8 +110,10 @@ public final class Settings {
         mPhysics = mPhysicsSettings;
         mExplosion = mExplosionSettings;
         mCharacter = mCharacterSettings;
+        mWeaponRules = mWeaponRulesSettings;
         mTeams = List.copyOf(mTeamSettings);
         mKits = ConfigLoader.load(mConfigDir.resolve(KITS_CONFIG_FILE));
+        mWeapons = WeaponCatalog.load(WEAPONS_DIR);
 
         mCurrent = mSettings;
         return mSettings;
@@ -182,6 +191,18 @@ public final class Settings {
         return mKits;
     }
 
+    /** Regole delle armi e trucchi (game.properties). */
+    public static synchronized WeaponRules weaponRules() {
+        get();
+        return mWeaponRules;
+    }
+
+    /** Armi trovate in resources/weapons/. */
+    public static synchronized WeaponCatalog weapons() {
+        get();
+        return mWeapons;
+    }
+
     /** Azzera lo stato (solo per i test). */
     public static synchronized void resetForTests() {
         mCurrent = null;
@@ -193,5 +214,7 @@ public final class Settings {
         mCharacter = null;
         mTeams = null;
         mKits = null;
+        mWeaponRules = null;
+        mWeapons = null;
     }
 }

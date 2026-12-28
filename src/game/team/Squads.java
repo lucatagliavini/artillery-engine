@@ -79,6 +79,18 @@ public final class Squads {
         return this.mActive != null && this.mWorld.isAlive(this.mActive) ? this.mActive : null;
     }
 
+    /** Indice della squadra di turno. */
+    public int activeTeam() {
+        return this.nTeam;
+    }
+
+    /** Vero se e' di turno il capitano della sua squadra. */
+    public boolean activeIsCaptain() {
+        Entity e = this.active();
+        String mCaptain = this.mTeams.get(this.nTeam).captain();
+        return e != null && !mCaptain.isEmpty() && this.mWorld.getComponent(e, CharacterComponent.class).mSheet.id().equals(mCaptain);
+    }
+
     /** Passa il turno al prossimo vivo, alternando le squadre. */
     public void next() {
         this.mActive = null;
@@ -99,18 +111,31 @@ public final class Squads {
 
     /** Eventi dell'ultimo step: se il personaggio di turno non c'e' piu' si passa al successivo. */
     public void onRemoved(List<PhysicsEvents.Event> mEvents) {
-        for (PhysicsEvents.Event e : mEvents) {
-            if (e instanceof Removed r) this.onRemoved(r);
-        }
+        this.onRemoved(mEvents, true);
     }
 
-    private void onRemoved(Removed r) {
+    /**
+     * @param bPassTurn false dopo lo sparo: di turno non resta nessuno finche' TurnFlow non passa al successivo
+     * @return true se il turno e' passato
+     */
+    public boolean onRemoved(List<PhysicsEvents.Event> mEvents, boolean bPassTurn) {
+        boolean bPassed = false;
+        for (PhysicsEvents.Event e : mEvents) {
+            if (e instanceof Removed r) bPassed |= this.onRemoved(r, bPassTurn);
+        }
+        return bPassed;
+    }
+
+    private boolean onRemoved(Removed r, boolean bPassTurn) {
         for (int t = 0; t < this.mMembers.size(); t++) {
             int n = this.mMembers.get(t).indexOf(r.entity());
             if (n < 0) continue;
             Log.info(LogCategory.CHAR, this.name(t, n) + " e' fuori gioco (" + r.cause() + ")");
-            if (r.entity().equals(this.mActive)) this.next();
+            if (!bPassTurn || !r.entity().equals(this.mActive)) return false;
+            this.next();
+            return true;
         }
+        return false;
     }
 
     /** Personaggi ancora in gioco di una squadra. */

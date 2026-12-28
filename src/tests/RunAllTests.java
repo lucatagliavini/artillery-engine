@@ -25,6 +25,18 @@ public class RunAllTests {
         CharacterSystemTest.runAllTests();
         SpawnPlannerTest.runAllTests();
         SquadsTest.runAllTests();
+        TurnFlowTest.runAllTests();
+        WeaponCatalogTest.runAllTests();
+        TeamArsenalTest.runAllTests();
+        WeaponInputTest.runAllTests();
+        DirectBehaviorTest.runAllTests();
+        WeaponSystemTest.runAllTests();
+        ThrownBehaviorTest.runAllTests();
+        AirStrikeTest.runAllTests();
+        WeaponSpritesTest.runAllTests();
+        GazeTest.runAllTests();
+        BlastsTest.runAllTests();
+        SpriteCutterTest.runAllTests();
         PartSheetTest.runAllTests();
         PuppetTest.runAllTests();
         CharacterRenderTest.runAllTests();

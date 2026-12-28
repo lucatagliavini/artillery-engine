@@ -57,6 +57,9 @@ public final class Puppet {
     /** Quanto una scarpa puo' coprire il terreno (circa 1 px): senza, basterebbe un dislivello minimo per alzare il ginocchio. */
     private static final double SOLE_DEPTH = 20;
 
+    /** Pezzi del braccio vicino, gli ultimi di layout: cio' che sta in mano si disegna subito prima. */
+    public static final int ARM_PIECES = 4;
+
     private Puppet() {
     }
 
@@ -84,7 +87,7 @@ public final class Puppet {
             double w = Math.abs(p.turn()) / UPRIGHT_BLEND;
             if (w >= 1) return l;
             PuppetPose mUpright = new PuppetPose(p.lean(), p.head(), p.nearArm(), p.nearElbow(), p.farArm(), p.farElbow(),
-                    p.nearThigh(), p.nearKnee(), p.farThigh(), p.farKnee(), p.breath(), 0, p.face(), 0);
+                    p.nearThigh(), p.nearKnee(), p.farThigh(), p.farKnee(), p.breath(), 0, p.face(), 0, p.mirrorHead());
             return blend(layout(mUpright, fBuild, mGround, true), l, w);
         }
         // Altezza dei piedi da terra nella posa in piano.
@@ -98,6 +101,16 @@ public final class Puppet {
         double fFarBend = bend(p.farThigh(), p.farKnee(), FAR_HIP_X, fBuild, fHips, fFarUp, fFar, mGround);
         return pieces(p.bent(fNearBend, fNearBend * kneeRatio(p.nearThigh()), fFarBend, fFarBend * kneeRatio(p.farThigh())),
                 fBuild, new Joint(0, fHips, 0));
+    }
+
+    /** Mano del braccio vicino: posizione nello scheletro e direzione dell'avambraccio (0 = in avanti, positiva verso il basso). */
+    public record Hand(double x, double y, double angle) {}
+
+    /** @param l pezzi di layout */
+    public static Hand hand(List<Placed> l) {
+        Placed p = l.get(l.size() - ARM_PIECES);
+        Joint j = new Joint(p.x(), p.y(), -Math.toDegrees(p.angle())).child(0, FIST_Y, 0);
+        return new Hand(j.x, j.y, p.angle() + Math.PI / 2);
     }
 
     /** Corpo inclinato che poggia a terra (si rialza): scende o sale finche' il suo punto piu' basso tocca il terreno. */

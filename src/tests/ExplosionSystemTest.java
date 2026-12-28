@@ -113,7 +113,7 @@ public class ExplosionSystemTest {
             mBodies[i] = Bodies.sphere(s.w, 400 + 50 * mDirs[i][0], 150 + 50 * mDirs[i][1], 1, 0xFFFFFFFF);
         }
         // Spinta piccola: la massa di una sfera da 1 px e' 0.033, con 2800 vincerebbe il limite di velocita'.
-        s.x.explode(400, 150, 40, 10);
+        s.x.explode(400, 150, 40, 10, "prova");
         s.w.update(DT);
         double fSpeed = ExplosionSystem.speedFor(49, 100, 10, 4.0 / 121.0);
         for (int i = 0; i < 4; i++) {

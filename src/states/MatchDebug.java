@@ -9,6 +9,9 @@ import core.log.LogCategory;
 import ecs.components.TransformComponent;
 import ecs.systems.PhysicsQueries;
 import effects.ParticleSystem;
+import game.weapon.ScriptedWeapon;
+import game.weapon.WeaponCategory;
+import game.weapon.WeaponCommand;
 import game.Bodies;
 import game.character.CharacterCommand;
 import graphics.renderer2d.CameraController;
@@ -60,6 +63,7 @@ final class MatchDebug {
     private double fScriptWalkTime = 0.0;
     private double fScriptCrouchTime = 0.0;
     private boolean bScriptJump = false;
+    private final ScriptedWeapon mScriptWeapon = new ScriptedWeapon();
     private double fScriptAimX = Double.NaN;
     private double fScriptAimY = Double.NaN;
 
@@ -77,6 +81,9 @@ final class MatchDebug {
     private final GameAction mSpawn;
     private final GameAction mSplash;
     private final GameAction mNext;
+    private final GameAction mCheatAmmo;
+    private final GameAction mCheatTime;
+    private final GameAction mCheatWeapons;
 
 
     MatchDebug(MatchState mMatch) {
@@ -98,6 +105,9 @@ final class MatchDebug {
         this.mSpawn = k.createKeyBinding("DEBUG_SPAWN", KeyCode.F6);
         this.mSplash = k.createKeyBinding("DEBUG_SPLASH", KeyCode.F9);
         this.mNext = k.createKeyBinding("DEBUG_NEXT_CHARACTER", KeyCode.TAB);
+        this.mCheatAmmo = k.createKeyBinding("CHEAT_AMMO", KeyCode.F1);
+        this.mCheatTime = k.createKeyBinding("CHEAT_TIME", KeyCode.F2);
+        this.mCheatWeapons = k.createKeyBinding("CHEAT_WEAPONS", KeyCode.F4);
         String mScriptPath = System.getProperty("engine.debugScript");
         this.mDebugScript = mScriptPath == null || mScriptPath.isBlank() ? null : DebugScript.load(Path.of(mScriptPath));
     }
@@ -121,6 +131,9 @@ final class MatchDebug {
             this.debugExplode(vWorld.getX(), vWorld.getY(), Settings.camera().debugCarveRadius());
         }
         if (this.mNext.isJustPressed()) this.mMatch.nextCharacter();
+        if (this.mCheatAmmo.isJustPressed()) this.mMatch.mWeapons.toggleInfiniteAmmo();
+        if (this.mCheatTime.isJustPressed()) this.mMatch.mWeapons.toggleInfiniteTime();
+        if (this.mCheatWeapons.isJustPressed()) this.mMatch.mWeapons.giveAll(Settings.weapons());
         if (this.mSplash.isJustPressed()) this.debugSplash(vWorld.getX(), bHeavy);
         if (this.mSpawn.isJustPressed()) {
             if (bHeavy) this.debugDebris(vWorld.getX(), vWorld.getY(), 12);
@@ -141,10 +154,14 @@ final class MatchDebug {
         double fPan = Settings.camera().keyPanSpeed() * fDeltaTime;
         double fKeyDx = (this.mPanRight.isPressed() ? fPan : 0) - (this.mPanLeft.isPressed() ? fPan : 0);
         double fKeyDy = (this.mPanDown.isPressed() ? fPan : 0) - (this.mPanUp.isPressed() ? fPan : 0);
-        if (fKeyDx != 0 || fKeyDy != 0) mCamera.panByScreen(-fKeyDx, -fKeyDy);
+        if (fKeyDx != 0 || fKeyDy != 0) {
+            mCamera.panByScreen(-fKeyDx, -fKeyDy);
+            this.mMatch.mShotCamera.release();
+        }
         if (this.mMouse.isButtonPressed(MouseButton.MIDDLE) && this.mMouse.hasMoved()) {
             Vector2D vDelta = this.mMouse.getMouseDeltaMove();
             mCamera.panByScreen(vDelta.getX(), vDelta.getY());
+            this.mMatch.mShotCamera.release();
         }
         if (this.mZoomModifier.isPressed() && this.mMouse.hasScrolled()) {
             Vector2D vMouse = this.mMouse.getMousePosition();
@@ -168,6 +185,11 @@ final class MatchDebug {
         this.fScriptCrouchTime -= fDeltaTime;
         this.bScriptJump = false;
         return mCommand;
+    }
+
+    /** Come overrideCommand, per le armi. */
+    WeaponCommand overrideWeapon(WeaponCommand mPlayer, double fDeltaTime) {
+        return this.mDebugScript == null ? mPlayer : this.mScriptWeapon.next(mPlayer, fDeltaTime);
     }
 
     /** Righe dell'overlay; vuoto se nascosto. */
@@ -284,9 +306,25 @@ final class MatchDebug {
                 }
                 case "crouch" -> this.fScriptCrouchTime = Double.parseDouble(a.get(0));
                 case "jump" -> this.bScriptJump = true;
+                case "fire" -> this.mScriptWeapon.fire(a.isEmpty() ? 0 : Double.parseDouble(a.get(0)));
+                case "strike" -> {
+                    // Incursione sulla x data, come un click del mouse.
+                    this.fScriptAimX = Double.parseDouble(a.get(0));
+                    this.fScriptAimY = 0;
+                    this.mScriptWeapon.click();
+                }
+                case "category" -> this.mScriptWeapon.category(WeaponCategory.values()[Integer.parseInt(a.get(0)) - 1]);
+                case "cycle" -> this.mScriptWeapon.cycle(a.isEmpty() ? 1 : Integer.parseInt(a.get(0)));
                 case "aim" -> {
                     this.fScriptAimX = Double.parseDouble(a.get(0));
                     this.fScriptAimY = Double.parseDouble(a.get(1));
+                }
+                case "cheat" -> {
+                    switch (a.get(0)) {
+                        case "ammo" -> this.mMatch.mWeapons.toggleInfiniteAmmo();
+                        case "time" -> this.mMatch.mWeapons.toggleInfiniteTime();
+                        default -> this.mMatch.mWeapons.giveAll(Settings.weapons());
+                    }
                 }
                 case "next" -> this.mMatch.nextCharacter();
                 case "wind" -> this.mMatch.setWind(Double.parseDouble(a.get(0)));

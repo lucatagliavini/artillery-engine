@@ -31,6 +31,8 @@ public class SquadsTest {
         testFirstTurn();
         testSkipsRemoved();
         testActiveRemoved();
+        testShooterRemovedAfterShot();
+        testCaptain();
         testNobodyLeft();
         testFewSpots();
         Log.configure(LogLevel.INFO, Map.of(), null);
@@ -125,6 +127,29 @@ public class SquadsTest {
         c.drop(c.s.active());
         LogTest.assertEquals("B1", c.name(), "tocca al successivo");
         LogTest.assertEquals(3, c.s.alive(0).size(), "uno in meno");
+    }
+
+    /** Chi ha sparato cade fuori mentre il colpo vola: il turno passa una volta sola, quando lo decide TurnFlow. */
+    private static void testShooterRemovedAfterShot() {
+        Scene c = new Scene(8);
+        c.w.getComponent(c.s.active(), TransformComponent.class).vPosition.set(500, 1000);
+        c.w.update(DT);
+        c.s.onRemoved(c.ev.all(), false);
+        LogTest.assertTrue(c.s.active() == null, "nessuno di turno finche' il mondo non e' fermo");
+        c.s.next();
+        LogTest.assertEquals("B1", c.name(), "tocca al primo dell'altra squadra, non al secondo");
+    }
+
+    private static void testCaptain() {
+        Scene c = new Scene(8);
+        LogTest.assertEquals(0, c.s.activeTeam(), "squadra di turno");
+        LogTest.assertTrue(!c.s.activeIsCaptain(), "squadra senza capitano");
+        TeamSettings a = team("A", 0xFF0000FF);
+        List<Spot> l = List.of(new Spot(0, 100, 100), new Spot(0, 200, 100));
+        Squads s = new Squads(c.w, List.of(new TeamSettings("A", 0xFF0000FF, a.members(), "A2", "")), l, CharacterSettings.defaults());
+        LogTest.assertTrue(!s.activeIsCaptain(), "A1 non e' il capitano");
+        s.next();
+        LogTest.assertTrue(s.activeIsCaptain(), "A2 e' il capitano");
     }
 
     private static void testNobodyLeft() {

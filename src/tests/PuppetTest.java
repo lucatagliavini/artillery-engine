@@ -39,6 +39,9 @@ public class PuppetTest {
             testDrawOrder();
             testWalkCycle();
             testArmFollowsAim();
+            testHandFollowsAim();
+            testHeadLooks();
+            testLookFromLean();
             testInactiveIgnoresAim();
             testStatePoses();
             testShortFallKeepsPose();
@@ -369,5 +372,47 @@ public class PuppetTest {
 
     private static void assertNear(double fExpected, double fActual, double fTolerance, String mMessage) {
         LogTest.assertTrue(Math.abs(fExpected - fActual) <= fTolerance, mMessage + ": atteso " + fExpected + ", ottenuto " + fActual);
+    }
+
+    /** L'arma sta nella mano, orientata come la mira. */
+    private static void testHandFollowsAim() {
+        CharacterComponent c = new CharacterComponent(Settings.teams().get(0).members().get(0), 0);
+        c.enter(CharacterComponent.State.GROUNDED);
+        for (int nDeg : new int[] {-60, 0, 45}) {
+            c.fAim = Math.toRadians(nDeg);
+            Puppet.Hand h = Puppet.hand(Puppet.layout(PuppetPose.of(c, true, 0, 0, 0, 80), 1));
+            LogTest.assertTrue(Math.abs(Math.toDegrees(Math.IEEEremainder(h.angle() - c.fAim, 2 * Math.PI))) < 1, "angolo a " + nDeg);
+            LogTest.assertTrue(h.x() > 80, "davanti al corpo a " + nDeg + ": " + h.x());
+        }
+    }
+
+    private static double headWorldAngle(PuppetPose p) {
+        Placed h = find(Puppet.layout(p, 1), Part.HEAD, false);
+        return -Math.toDegrees(h.angle());
+    }
+
+    /** Testa verso un punto: limite di 70 gradi, specchiata se il punto e' dietro; vale nei due versi. */
+    private static void testHeadLooks() {
+        PuppetPose p = PuppetPose.of(grounded(), false, 0, 0, 0, 80);
+        for (int nFacing : new int[] {1, -1}) {
+            double fUp30 = -100 * Math.tan(Math.toRadians(30));
+            PuppetPose mFront = p.lookingAt(100 * nFacing, fUp30, nFacing);
+            assertNear(30, mFront.head(), 1e-6, "in alto davanti");
+            assertNear(30, headWorldAngle(mFront), 1e-6, "testa disegnata a 30 gradi");
+            LogTest.assertTrue(!mFront.mirrorHead(), "davanti non si specchia");
+            assertNear(70, p.lookingAt(10 * nFacing, -200, nFacing).head(), 1e-6, "limite in alto");
+            assertNear(-70, p.lookingAt(10 * nFacing, 200, nFacing).head(), 1e-6, "limite in basso");
+            PuppetPose mBack = p.lookingAt(-100 * nFacing, fUp30, nFacing);
+            LogTest.assertTrue(mBack.mirrorHead(), "dietro si specchia");
+            assertNear(-30, mBack.head(), 1e-6, "specchiata gira dal lato opposto");
+        }
+        LogTest.assertTrue(!p.mirrorHead(), "senza bersaglio la testa resta com'e'");
+    }
+
+    /** Col busto inclinato la testa punta comunque al bersaglio. */
+    private static void testLookFromLean() {
+        PuppetPose p = PuppetPose.of(crouched(), false, 0, 0, 0, 80);
+        LogTest.assertTrue(p.lean() > 20, "abbassato = busto inclinato");
+        assertNear(20, headWorldAngle(p.lookingAt(100, -100 * Math.tan(Math.toRadians(20)), 1)), 1e-6, "direzione nel mondo");
     }
 }

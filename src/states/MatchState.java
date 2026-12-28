@@ -7,6 +7,7 @@ import core.config.PhysicsSettings;
 import core.config.TeamSettings;
 import core.config.TerrainMaterial;
 import core.config.WaterSettings;
+import core.config.WeaponRules;
 import effects.ExplosionEffects;
 import effects.LightMap;
 import effects.LightSources;
@@ -32,12 +33,21 @@ import ecs.systems.TerrainCollisionSystem;
 import ecs.systems.WaterSystem;
 import game.Bodies;
 import game.character.CharacterCommand;
+import game.weapon.AircraftSystem;
+import game.weapon.ProjectileSystem;
+import game.weapon.TeamArsenal;
+import game.weapon.WeaponCatalog;
+import game.weapon.WeaponCommand;
+import game.weapon.WeaponDef;
+import game.weapon.WeaponSystem;
 import game.character.CharacterControllerSystem;
 import game.character.CharacterStateSystem;
 import game.character.PlayerControls;
 import game.team.SpawnPlanner;
 import game.team.Squads;
+import game.team.TurnFlow;
 import graphics.Texture;
+import graphics.hud.WeaponHud;
 import graphics.puppet.CharacterRenderSystem;
 import graphics.puppet.PuppetCast;
 import graphics.renderer2d.Camera2D;
@@ -45,11 +55,18 @@ import graphics.renderer2d.CameraController;
 import graphics.renderer2d.CameraShake;
 import graphics.renderer2d.ParallaxBackground;
 import graphics.renderer2d.Renderer2D;
+import graphics.renderer2d.ShotCamera;
+import graphics.renderer2d.StrikeCamera;
 import graphics.renderer2d.Viewport;
+import graphics.weapon.Blasts;
+import graphics.weapon.WeaponArt;
+import graphics.weapon.WeaponRenderSystem;
+import graphics.weapon.WeaponSprites;
 import math.Vector2D;
 import resources.TextureLoader;
 import terrain.TerrainGenerator;
 import terrain.TerrainMask;
+import terrain.TerrainQuery;
 import terrain.TerrainRenderer;
 import terrain.TerrainTile;
 import water.WaterRenderer;
@@ -76,6 +93,8 @@ public class MatchState extends GameState {
     protected Renderer2D mRenderer;
     protected Camera2D mCamera;
     protected CameraController mCameraController;
+    protected StrikeCamera mStrikeCamera;
+    protected ShotCamera mShotCamera;
     protected World mWorld;
 
     protected TerrainMask mMask;
@@ -98,11 +117,19 @@ public class MatchState extends GameState {
 
     protected PhysicsEvents mEvents;
     protected Squads mSquads;
+    protected TurnFlow mTurnFlow;
+    protected WeaponSystem mWeapons;
+    /** Immagini delle armi: non dipendono dalla mappa. */
+    protected WeaponArt mWeaponArt;
+    /** Animazioni delle esplosioni in corso. */
+    private Blasts mBlasts;
     /** Pezzi dei personaggi: non dipendono dalla mappa. */
     protected PuppetCast mCast;
     protected PlayerControls mPlayerControls;
     /** Comando per il personaggio di turno, letto dagli input e consumato dallo step. */
     protected CharacterCommand mCommand = CharacterCommand.NONE;
+    /** Comando delle armi; categoria e rotella restano in attesa fino al primo step utile, come il salto. */
+    protected WeaponCommand mWeaponCommand = WeaponCommand.NONE;
 
     protected WaterSystem mWaterSystem;
     protected ExplosionSystem mExplosions;
@@ -150,6 +177,10 @@ public class MatchState extends GameState {
             this.mBackgroundImage = TextureLoader.loadBackground(Settings.map().background());
         }
         this.mCast = PuppetCast.load(Settings.teams());
+        this.mWeaponArt = WeaponArt.load(Settings.weapons(), Settings.WEAPONS_DIR, Settings.character().height());
+        this.mBlasts = new Blasts(Settings.WEAPONS_DIR, Settings.character().height());
+        this.mBlasts.preload(ExplosionSystem.DEFAULT_STYLE);
+        for (WeaponDef d : Settings.weapons().all()) this.mBlasts.preload(d.explosion());
         this.generateMap(TerrainGenerator.resolveSeed(Settings.map().seed()));
         this.setPhase(StatePhase.LOADED);
     }
@@ -192,6 +223,8 @@ public class MatchState extends GameState {
         this.buildWorld();
         this.mCameraController.setWorldBounds(nWidth, nHeight);
         this.mCameraController.setTargetZoom(1.0);
+        this.mStrikeCamera = new StrikeCamera(this.mCameraController);
+        this.mShotCamera = new ShotCamera(this.mCameraController);
         this.mCameraController.frameBottom();
         Log.info(LogCategory.MATCH, "Mappa pronta (seed " + nNewSeed + ")");
     }
@@ -200,6 +233,7 @@ public class MatchState extends GameState {
     private void buildWorld() {
         PhysicsSettings mPhysics = Settings.physics();
         this.mEvents = new PhysicsEvents();
+        this.mBlasts.clear();
         CharacterSettings mCharacter = Settings.character();
         this.mWaterSystem = new WaterSystem(this.mWater, this.mParticles, this.mMask, Settings.water(), mPhysics, this.mEvents);
         ExplosionSettings mSettings = Settings.explosion();
@@ -212,21 +246,60 @@ public class MatchState extends GameState {
         this.mWorld = new World();
         this.mWorld.registerSystem(this.mEvents);
         this.mWorld.registerSystem(new CharacterControllerSystem(this.mMask, mCharacter,
-                e -> e.equals(this.mSquads.active()) ? this.mCommand : CharacterCommand.NONE));
+                this::commandFor));
         this.mWorld.registerSystem(new MotionSystem(mPhysics, () -> this.fWind));
         this.mWorld.registerSystem(new TerrainCollisionSystem(this.mMask, mPhysics, this.mEvents));
         this.mWorld.registerSystem(this.mWaterSystem);
+        this.mWorld.registerSystem(new ProjectileSystem(this.mEvents, this.mExplosions, mCharacter.height()));
         this.mWorld.registerSystem(this.mExplosions);
         this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents, () -> this.mSquads.active()));
         this.mWorld.registerSystem(new DebrisSpinSystem());
         this.mWorld.registerSystem(new LifetimeSystem());
         this.mWorld.registerSystem(new CharacterRenderSystem(this.mRenderer, this.mCamera, () -> this.mSquads.active(), mCharacter,
-                this.mCast, this.mMask, () -> this.mGameContainer.getGameLoop().getGameTime()));
+                this.mCast, this.mMask, () -> this.mGameContainer.getGameLoop().getGameTime(), this::heldWeapon));
+        this.mWorld.registerSystem(new WeaponRenderSystem(this.mRenderer, this.mCamera, this.mWeaponArt, mCharacter.height()));
         this.mWorld.registerSystem(new RenderSystem(this.mRenderer));
         this.mSquads = this.createSquads(mCharacter);
+        this.mTurnFlow = new TurnFlow(Settings.weaponRules().settleTimeout());
+        // I trucchi accesi restano anche sulla mappa nuova.
+        WeaponRules mRules = this.mWeapons == null ? Settings.weaponRules() : this.mWeapons.rules();
+        this.mWeapons = new WeaponSystem(this.mSquads, createArsenals(), this.mTurnFlow, mRules, mCharacter, this.mMask,
+                this.mExplosions, this.mEvents, () -> this.mWeaponCommand, () -> this.mCommand.aimX(), () -> this.fWind,
+                d -> this.mWeaponArt.of(d).barrel());
+        // Dopo CharacterControllerSystem, che sta nello stesso stage.
+        this.mWorld.registerSystem(this.mWeapons);
+        this.mWorld.registerSystem(new AircraftSystem(this.mMask));
         this.mCommand = CharacterCommand.NONE;
         this.mDebug.onNewWorld(this.nSeed);
         this.fSettleTime = 0.0;
+    }
+
+    /** Inventario iniziale di ogni squadra: le armi di default, piu' quella personale del suo capitano. */
+    private static List<TeamArsenal> createArsenals() {
+        WeaponCatalog mCatalog = Settings.weapons();
+        List<WeaponDef> mStart = mCatalog.defaults(Settings.weaponRules());
+        return Settings.teams().stream().map(t -> new TeamArsenal(mStart, mCatalog.captainWeapon(t.captainWeapon()))).toList();
+    }
+
+    /** Arma da disegnare in mano a chi e' di turno. */
+    private CharacterRenderSystem.Held heldWeapon() {
+        WeaponDef d = this.mWeapons.selected();
+        if (d == null) return null;
+        WeaponSprites s = this.mWeaponArt.of(d);
+        // Lanciata la granata, la mano resta vuota fino al turno dopo.
+        if (s.leavesHand() && this.mTurnFlow.phase() != TurnFlow.Phase.AIMING) return null;
+        return new CharacterRenderSystem.Held(s, this.mWeapons.shotAge());
+    }
+
+    private void drawHud() {
+        WeaponDef d = this.mWeapons.selected();
+        if (d != null) WeaponHud.draw(this.mRenderer, d, this.mWeaponArt.of(d), this.mWeapons.ammo(), this.mWeapons.charge());
+        WeaponHud.drawCheats(this.mRenderer, this.mWeapons.rules());
+    }
+
+    private CharacterCommand commandFor(Entity e) {
+        if (!e.equals(this.mSquads.active())) return CharacterCommand.NONE;
+        return this.mTurnFlow.allowed(this.mCommand);
     }
 
     private Squads createSquads(CharacterSettings mCharacter) {
@@ -244,9 +317,15 @@ public class MatchState extends GameState {
             this.updateSolidPercent();
         }
         ExplosionEffects.emit(this.mParticles, this.mWater, e.x(), e.y(), e.radius(), nRemoved > 0);
+        // Nel liquido bastano gli spruzzi.
+        if (!this.mWater.isUnderwater(e.x(), e.y())) {
+            this.mBlasts.add(e.style(), e.x(), e.y(), e.radius(), this.mGameContainer.getGameLoop().getGameTime());
+        }
+        this.fSettleTime = 0.0;
+        // Il buco di un colpo diretto non scuote lo schermo.
+        if (e.push() <= 0) return;
         this.mCameraShake.add(Math.min(1.0, e.radius() / FULL_SHAKE_RADIUS));
         this.nHitStopSteps = (int) Math.round(Settings.explosion().hitStop() * Settings.get().ups());
-        this.fSettleTime = 0.0;
     }
 
     @Override
@@ -255,6 +334,8 @@ public class MatchState extends GameState {
         // Un salto premuto durante il fermo immagine aspetta il primo step utile.
         CharacterCommand mRead = this.mPlayerControls.read();
         this.mCommand = mRead.withJump(mRead.jump() || this.mCommand.jump());
+        WeaponCommand mWeapon = this.mPlayerControls.readWeapon();
+        this.mWeaponCommand = mWeapon.keepEvents(this.mWeaponCommand);
     }
 
     @Override
@@ -262,7 +343,10 @@ public class MatchState extends GameState {
         long nStart = System.nanoTime();
         this.mDebug.runScript(this.mGameContainer.getGameLoop().getGameTime());
         this.mCommand = this.mDebug.overrideCommand(this.mCommand, fDeltaTime);
+        this.mWeaponCommand = this.mDebug.overrideWeapon(this.mWeaponCommand, fDeltaTime);
         this.followActive();
+        this.mShotCamera.update(WeaponSystem.thrownShot(this.mWorld));
+        if (this.mStrikeCamera.update(this.mWeapons.choosingStrike() || WeaponSystem.strikeInbound(this.mWorld))) this.afterStrikeChoice();
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
         if (this.nHitStopSteps > 0) {
@@ -270,19 +354,37 @@ public class MatchState extends GameState {
         } else {
             this.mWorld.update(fDeltaTime);
             this.mCommand = this.mCommand.withJump(false);
-            this.mSquads.onRemoved(this.mEvents.all());
+            this.mWeaponCommand = this.mWeaponCommand.held();
+            boolean bProjectiles = WeaponSystem.projectilesAlive(this.mWorld) > 0;
+            if (this.mTurnFlow.advance(this.mWorld, this.mSquads, this.mEvents.all(), bProjectiles, fDeltaTime)) this.centerOnActive();
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);
         }
         this.fUpdateMs = ema(this.fUpdateMs, (System.nanoTime() - nStart) / 1e6);
     }
 
-    /** La camera segue il personaggio di turno solo mentre si muove: da fermo la si sposta a mano. */
+    /**
+     * La camera segue il personaggio di turno solo mentre si muove: da fermo la si sposta a mano. Dopo lo sparo resta
+     * sul punto colpito fino al cambio di turno, anche se l'esplosione sbalza chi ha sparato.
+     */
     private void followActive() {
+        if (!this.mTurnFlow.canAct()) return;
         Entity e = this.mSquads.active();
         if (e == null) return;
         CharacterComponent c = this.mWorld.getComponent(e, CharacterComponent.class);
         if (c.bWalking || c.state != CharacterComponent.State.GROUNDED) this.centerOnActive();
+    }
+
+    /** Caduta la prima bomba la camera va sul punto scelto, sul terreno; se invece si e' cambiata arma torna sul personaggio. */
+    private void afterStrikeChoice() {
+        double x = this.mWeapons.strikeX();
+        if (Double.isNaN(x)) {
+            this.centerOnActive();
+            return;
+        }
+        // Sotto il bordo alto, che e' roccia.
+        double fTop = Settings.map().borderThickness() + 1;
+        this.mCameraController.moveTo(x, Math.min(this.mWater.restY(), fTop + TerrainQuery.raycast(this.mMask, x, fTop, 0, 1, this.mMask.height())));
     }
 
     private void centerOnActive() {
@@ -294,6 +396,7 @@ public class MatchState extends GameState {
 
     /** Passa il turno e porta la camera sul nuovo personaggio. */
     void nextCharacter() {
+        this.mTurnFlow.reset();
         this.mSquads.next();
         this.centerOnActive();
     }
@@ -329,9 +432,11 @@ public class MatchState extends GameState {
                 this.mWaterRenderer.drawFront(this.mRenderer, fX0, fX1, fBottom);
                 if (bBubblesOnTop) this.mParticleRenderer.drawBubbles(this.mRenderer, this.mParticles);
                 this.mParticleRenderer.drawSurfaceEffects(this.mRenderer, this.mParticles);
+                this.mBlasts.draw(this.mRenderer, this.mCamera.getZoom() * mViewport.getScale(), this.mGameContainer.getGameLoop().getGameTime());
                 this.mParticleRenderer.drawExplosions(this.mRenderer, this.mParticles);
             this.mRenderer.popCamera();
             this.drawLight();
+            this.drawHud();
 
             this.mDebug.drawOverlay(this.mRenderer, mDebugLines);
         } finally {

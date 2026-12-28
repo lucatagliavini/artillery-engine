@@ -50,6 +50,7 @@ public class PartSheetTest {
             testFarIsDarker();
             testLevels();
             testRepositorySheets();
+            testCutUnchanged();
         } finally {
             TextureLoader.clearCache();
             Settings.resetForTests();
@@ -412,4 +413,24 @@ public class PartSheetTest {
         LogTest.assertTrue(t.getHeight() > 250 && t.getHeight() < 1024 / nRows && t.getWidth() < 1536 / nCols,
                 mName + " cella " + i + ": " + t.getWidth() + "x" + t.getHeight());
     }
+
+    /** Impronta dei pezzi ritagliati da fogli veri: il ritaglio non deve cambiare di un pixel (registrata prima di SpriteCutter). */
+    private static void testCutUnchanged() {
+        long nHash = 17;
+        for (String mName : new String[] {"tops/sistemisti.png", "tops/mainframe_2.png", "heads/mainframe_3.png"}) {
+            Texture t = TextureLoader.loadCharacterSheet(mName);
+            for (int i = 0; i < 6; i++) {
+                Texture c = PartSheet.cut(t, 3, 2, i % 3, i / 3);
+                nHash = 31 * nHash + (c == null ? 0 : c.getWidth() * 7919L + c.getHeight() + java.util.Arrays.hashCode(c.getPixels()));
+            }
+        }
+        Texture b = TextureLoader.loadCharacterSheet("bottoms/mainframe.png");
+        for (int i = 0; i < 8; i++) {
+            Texture c = PartSheet.cut(b, 4, 2, i % 4, i / 4);
+            nHash = 31 * nHash + (c == null ? 0 : c.getWidth() * 7919L + c.getHeight() + java.util.Arrays.hashCode(c.getPixels()));
+        }
+        LogTest.assertEquals(CUT_HASH, nHash, "impronta del ritaglio");
+    }
+
+    private static final long CUT_HASH = 8039059753431468291L;
 }

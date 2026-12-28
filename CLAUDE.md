@@ -25,11 +25,11 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 ```bash
 JFX="C:/Program Files/Java/OpenJFX/javafx-sdk-25.0.2/lib"
 # build completa
-rm -rf out/build && javac -d out/build -cp "$JFX/*" $(find src -name "*.java")
+rm -rf out/build && javac -d out/build -cp "$JFX/*;lib/*" $(find src -name "*.java")
 # tutti i test (headless, nessuna finestra)
-java -ea -cp "out/build;$JFX/*" tests.RunAllTests
+java -ea -cp "out/build;$JFX/*;lib/*" tests.RunAllTests
 # avvio del gioco (opzionale: -Dengine.configDir=<cartella con game.properties>)
-java -ea --enable-native-access=javafx.graphics --module-path "$JFX" --add-modules javafx.controls -cp out/build Main
+java -ea --enable-native-access=javafx.graphics --module-path "$JFX" --add-modules javafx.controls -cp "out/build;lib/*" Main
 ```
 
 Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()` nel package
@@ -53,6 +53,7 @@ src/
 ├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
 │   └── climate/              # ClimateDef (climi da resources/climates/), AmbientField (elementi attorno alla camera, pura logica), Gust (folate), ClimateSprites, AmbientRenderer (dietro, davanti, luminosi)
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi; contatto e avanzamento esatti di un cerchio), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
+├── animation/                # animazioni da resources/animations/ (Java puro): Animation/Key/Value (pose chiave, onde, grandezze), AnimationReader (JSON severo, unico uso di Jackson), Cast (personaggio.json)
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
 ├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), ShotCamera (segue il colpo lanciato), CameraShake, ParallaxBackground, Viewport
 ├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli), Puppet (scheletro: angoli → posizione dei pezzi), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), Gaze (teste verso il colpo in volo, facce spaventate), CharacterRenderSystem (disegno in partita e mirino)
@@ -110,7 +111,8 @@ src/
 - Linguaggio: **italiano** per commenti, log e documentazione
 - Standard di codice: `docs/specs/CODING_STANDARDS.md`
 - JVM: **Java 25** — usare features moderne (records, sealed, pattern matching)
-- Nessuna libreria esterna oltre JavaFX — tutto custom. **Unica eccezione ammessa** (deciso dall'utente, 2026-12-18):
+- Librerie esterne (jar in `lib/`) ammesse solo per **leggere i dati** (deciso dall'utente, 2026-12-28): oggi Jackson 3.3.1, usato solo da
+  `animation.AnimationReader`. Grafica, fisica e audio restano nativi. **Unica altra eccezione** (deciso dall'utente, 2026-12-18):
   sostituire JavaFX con **LibGDX** se in una scena tipica gli FPS scendono sotto 60 e non si recuperano con
   ottimizzazioni ragionevoli (senza troppi workaround). Prima misurare dove va il tempo; poi proporre la migrazione
   come milestone a sé, con spec dedicata e ok dell'utente. Logica, fisica, ECS e terreno restano Java puro per renderla possibile

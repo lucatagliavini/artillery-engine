@@ -1,0 +1,23 @@
+// In piedi: respira.
+{
+  "avanza": "tempo",
+  "appoggio": "piedi",
+  "pose": [
+    {
+      "a": 0,
+      "angoli": {
+        "busto": 0,
+        "testa": {"base": 0, "onde": [{"ampiezza": 1.5, "pulsazione": 2.4}]},
+        "braccio_vicino": {"base": 4, "onde": [{"ampiezza": 2, "pulsazione": 2.4}]},
+        "gomito_vicino": 14,
+        "braccio_lontano": {"base": 6, "onde": [{"ampiezza": -2, "pulsazione": 2.4}]},
+        "gomito_lontano": 14,
+        "coscia_vicina": -4,
+        "ginocchio_vicino": 3,
+        "coscia_lontana": 8,
+        "ginocchio_lontano": 5,
+        "respiro": {"base": 0, "onde": [{"ampiezza": 0.012, "pulsazione": 2.4}]}
+      }
+    }
+  ]
+}

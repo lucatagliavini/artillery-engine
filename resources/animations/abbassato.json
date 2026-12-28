@@ -1,0 +1,23 @@
+// Raccolto, ginocchia alte e busto in avanti. Ginocchio = coscia: stinco verticale, suola piatta.
+{
+  "avanza": "tempo",
+  "appoggio": "piedi",
+  "pose": [
+    {
+      "a": 0,
+      "angoli": {
+        "busto": 34,
+        "testa": {"base": 22, "onde": [{"ampiezza": 1, "pulsazione": 2.4}]},
+        "braccio_vicino": {"base": 64, "onde": [{"ampiezza": 1, "pulsazione": 2.4}]},
+        "gomito_vicino": 74,
+        "braccio_lontano": 58,
+        "gomito_lontano": 82,
+        "coscia_vicina": 104,
+        "ginocchio_vicino": 104,
+        "coscia_lontana": 92,
+        "ginocchio_lontano": 92,
+        "respiro": {"base": 0, "onde": [{"ampiezza": 0.008, "pulsazione": 2.4}]}
+      }
+    }
+  ]
+}

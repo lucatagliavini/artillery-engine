@@ -1,0 +1,23 @@
+// Sbalzato: braccia e gambe nuotano, di piu' se va veloce, e restano indietro quando il corpo gira.
+{
+  "avanza": "tempo",
+  "appoggio": "nessuno",
+  "faccia": "SHOCKED",
+  "pose": [
+    {
+      "a": 0,
+      "angoli": {
+        "busto": -8,
+        "testa": {"base": -22, "onde": [{"ampiezza": 4, "pulsazione": 11, "fase": 90, "scala": {"grandezza": "velocita", "da": 0, "a": 220, "valori": [0.25, 1]}}]},
+        "braccio_vicino": {"base": 76, "onde": [{"ampiezza": 38, "pulsazione": 11, "scala": {"grandezza": "velocita", "da": 0, "a": 220, "valori": [0.25, 1]}}], "segue": [{"grandezza": "rotazione", "fattore": 0.06, "min": -35, "max": 35}]},
+        "gomito_vicino": {"base": 24, "onde": [{"ampiezza": 16, "pulsazione": 11, "fase": 90, "scala": {"grandezza": "velocita", "da": 0, "a": 220, "valori": [0.25, 1]}}]},
+        "braccio_lontano": {"base": 112, "onde": [{"ampiezza": -48, "pulsazione": 11, "scala": {"grandezza": "velocita", "da": 0, "a": 220, "valori": [0.25, 1]}}], "segue": [{"grandezza": "rotazione", "fattore": 0.06, "min": -35, "max": 35}]},
+        "gomito_lontano": {"base": 28, "onde": [{"ampiezza": -18, "pulsazione": 11, "fase": 90, "scala": {"grandezza": "velocita", "da": 0, "a": 220, "valori": [0.25, 1]}}]},
+        "coscia_vicina": {"base": 0, "onde": [{"ampiezza": 26, "pulsazione": 11, "fase": 90, "scala": {"grandezza": "velocita", "da": 0, "a": 220, "valori": [0.25, 1]}}], "segue": [{"grandezza": "rotazione", "fattore": 0.036, "min": -21, "max": 21}]},
+        "ginocchio_vicino": {"base": 22, "onde": [{"ampiezza": 16, "pulsazione": 11, "scala": {"grandezza": "velocita", "da": 0, "a": 220, "valori": [0.25, 1]}}]},
+        "coscia_lontana": {"base": 0, "onde": [{"ampiezza": -26, "pulsazione": 11, "fase": 90, "scala": {"grandezza": "velocita", "da": 0, "a": 220, "valori": [0.25, 1]}}], "segue": [{"grandezza": "rotazione", "fattore": 0.036, "min": -21, "max": 21}]},
+        "ginocchio_lontano": {"base": 22, "onde": [{"ampiezza": -16, "pulsazione": 11, "scala": {"grandezza": "velocita", "da": 0, "a": 220, "valori": [0.25, 1]}}]}
+      }
+    }
+  ]
+}

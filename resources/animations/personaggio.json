@@ -1,0 +1,19 @@
+// Quale animazione usare in ogni situazione e quanto durano i passaggi (secondi).
+{
+  "animazioni": {
+    "fermo": "fermo",
+    "cammino": "cammino",
+    "abbassato": "abbassato",
+    "carica_salto": "carica_salto",
+    "salto": "salto",
+    "volo": "volo",
+    "disteso": "disteso"
+  },
+  // Braccia che si alzano quando manca il terreno; stacco di un salto, da accucciato a disteso.
+  "stacco_caduta": 0.15,
+  "stacco_salto": 0.08,
+  // Quanto ci si abbassa atterrando (0-1).
+  "atterraggio": {"durata": 0.24, "intensita": 0.7},
+  // Strada di un ciclo del passo, in altezze della figura.
+  "ciclo_passo": 0.9444444444444444
+}

@@ -40,6 +40,7 @@ public class RunAllTests {
         PartSheetTest.runAllTests();
         AnimationTest.runAllTests();
         AnimationReaderTest.runAllTests();
+        AnimationLibraryTest.runAllTests();
         PuppetTest.runAllTests();
         CharacterRenderTest.runAllTests();
         CameraControllerTest.runAllTests();

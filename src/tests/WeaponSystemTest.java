@@ -49,8 +49,8 @@ public class WeaponSystemTest {
 
     static final double DT = TerrainCollisionTest.DT;
     static final int W = 1600, H = 800, FLOOR = 500;
-    static final WeaponCommand FIRE = new WeaponCommand(true, true, false, false, 0);
-    static final WeaponCommand HELD = new WeaponCommand(true, false, false, false, 0);
+    static final WeaponCommand FIRE = new WeaponCommand(true, true, false, null, 0);
+    static final WeaponCommand HELD = new WeaponCommand(true, false, false, null, 0);
 
     static final WeaponDef RIFLE = weapon("fucile", WeaponCategory.ARMA, -1, 8, 300, new WeaponParams.Direct(2, 5, 2000));
     static final WeaponDef OTHER = weapon("altro", WeaponCategory.ARMA, -1, 8, 300, new WeaponParams.Direct(1, 5, 2000));
@@ -206,11 +206,11 @@ public class WeaponSystemTest {
 
     private static void testNoChangeAfterShot() {
         Scene c = new Scene(RIFLE, OTHER);
-        c.step(new WeaponCommand(false, false, false, false, 1));
+        c.step(new WeaponCommand(false, false, false, null, 1));
         LogTest.assertEquals(OTHER, c.weapons.selected(), "prima dello sparo si cambia");
-        c.step(new WeaponCommand(false, false, false, false, 1));
+        c.step(new WeaponCommand(false, false, false, null, 1));
         c.step(FIRE);
-        c.step(new WeaponCommand(false, false, false, false, 1));
+        c.step(new WeaponCommand(false, false, false, null, 1));
         LogTest.assertEquals(RIFLE, c.weapons.selected(), "dopo lo sparo no");
     }
 
@@ -268,7 +268,7 @@ public class WeaponSystemTest {
     private static void testCaptainWeapon() {
         WeaponDef mBoss = weapon("capo", WeaponCategory.ARMA, -1, 8, 300, new WeaponParams.Direct(1, 5, 2000));
         Scene c = new Scene(RIFLE, mBoss);
-        WeaponCommand mNext = new WeaponCommand(false, false, false, false, 1);
+        WeaponCommand mNext = new WeaponCommand(false, false, false, null, 1);
         c.step(mNext);
         LogTest.assertEquals(RIFLE, c.weapons.selected(), "A1 non e' il capitano");
         c.s.next();

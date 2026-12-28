@@ -4,6 +4,7 @@ import graphics.renderer2d.Camera2D;
 import inputs.GameAction;
 import inputs.KeyInput;
 import inputs.MouseInput;
+import game.weapon.WeaponCategory;
 import game.weapon.WeaponCommand;
 import game.weapon.WeaponInput;
 import javafx.scene.input.KeyCode;
@@ -19,6 +20,8 @@ public final class PlayerControls {
     private final GameAction[] mRight;
     private final GameAction[] mJump;
     private final GameAction[] mCrouch;
+    /** Tasti 1, 2, 3 (anche del tastierino), nell'ordine delle categorie. */
+    private final GameAction[][] mCategories;
     private final GameAction mFire;
     private final GameAction mCtrl;
     private final WeaponInput mWeaponInput = new WeaponInput();
@@ -31,6 +34,9 @@ public final class PlayerControls {
         this.mRight = bind(mKeys, "WALK_RIGHT", KeyCode.D, KeyCode.RIGHT);
         this.mJump = bind(mKeys, "JUMP", KeyCode.W, KeyCode.UP);
         this.mCrouch = bind(mKeys, "CROUCH", KeyCode.S, KeyCode.DOWN);
+        this.mCategories = new GameAction[][]{bind(mKeys, "WEAPON_CATEGORY_1", KeyCode.DIGIT1, KeyCode.NUMPAD1),
+                bind(mKeys, "WEAPON_CATEGORY_2", KeyCode.DIGIT2, KeyCode.NUMPAD2),
+                bind(mKeys, "WEAPON_CATEGORY_3", KeyCode.DIGIT3, KeyCode.NUMPAD3)};
         this.mFire = mKeys.createKeyBinding("FIRE", KeyCode.SPACE);
         this.mCtrl = mKeys.createKeyBinding("WEAPON_CTRL", KeyCode.CONTROL);
     }
@@ -44,12 +50,17 @@ public final class PlayerControls {
                 vAim.getX(), vAim.getY());
     }
 
-    /** Armi: spazio o click sinistro tenuti = carica e sparo, click del tasto centrale = categoria, rotella = arma. */
+    /** Armi: spazio o click sinistro tenuti = carica e sparo, tasti 1, 2, 3 = categoria, rotella = arma. */
     public WeaponCommand readWeapon() {
-        Vector2D vMouse = this.mMouse.getMousePosition();
         return this.mWeaponInput.step(this.mFire.isPressed(), this.mMouse.isButtonPressed(MouseButton.PRIMARY),
-                this.mMouse.isButtonPressed(MouseButton.MIDDLE), vMouse.getX(), vMouse.getY(),
-                this.mMouse.hasScrolled() ? this.mMouse.getScrollDelta() : 0, this.mCtrl.isPressed());
+                this.pressedCategory(), this.mMouse.hasScrolled() ? this.mMouse.getScrollDelta() : 0, this.mCtrl.isPressed());
+    }
+
+    private WeaponCategory pressedCategory() {
+        for (int i = 0; i < this.mCategories.length; i++) {
+            for (GameAction a : this.mCategories[i]) if (a.isJustPressed()) return WeaponCategory.values()[i];
+        }
+        return null;
     }
 
     private static GameAction[] bind(KeyInput mKeys, String mName, KeyCode mFirst, KeyCode mSecond) {

@@ -81,29 +81,23 @@ public final class TeamArsenal {
         return mList.contains(this.mChoice) ? this.mChoice : mList.getFirst();
     }
 
-    /** Prima arma della categoria successiva che ne ha (le vuote si saltano). */
-    public void nextCategory(boolean bCaptainTurn, boolean bInfiniteCheat) {
-        WeaponCategory c = this.resolvedCategory(bCaptainTurn, bInfiniteCheat);
-        if (c == null) return;
-        WeaponCategory[] mAll = WeaponCategory.values();
-        for (int i = 1; i <= mAll.length; i++) {
-            WeaponCategory n = mAll[(c.ordinal() + i) % mAll.length];
-            List<WeaponDef> mList = this.available(n, bCaptainTurn, bInfiniteCheat);
-            if (mList.isEmpty()) continue;
-            this.mCategory = n;
-            this.mChoice = mList.getFirst();
-            return;
-        }
+    /** Passa alla prima arma della categoria; se e' gia' quella in uso, o non ha niente da sparare, non cambia niente. */
+    public void selectCategory(WeaponCategory c, boolean bCaptainTurn, boolean bInfiniteCheat) {
+        List<WeaponDef> mList = this.available(c, bCaptainTurn, bInfiniteCheat);
+        if (mList.isEmpty() || this.resolvedCategory(bCaptainTurn, bInfiniteCheat) == c) return;
+        this.mCategory = c;
+        this.mChoice = mList.getFirst();
     }
 
-    /** Arma successiva (nStep 1) o precedente (-1) nella categoria corrente, in tondo. */
+    /** Arma successiva (nStep 1) o precedente (-1) fra tutte quelle disponibili, in ordine di categoria e in tondo. */
     public void cycle(int nStep, boolean bCaptainTurn, boolean bInfiniteCheat) {
         WeaponDef w = this.selected(bCaptainTurn, bInfiniteCheat);
         if (w == null || nStep == 0) return;
-        List<WeaponDef> mList = this.available(w.category(), bCaptainTurn, bInfiniteCheat);
+        List<WeaponDef> mList = new ArrayList<>();
+        for (WeaponCategory c : WeaponCategory.values()) mList.addAll(this.available(c, bCaptainTurn, bInfiniteCheat));
         int i = Math.floorMod(mList.indexOf(w) + Integer.signum(nStep), mList.size());
-        this.mCategory = w.category();
         this.mChoice = mList.get(i);
+        this.mCategory = this.mChoice.category();
     }
 
     /** Trucco di prova: tutte le armi del catalogo (non quelle da capitano), con colpi infiniti. */

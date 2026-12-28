@@ -35,15 +35,16 @@ In corso **M4**: le armi (Spara-Ticket, Bug Critico, Aggiornamento Forzato e, pe
 | S o ↓ (tenuto) | Sta abbassato: mirino più fermo, ma non cammina e non salta |
 | Mouse | Mira (puntino bianco); da fermo il personaggio guarda verso il cursore |
 | Spazio o click sinistro | Spara; con gli esplosivi si tiene premuto per caricare e si lancia rilasciando |
-| Click centrale | Categoria di armi successiva: Arma, Esplosivo, Incursione |
-| Rotella | Arma successiva o precedente della categoria |
+| Rotella | Arma successiva o precedente, fra tutte quelle disponibili |
+| 1 / 2 / 3 | Categoria di armi: Arma, Esplosivo, Incursione (anche dal tastierino) |
 | I J K L | Spostano la camera |
 | Tasto centrale del mouse (trascina) | Sposta la camera |
 | Ctrl + rotella | Zoom verso il punto sotto il cursore (fino alla mappa intera) |
 | F3 | Overlay di debug: FPS, UPS, tempi CPU, seed, dimensioni mappa, zoom, cella sotto il cursore |
 | F11 | Schermo intero on/off |
 
-La camera segue il personaggio di turno solo mentre si muove.
+La camera segue il personaggio di turno solo mentre si muove. Un colpo lanciato lo segue in volo e resta dove esplode fino al cambio di turno;
+spostarla a mano (I J K L o tasto centrale) smette di seguire quel colpo.
 
 In basso al centro: arma in mano, colpi rimasti (`∞` = infiniti) e, per gli esplosivi, la barra di carica. Il turno passa da solo quando, dopo
 lo sparo, tutto è fermo. Lo Spara-Ticket ha due colpi per turno. Il Reboot del Capo si trova tra gli esplosivi solo nel turno del capitano.
@@ -69,7 +70,7 @@ Per riprodurre una sequenza di azioni senza tastiera:
 `-Dengine.debugScript=<file>`. Una riga per comando, `<secondi> <comando> [argomenti]`
 (`#` = commento). Comandi: `regen [seed]`, `carve x y [raggio]` (solo cratere), `explode x y [raggio]`, `blast dx dy [raggio]` (esplosione a dx, dy dal personaggio di turno), `zoom z`, `move x y`,
 `snap`, `overlay`, `splash x [heavy]`, `spawn [n]`, `debris x y [n]`, `dummy x y`, `wind w`,
-`walk <-1\|1> <secondi>`, `jump`, `crouch <secondi>`, `aim x y`, `fire [secondi]` (sparo premuto e tenuto; 0 = un colpo), `category` (categoria di armi successiva), `cycle [1\|-1]` (arma successiva o precedente), `strike x` (incursione sul punto x), `cheat ammo\|time\|weapons` (come F1, F2, F4), `next` (personaggio di turno: con uno script in corso tasti di movimento e mouse non lo comandano), `shot [nome]` (PNG in `logs/shots/`), `quit`.
+`walk <-1\|1> <secondi>`, `jump`, `crouch <secondi>`, `aim x y`, `fire [secondi]` (sparo premuto e tenuto; 0 = un colpo), `category <1\|2\|3>` (categoria di armi, come i tasti), `cycle [1\|-1]` (arma successiva o precedente), `strike x` (incursione sul punto x), `cheat ammo\|time\|weapons` (come F1, F2, F4), `next` (personaggio di turno: con uno script in corso tasti di movimento e mouse non lo comandano), `shot [nome]` (PNG in `logs/shots/`), `quit`.
 
 ```
 0.3 regen 12345

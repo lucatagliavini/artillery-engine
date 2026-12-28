@@ -10,6 +10,7 @@ import ecs.components.TransformComponent;
 import ecs.systems.PhysicsQueries;
 import effects.ParticleSystem;
 import game.weapon.ScriptedWeapon;
+import game.weapon.WeaponCategory;
 import game.weapon.WeaponCommand;
 import game.Bodies;
 import game.character.CharacterCommand;
@@ -153,10 +154,14 @@ final class MatchDebug {
         double fPan = Settings.camera().keyPanSpeed() * fDeltaTime;
         double fKeyDx = (this.mPanRight.isPressed() ? fPan : 0) - (this.mPanLeft.isPressed() ? fPan : 0);
         double fKeyDy = (this.mPanDown.isPressed() ? fPan : 0) - (this.mPanUp.isPressed() ? fPan : 0);
-        if (fKeyDx != 0 || fKeyDy != 0) mCamera.panByScreen(-fKeyDx, -fKeyDy);
+        if (fKeyDx != 0 || fKeyDy != 0) {
+            mCamera.panByScreen(-fKeyDx, -fKeyDy);
+            this.mMatch.mShotCamera.release();
+        }
         if (this.mMouse.isButtonPressed(MouseButton.MIDDLE) && this.mMouse.hasMoved()) {
             Vector2D vDelta = this.mMouse.getMouseDeltaMove();
             mCamera.panByScreen(vDelta.getX(), vDelta.getY());
+            this.mMatch.mShotCamera.release();
         }
         if (this.mZoomModifier.isPressed() && this.mMouse.hasScrolled()) {
             Vector2D vMouse = this.mMouse.getMousePosition();
@@ -308,7 +313,7 @@ final class MatchDebug {
                     this.fScriptAimY = 0;
                     this.mScriptWeapon.click();
                 }
-                case "category" -> this.mScriptWeapon.category();
+                case "category" -> this.mScriptWeapon.category(WeaponCategory.values()[Integer.parseInt(a.get(0)) - 1]);
                 case "cycle" -> this.mScriptWeapon.cycle(a.isEmpty() ? 1 : Integer.parseInt(a.get(0)));
                 case "aim" -> {
                     this.fScriptAimX = Double.parseDouble(a.get(0));

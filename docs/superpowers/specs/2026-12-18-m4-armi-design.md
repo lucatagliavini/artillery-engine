@@ -13,8 +13,8 @@ con nomi seri, armi con nomi ridicoli.
 ## 2. Obiettivi
 
 1. **Tre categorie**: `Arma`, `Esplosivo`, `Incursione`. Ogni squadra parte con l'arma di default di ognuna.
-2. **Scelta dell'arma**: **tasto centrale** del mouse = categoria successiva; **rotella** = arma successiva/precedente
-   dentro la categoria. Solo prima di sparare (come nel design generale).
+2. **Scelta dell'arma** (cambiata dall'utente il 2026-12-28): tasti **1 / 2 / 3** = categoria; **rotella** = arma
+   successiva/precedente fra tutte quelle disponibili, anche di altre categorie. Solo prima di sparare (come nel design generale).
 3. **Inventario e munizioni di squadra**: condivisi da tutti i membri; munizioni `∞` o un numero. Struttura pronta per
    i bonus raccolti (che arrivano più avanti): aggiungere un'arma o munizioni all'inventario è un'operazione esistente
    e testata, anche se in partita ancora nessuno la chiama.
@@ -163,8 +163,7 @@ destra, impugnatura in basso a sinistra), fotogrammi in fila, tabella dei fogli 
   con la rotella.
 - **Arma del capitano**: in `captain.weapon=<id>` nel file della squadra; usa uno dei 3 tipi esistenti (nessun
   tipo nuovo in M4); munizioni **infinite** (deciso dall'utente: bonus fisso finché il capitano è in campo).
-- **Tasto centrale**: click senza movimento = categoria successiva; trascinamento = spostamento della camera di
-  debug, come oggi (soglia di pochi pixel).
+- **Tasto centrale**: solo trascinamento = spostamento della camera di debug (il click non cambia piu' categoria).
 - **Testa verso il colpo**: ruota fino a ±70° rispetto al corpo; se il proiettile è dietro, la testa si
   **specchia** (guarda all'indietro oltre la spalla) e ruota dal lato opposto. Il test "pezzi identici" riguarda
   il ritaglio, non la posa, quindi non è toccato.

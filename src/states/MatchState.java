@@ -55,6 +55,7 @@ import graphics.renderer2d.CameraController;
 import graphics.renderer2d.CameraShake;
 import graphics.renderer2d.ParallaxBackground;
 import graphics.renderer2d.Renderer2D;
+import graphics.renderer2d.ShotCamera;
 import graphics.renderer2d.StrikeCamera;
 import graphics.renderer2d.Viewport;
 import graphics.weapon.Blasts;
@@ -93,6 +94,7 @@ public class MatchState extends GameState {
     protected Camera2D mCamera;
     protected CameraController mCameraController;
     protected StrikeCamera mStrikeCamera;
+    protected ShotCamera mShotCamera;
     protected World mWorld;
 
     protected TerrainMask mMask;
@@ -222,6 +224,7 @@ public class MatchState extends GameState {
         this.mCameraController.setWorldBounds(nWidth, nHeight);
         this.mCameraController.setTargetZoom(1.0);
         this.mStrikeCamera = new StrikeCamera(this.mCameraController);
+        this.mShotCamera = new ShotCamera(this.mCameraController);
         this.mCameraController.frameBottom();
         Log.info(LogCategory.MATCH, "Mappa pronta (seed " + nNewSeed + ")");
     }
@@ -342,6 +345,7 @@ public class MatchState extends GameState {
         this.mCommand = this.mDebug.overrideCommand(this.mCommand, fDeltaTime);
         this.mWeaponCommand = this.mDebug.overrideWeapon(this.mWeaponCommand, fDeltaTime);
         this.followActive();
+        this.mShotCamera.update(WeaponSystem.thrownShot(this.mWorld));
         if (this.mStrikeCamera.update(this.mWeapons.choosingStrike() || WeaponSystem.strikeInbound(this.mWorld))) this.afterStrikeChoice();
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
@@ -359,8 +363,12 @@ public class MatchState extends GameState {
         this.fUpdateMs = ema(this.fUpdateMs, (System.nanoTime() - nStart) / 1e6);
     }
 
-    /** La camera segue il personaggio di turno solo mentre si muove: da fermo la si sposta a mano. */
+    /**
+     * La camera segue il personaggio di turno solo mentre si muove: da fermo la si sposta a mano. Dopo lo sparo resta
+     * sul punto colpito fino al cambio di turno, anche se l'esplosione sbalza chi ha sparato.
+     */
     private void followActive() {
+        if (!this.mTurnFlow.canAct()) return;
         Entity e = this.mSquads.active();
         if (e == null) return;
         CharacterComponent c = this.mWorld.getComponent(e, CharacterComponent.class);

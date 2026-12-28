@@ -159,7 +159,7 @@ public class ThrownBehaviorTest {
     private static void testNoChangeWhileCharging() {
         Scene c = new Scene(GRENADE, NO_WIND);
         c.step(WeaponSystemTest.FIRE);
-        c.step(new WeaponCommand(true, false, false, true, 1));
+        c.step(new WeaponCommand(true, false, false, WeaponCategory.ARMA, 1));
         LogTest.assertEquals(GRENADE, c.weapons.selected(), "non si cambia arma mentre si carica");
     }
 
@@ -201,9 +201,15 @@ public class ThrownBehaviorTest {
         clear(c, 700, W);
         c.run(2);
         c.aim(1300, SHOULDER - 1000);
+        LogTest.assertTrue(WeaponSystem.thrownShot(c.w) == null, "prima del lancio niente da seguire");
         launch(c, 0.9);
         LogTest.assertEquals(1L, WeaponSystem.projectilesAlive(c.w), "in volo");
+        LogTest.assertTrue(WeaponSystem.thrownShot(c.w) != null, "colpo da seguire con la camera");
+        double fFrom = WeaponSystem.thrownShot(c.w).getX();
+        c.run(0.2);
+        LogTest.assertTrue(WeaponSystem.thrownShot(c.w).getX() > fFrom + 20, "la posizione e' quella del colpo");
         c.untilPassed(8);
+        LogTest.assertTrue(WeaponSystem.thrownShot(c.w) == null, "finito: niente da seguire");
         LogTest.assertEquals(0, c.explosions.size(), "nessuna esplosione");
         LogTest.assertEquals(0L, WeaponSystem.projectilesAlive(c.w), "tolto");
         LogTest.assertEquals("B1", c.name(), "turno passato");

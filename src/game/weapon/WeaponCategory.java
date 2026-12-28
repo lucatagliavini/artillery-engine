@@ -1,6 +1,6 @@
 package game.weapon;
 
-/** Categorie delle armi: il tasto centrale passa da una all'altra, la rotella sceglie dentro la categoria. */
+/** Categorie delle armi: i tasti 1, 2, 3 le scelgono in quest'ordine, la rotella scorre tutte le armi. */
 public enum WeaponCategory {
     ARMA("Arma"),
     ESPLOSIVO("Esplosivo"),

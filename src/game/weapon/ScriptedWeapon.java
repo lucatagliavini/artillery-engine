@@ -7,7 +7,7 @@ public final class ScriptedWeapon {
     private boolean bFirePress = false;
     private boolean bFireOnce = false;
     private boolean bClick = false;
-    private boolean bCategory = false;
+    private WeaponCategory mCategory = null;
     private int nCycle = 0;
 
 
@@ -23,8 +23,8 @@ public final class ScriptedWeapon {
         this.bClick = true;
     }
 
-    public void category() {
-        this.bCategory = true;
+    public void category(WeaponCategory c) {
+        this.mCategory = c;
     }
 
     public void cycle(int nStep) {
@@ -35,12 +35,12 @@ public final class ScriptedWeapon {
     public WeaponCommand next(WeaponCommand mPlayer, double fDeltaTime) {
         boolean bFire = this.bFireOnce || this.fFireTime > 0;
         WeaponCommand c = new WeaponCommand(bFire || mPlayer.fireHeld(), this.bFirePress || mPlayer.firePressed(), this.bClick || mPlayer.clickPressed(),
-                this.bCategory || mPlayer.nextCategory(), this.nCycle != 0 ? this.nCycle : mPlayer.cycle());
+                this.mCategory != null ? this.mCategory : mPlayer.category(), this.nCycle != 0 ? this.nCycle : mPlayer.cycle());
         this.fFireTime -= fDeltaTime;
         this.bFirePress = false;
         this.bFireOnce = false;
         this.bClick = false;
-        this.bCategory = false;
+        this.mCategory = null;
         this.nCycle = 0;
         return c;
     }

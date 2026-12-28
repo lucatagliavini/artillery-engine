@@ -26,7 +26,7 @@ import java.util.Map;
 public class AirStrikeTest {
 
     private static final int W = WeaponSystemTest.W, H = WeaponSystemTest.H;
-    private static final WeaponCommand CLICK = new WeaponCommand(true, true, true, false, 0);
+    private static final WeaponCommand CLICK = new WeaponCommand(true, true, true, null, 0);
     private static final WeaponDef STRIKE = WeaponSystemTest.weapon("incursione", WeaponCategory.INCURSIONE, 1, 30, 2000,
             new WeaponParams.AirStrike(5, 40, new PlaneDef("aereo", 600, -40, 120)));
 
@@ -86,6 +86,7 @@ public class AirStrikeTest {
             LogTest.assertTrue(WeaponSystem.strikeInbound(c.w), "in arrivo finche' non sgancia");
             c.step(WeaponCommand.NONE);
         }
+        LogTest.assertTrue(WeaponSystem.thrownShot(c.w) == null, "le bombe non si seguono: la camera sta sul punto scelto");
         LogTest.assertTrue(!WeaponSystem.strikeInbound(c.w), "prima bomba sganciata: la camera puo' tornare sul punto");
         int[] nMost = {0};
         for (int i = 0; i < 600; i++) {
@@ -148,8 +149,8 @@ public class AirStrikeTest {
 
     private static void testAmmoUsedOnce() {
         Scene c = new Scene(WeaponSystemTest.RIFLE, STRIKE);
-        c.step(new WeaponCommand(false, false, false, true, 0));
-        LogTest.assertEquals(STRIKE, c.weapons.selected(), "categoria successiva");
+        c.step(new WeaponCommand(false, false, false, WeaponCategory.INCURSIONE, 0));
+        LogTest.assertEquals(STRIKE, c.weapons.selected(), "categoria scelta");
         c.aim(750, 100);
         c.step(CLICK);
         LogTest.assertEquals(STRIKE, c.weapons.selected(), "resta in mano fino al cambio");

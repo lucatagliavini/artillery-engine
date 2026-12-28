@@ -163,6 +163,15 @@ public final class WeaponSystem implements GameSystem {
         return b[0];
     }
 
+    /** Posizione del colpo lanciato in volo, da seguire con la camera; null se non ce n'e'. Le bombe di un'incursione non contano. */
+    public static Vector2D thrownShot(World w) {
+        Vector2D[] v = {null};
+        w.view(ProjectileComponent.class, TransformComponent.class).forEach((e, p, t) -> {
+            if (p.mWeapon.kind() == WeaponDef.Kind.THROWN) v[0] = t.vPosition;
+        });
+        return v[0];
+    }
+
     /** Proiettili e aerei ancora in volo: finche' ce ne sono il turno non passa. */
     public static long projectilesAlive(World w) {
         long[] n = {0};
@@ -232,7 +241,7 @@ public final class WeaponSystem implements GameSystem {
     private void choose(WeaponCommand c) {
         boolean bCaptain = this.mSquads.activeIsCaptain(), bInfinite = this.mRules.infiniteAmmo();
         WeaponDef mOld = this.selected();
-        if (c.nextCategory()) this.arsenal().nextCategory(bCaptain, bInfinite);
+        if (c.category() != null) this.arsenal().selectCategory(c.category(), bCaptain, bInfinite);
         if (c.cycle() != 0) this.arsenal().cycle(c.cycle(), bCaptain, bInfinite);
         WeaponDef mNew = this.selected();
         if (mNew != null && !Objects.equals(mOld, mNew)) {

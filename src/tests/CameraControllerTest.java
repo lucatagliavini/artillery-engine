@@ -3,6 +3,7 @@ package tests;
 import core.config.CameraSettings;
 import graphics.renderer2d.Camera2D;
 import graphics.renderer2d.CameraController;
+import graphics.renderer2d.ShotCamera;
 import graphics.renderer2d.StrikeCamera;
 import math.Vector2D;
 
@@ -21,6 +22,9 @@ public class CameraControllerTest {
         testPanByScreen();
         testFrameBottom();
         testStrikeCamera();
+        testShotCameraFollowsAndStays();
+        testShotCameraKeepsFastShotInView();
+        testShotCameraReleased();
         System.out.println("TUTTI I TEST CAMERACONTROLLER PASSATI");
     }
 
@@ -46,6 +50,46 @@ public class CameraControllerTest {
         LogTest.assertTrue(s.update(false), "scelta finita, una volta");
         MathUtilsTest.assertNear(mCtrl.targetZoom(), 1.5, 1e-12, "torna lo zoom di prima");
         LogTest.assertTrue(!s.update(false), "poi piu' niente");
+    }
+
+    private static void testShotCameraFollowsAndStays() {
+        CameraController mCtrl = controller(new Camera2D(1920, 540, 1.0), 3840, 1080);
+        ShotCamera s = new ShotCamera(mCtrl);
+        mCtrl.moveTo(1000, 500);
+        s.update(null);
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 1000, 1e-9, "niente in volo: camera ferma");
+        s.update(new Vector2D(1500, 400));
+        s.update(new Vector2D(1600, 450));
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 1600, 1e-9, "segue il colpo (x)");
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getY(), 450, 1e-9, "segue il colpo (y)");
+        s.update(null);
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 1600, 1e-9, "esploso: resta sul punto");
+    }
+
+    /** Colpo alla velocita' massima delle armi di serie, allo zoom massimo: resta sullo schermo. */
+    private static void testShotCameraKeepsFastShotInView() {
+        Camera2D mCamera = new Camera2D(600, 540, 2.0);
+        CameraController mCtrl = controller(mCamera, 3840, 1080);
+        mCtrl.setTargetZoom(2.0);
+        ShotCamera s = new ShotCamera(mCtrl);
+        for (double x = 600; x < 3000; x += 1500 * DT) {
+            s.update(new Vector2D(x, 540));
+            mCtrl.update(DT);
+            LogTest.assertTrue(Math.abs(x - mCamera.getPosition().getX()) < 1280 / 2.0 / 2.0, "colpo in vista a x=" + x);
+        }
+    }
+
+    private static void testShotCameraReleased() {
+        CameraController mCtrl = controller(new Camera2D(1920, 540, 1.0), 3840, 1080);
+        ShotCamera s = new ShotCamera(mCtrl);
+        s.update(new Vector2D(1500, 500));
+        s.release();
+        mCtrl.moveTo(1000, 500);
+        s.update(new Vector2D(1600, 500));
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 1000, 1e-9, "spostata a mano: lascia andare il colpo");
+        s.update(null);
+        s.update(new Vector2D(2000, 500));
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 2000, 1e-9, "il colpo dopo si segue di nuovo");
     }
 
     private static void testSmoothConverges() {

@@ -6,13 +6,14 @@ import ecs.World;
 import ecs.systems.PhysicsEvents;
 import ecs.systems.PhysicsQueries;
 import game.character.CharacterCommand;
+import game.character.Tumble;
 
 import java.util.List;
 import java.util.Locale;
 
 /**********************************************************************************************
  * Quando passa il turno (design M4, sez. 11): dopo lo sparo il personaggio non agisce piu' e il turno passa, una volta
- * sola, appena non ci sono piu' proiettili e tutti i corpi sono fermi, o comunque dopo l'attesa massima.
+ * sola, appena non ci sono piu' proiettili, tutti i corpi sono fermi e nessuno si sta rialzando, o comunque dopo l'attesa massima.
  * Le armi con piu' colpi lasciano una finestra di tempo per il successivo.
  */
 public final class TurnFlow {
@@ -112,7 +113,7 @@ public final class TurnFlow {
     public boolean advance(World w, Squads s, List<PhysicsEvents.Event> mEvents, boolean bProjectilesAlive, double dt) {
         if (s.onRemoved(mEvents, this.mPhase == Phase.AIMING)) return true;
         if (s.active() == null) this.closeWindow();
-        if (!this.update(dt, PhysicsQueries.isSettled(w), bProjectilesAlive)) return false;
+        if (!this.update(dt, PhysicsQueries.isSettled(w) && !Tumble.anyRising(w), bProjectilesAlive)) return false;
         s.next();
         return true;
     }

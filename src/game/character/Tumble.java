@@ -1,6 +1,7 @@
 package game.character;
 
 import animation.Animation;
+import ecs.World;
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
 
@@ -110,6 +111,13 @@ public final class Tumble {
             c.bTouched = false;
             c.fTilt = 0;
         }
+    }
+
+    /** Qualcuno si sta ancora rialzando. */
+    public static boolean anyRising(World w) {
+        boolean[] bFound = {false};
+        w.each(CharacterComponent.class, (e, c) -> bFound[0] |= c.bRising);
+        return bFound[0];
     }
 
     private static double smooth(double u) {

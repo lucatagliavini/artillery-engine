@@ -56,6 +56,7 @@ import graphics.Texture;
 import graphics.hud.WeaponHud;
 import graphics.puppet.CharacterRenderSystem;
 import graphics.puppet.PuppetCast;
+import graphics.puppet.RiseLayout;
 import graphics.renderer2d.Camera2D;
 import graphics.renderer2d.CameraController;
 import graphics.renderer2d.CameraShake;
@@ -190,6 +191,7 @@ public class MatchState extends GameState {
             this.mBackgroundImage = TextureLoader.loadBackground(Settings.map().background());
         }
         this.mCast = PuppetCast.load(Settings.teams());
+        RiseLayout.warmUp(Settings.teams().getFirst().members().getFirst());
         this.mWeaponArt = WeaponArt.load(Settings.weapons(), Settings.WEAPONS_DIR, Settings.character().height());
         this.mBlasts = new Blasts(Settings.WEAPONS_DIR, Settings.character().height());
         this.mBlasts.preload(ExplosionSystem.DEFAULT_STYLE);

@@ -8,6 +8,7 @@ import animation.Frame;
 import animation.Key;
 import animation.Moment;
 import core.Settings;
+import core.config.CharacterSheet;
 import ecs.components.CharacterComponent;
 import game.character.Tumble;
 import graphics.puppet.Puppet.Ground;
@@ -37,6 +38,8 @@ public final class RiseLayout {
     private static final double MAX_PULL = 0.1 * PuppetParts.FIGURE_HEIGHT;
     /** Quanto il busto puo' chinarsi in piu' per arrivare a terra con le mani (gradi), e distanza tra bacino e spalle. */
     private static final double MAX_LEAN = 10, SHOULDER_HEIGHT = 250;
+    /** Figure calcolate da warmUp per ogni animazione. */
+    private static final int WARM_UP = 200;
     /** All'inizio gli arti finiti nel terreno ne escono tante volte piu' in fretta del passaggio alla prima posa. */
     private static final double LIFT_RATE = 6;
     private static final int PASSES = 5, PULL_PASSES = 6, SOLE_PASSES = 4;
@@ -103,6 +106,23 @@ public final class RiseLayout {
         double w = Easing.morbida.apply(Math.max(0, (c.fRise - fFrom) / (1 - fFrom)));
         if (w <= 0) return l;
         return Puppet.blend(l, Puppet.layout(PuppetPose.risen(c, bActive, fTime, mNear.slope()), fBuild, mNear, true), w);
+    }
+
+    /**
+     * Da chiamare al caricamento: il primo rialzo costa circa 25 ms (classi da caricare, codice non ancora compilato) e in
+     * partita farebbe perdere un fotogramma. Dopo, meno di 0,2 ms.
+     */
+    public static void warmUp(CharacterSheet mSheet) {
+        CharacterComponent c = new CharacterComponent(mSheet, 0);
+        c.bRising = true;
+        for (String mId : Settings.animations().cast().rises().values()) {
+            if (!Settings.animations().rises(mId)) continue;
+            c.mRise = Settings.animations().get(mId);
+            for (int i = 0; i < WARM_UP; i++) {
+                c.fRise = (double) i / WARM_UP;
+                layout(c, false, 0, x -> 0, x -> 0);
+            }
+        }
     }
 
     /** @param mStart posa da cui si parte, null se e' gia' lasciata; e = quanto la si e' lasciata, da 0 a 1 */

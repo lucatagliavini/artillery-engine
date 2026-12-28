@@ -25,7 +25,16 @@ public final class Puppet {
         Ground FLAT = x -> 0;
 
         double at(double x);
+
+        /** Pendenza sotto i piedi (gradi), positiva se scende in avanti; 0 dove il terreno manca. */
+        default double slope() {
+            double a = this.at(-SLOPE_REACH), b = this.at(SLOPE_REACH);
+            return Double.isNaN(a) || Double.isNaN(b) ? 0 : Math.toDegrees(Math.atan2(b - a, 2 * SLOPE_REACH));
+        }
     }
+
+    /** Distanza dai piedi a cui si misura la pendenza. */
+    private static final double SLOPE_REACH = 200;
 
     // Giunti, misurati sul manichino; spalle e anche si allargano con la corporatura.
     private static final double FAR_SHOULDER_X = 98, FAR_SHOULDER_Y = -256, NEAR_SHOULDER_X = -100, NEAR_SHOULDER_Y = -250;

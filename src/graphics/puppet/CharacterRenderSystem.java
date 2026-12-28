@@ -1,5 +1,6 @@
 package graphics.puppet;
 
+import animation.Support;
 import core.config.CharacterSettings;
 import ecs.Entity;
 import ecs.GameSystem;
@@ -117,17 +118,18 @@ public final class CharacterRenderSystem implements GameSystem {
     private void drawPuppet(Item i, Gaze mGaze, double fTime) {
         CharacterComponent c = i.c();
         PuppetParts mParts = this.mCast.get(c.nTeam, c.mSheet);
-        PuppetPose mPose = mGaze.apply(i.entity(), c, i.position(),
-                PuppetPose.of(c, i.active(), i.velocity().getX(), i.velocity().getY(), fTime, this.mSettings.height()));
         int nLevel = PuppetParts.levelFor(this.mSettings.height() * this.mCamera.getZoom() * this.mRenderer.getViewport().getScale());
         double k = this.mSettings.height() / PuppetParts.FIGURE_HEIGHT;
         double fFeet = i.position().getY() + i.radius();
-        Puppet.Ground mGround = c.state != State.GROUNDED ? Puppet.Ground.FLAT
+        Support mSupport = PuppetPose.supportOf(c);
+        Puppet.Ground mGround = c.state != State.GROUNDED || mSupport == Support.nessuno ? Puppet.Ground.FLAT
                 : x -> groundOffset(this.mMask, i.position().getX() + x * k * c.nFacing, fFeet) / k;
+        PuppetPose mPose = mGaze.apply(i.entity(), c, i.position(),
+                PuppetPose.of(c, i.active(), i.velocity().getX(), i.velocity().getY(), fTime, this.mSettings.height(), mGround.slope()));
         this.mRenderer.pushTransform();
         this.mRenderer.translate(i.position().getX(), fFeet);
         this.mRenderer.scale(k * c.nFacing, k);
-        List<Placed> l = Puppet.layout(mPose, c.mSheet.build(), mGround, c.state == State.GROUNDED && !c.bWalking);
+        List<Placed> l = Puppet.layout(mPose, c.mSheet.build(), mGround, c.state == State.GROUNDED && mSupport == Support.piedi);
         // In aria e mentre si rialza non mira: niente arma in mano.
         Held mWeapon = i.active() && c.state == State.GROUNDED && !c.bRising ? this.mHeld.get() : null;
         for (int n = 0; n < l.size(); n++) {

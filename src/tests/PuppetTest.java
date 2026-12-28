@@ -50,6 +50,7 @@ public class PuppetTest {
             testShortRiseWhenUpright();
             testJumpPhases();
             testFeetFollowSlope();
+            testGroundSlope();
         } finally {
             TextureLoader.clearCache();
             Settings.resetForTests();
@@ -303,6 +304,14 @@ public class PuppetTest {
                 }
             }
         }
+    }
+
+    /** Pendenza letta dalle animazioni: positiva in discesa, zero dove il terreno manca. */
+    private static void testGroundSlope() {
+        Puppet.Ground mDown = x -> x, mHole = x -> x > 0 ? Double.NaN : 0;
+        assertNear(45, mDown.slope(), 1e-9, "discesa a 45 gradi");
+        assertNear(0, mHole.slope(), 0, "terreno mancante");
+        assertNear(0, Puppet.Ground.FLAT.slope(), 0, "in piano");
     }
 
     // ---- aiuti ----

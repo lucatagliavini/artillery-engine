@@ -1,5 +1,8 @@
 package tests;
 
+import core.config.ConfigLoader;
+import core.config.RiseChoice;
+import ecs.components.HitKind;
 import core.Settings;
 import core.config.CharacterSettings;
 import core.config.CharacterSettings.SpawnMode;
@@ -26,6 +29,7 @@ public class CharacterConfigTest {
             testMissingSheetFile();
             testSheetValues();
             testInvalidStat();
+            testRiseChoice();
             testMembers();
             testEmptyMembers();
             testRepositoryFiles();
@@ -101,6 +105,24 @@ public class CharacterConfigTest {
                 Settings.teams().get(1).members().get(0), "scheda letta");
         LogTest.assertEquals("Prova", Settings.teams().get(1).name(), "nome della squadra");
         LogTest.assertEquals(0xFF112233, Settings.teams().get(1).color(), "colore della squadra");
+    }
+
+    /** Senza chiavi "rise" nessuna preferenza e nessun WARN; un nome non valido e' un ERROR e si ignora. */
+    private static void testRiseChoice() throws Exception {
+        Path mDir = Files.createTempDirectory("chartest");
+        Path mFile = mDir.resolve("x.properties");
+        Files.writeString(mFile, "rise=a\nrise.diretto=b\n");
+        LogTest.assertEquals(new RiseChoice("a", Map.of(HitKind.DIRETTO, "b")), CharacterSheet.from("x", ConfigLoader.load(mFile)).rise(), "preferenze");
+        CharacterSheet[] c = {null};
+        Files.writeString(mFile, "name=X\n");
+        List<String> l = AnimationLibraryTest.problems(() -> c[0] = CharacterSheet.from("x", ConfigLoader.load(mFile)));
+        LogTest.assertEquals(RiseChoice.NONE, c[0].rise(), "nessuna preferenza");
+        LogTest.assertTrue(l.stream().noneMatch(r -> r.contains("rise")), "nessun WARN: " + l);
+        Files.writeString(mFile, "rise.esplosione=../x\n");
+        l = AnimationLibraryTest.problems(() -> c[0] = CharacterSheet.from("x", ConfigLoader.load(mFile)));
+        LogTest.assertEquals(RiseChoice.NONE, c[0].rise(), "nome non valido ignorato");
+        LogTest.assertTrue(l.stream().anyMatch(r -> r.contains("[ERROR]") && r.contains("rise.esplosione")), "ERROR: " + l);
+        Log.configure(LogLevel.OFF, Map.of(), null);
     }
 
     private static void testInvalidStat() throws Exception {

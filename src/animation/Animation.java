@@ -41,11 +41,17 @@ public record Animation(String id, Advance advance, Support support, double dura
         return this.between(n - 1, 0, (i == 0 ? x + 1 - fLast : x - fLast) / fGap);
     }
 
-    /** Inclinazione di tutto il corpo all'avanzamento u (gradi). */
+    /** Inclinazione di tutto il corpo all'avanzamento u (gradi), su terreno in piano. */
     public double turnAt(double u) {
+        return this.turnAt(u, 0);
+    }
+
+    /** @param fSlope pendenza del terreno (gradi), positiva se scende nel verso in cui guarda */
+    public double turnAt(double u, double fSlope) {
         Span s = this.span(u);
-        double a = this.keys.get(s.from()).turn(), b = this.keys.get(s.to()).turn();
-        return a + (b - a) * s.u();
+        Key a = this.keys.get(s.from()), b = this.keys.get(s.to());
+        double fFrom = a.turn() + a.slope() * fSlope, fTo = b.turn() + b.slope() * fSlope;
+        return fFrom + (fTo - fFrom) * s.u();
     }
 
     /** Avanzamento a cui si volta verso chi lo ha colpito; 1 = alla fine. */

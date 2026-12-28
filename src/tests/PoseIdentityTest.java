@@ -101,17 +101,6 @@ public class PoseIdentityTest {
                 }
             }
         }
-        c = character(State.GROUNDED);
-        c.bRising = true;
-        c.bTouched = true;
-        c.fRiseFrom = 80;
-        c.fRiseSlope = 20;
-        for (double u = 0; u <= 1; u += 0.02) {
-            c.fRise = u;
-            c.fTilt = 80 * (1 - u);
-            c.fLying = 1 - u;
-            check(c, 0, 0, "si rialza " + u);
-        }
         LogTest.assertTrue(nChecked > 10000, "pose confrontate: " + nChecked);
     }
 }

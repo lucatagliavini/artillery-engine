@@ -15,5 +15,11 @@
   // Quanto ci si abbassa atterrando (0-1).
   "atterraggio": {"durata": 0.24, "intensita": 0.7},
   // Strada di un ciclo del passo, in altezze della figura.
-  "ciclo_passo": 0.9444444444444444
+  "ciclo_passo": 0.9444444444444444,
+  // Come ci si rialza dopo ogni tipo di colpo. La scheda di un personaggio puo' cambiarlo (rise, rise.<colpo>).
+  "rialzi": {
+    "mischia": "rialzo_scattante",
+    "diretto": "rialzo_fatica",
+    "esplosione": "rialzo_comico"
+  }
 }

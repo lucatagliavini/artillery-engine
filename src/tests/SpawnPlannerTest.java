@@ -1,5 +1,8 @@
 package tests;
 
+import animation.AnimationLibrary;
+import core.Settings;
+import game.character.RiseRules;
 import core.config.CharacterSettings;
 import core.config.CharacterSettings.SpawnMode;
 import core.config.CharacterSheet;
@@ -103,7 +106,7 @@ public class SpawnPlannerTest {
                 TerrainMask m = TerrainGenerator.generate(W, H, nSeed, ms);
                 PhysicsEvents ev = new PhysicsEvents();
                 World w = TerrainCollisionTest.world(m, PhysicsSettings.defaults(), ev);
-                w.registerSystem(new CharacterStateSystem(cs, ev));
+                w.registerSystem(new CharacterStateSystem(cs, ev, () -> null, new RiseRules(AnimationLibrary.load(Settings.ANIMATIONS_DIR))));
                 List<Spot> mSpots = plan(m, SpawnMode.RANDOM, nSeed);
                 LogTest.assertEquals(8, mSpots.size(), "posti");
                 List<Entity> mAll = new ArrayList<>();

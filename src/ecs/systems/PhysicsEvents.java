@@ -4,6 +4,7 @@ import ecs.Entity;
 import ecs.GameSystem;
 import ecs.Stage;
 import ecs.World;
+import ecs.components.HitKind;
 import ecs.components.SleepComponent;
 import ecs.components.VelocityComponent;
 import math.Vector2D;
@@ -38,8 +39,9 @@ public final class PhysicsEvents implements GameSystem {
      * Corpo spinto da un'esplosione (uno per esplosione) o da un colpo diretto.
      * @param speed velocita' data dalla spinta (px/s), non quella totale del corpo
      * @param fromX centro dell'esplosione, con fromY
+     * @param kind che colpo era
      */
-    public record Pushed(Entity entity, double speed, double fromX, double fromY) implements Event {
+    public record Pushed(Entity entity, double speed, double fromX, double fromY, HitKind kind) implements Event {
     }
 
     /**
@@ -75,7 +77,7 @@ public final class PhysicsEvents implements GameSystem {
      * @param fromX da dove arriva il colpo, con fromY
      * @param fMaxSpeed velocita' massima del corpo dopo la spinta (px/s)
      */
-    public void push(World w, Entity e, double dvx, double dvy, double fromX, double fromY, double fMaxSpeed) {
+    public void push(World w, Entity e, double dvx, double dvy, double fromX, double fromY, double fMaxSpeed, HitKind kind) {
         Vector2D v = w.getComponent(e, VelocityComponent.class).vVelocity;
         double vx = v.getX() + dvx, vy = v.getY() + dvy, fSpeed = Math.hypot(vx, vy);
         double fScale = fSpeed > fMaxSpeed ? fMaxSpeed / fSpeed : 1.0;
@@ -85,7 +87,7 @@ public final class PhysicsEvents implements GameSystem {
             mSleep.bAsleep = false;
             mSleep.nCalmSteps = 0;
         }
-        this.add(new Pushed(e, Math.hypot(dvx, dvy), fromX, fromY));
+        this.add(new Pushed(e, Math.hypot(dvx, dvy), fromX, fromY, kind));
     }
 
     /** Segnala che un colpo diretto ha centrato e in (x, y), arrivando nel verso (dirX, dirY). */

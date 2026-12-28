@@ -2,7 +2,6 @@ package graphics.puppet;
 
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
-import game.character.Tumble;
 import animation.AnimationLibrary;
 import animation.Channel;
 import animation.Face;
@@ -51,8 +50,12 @@ public record PuppetPose(
         AnimationLibrary a = Settings.animations();
         Moment m = new Moment(fTime, c.fWalked / (a.cast().stepCycle() * fHeight), Math.min(1, c.fWindup), Math.hypot(vx, vy), vy, c.fTiltSpeed,
                 c.bTouched ? c.fLieSlope : fSlope);
+        if (c.bRising) {
+            // Se intanto il terreno e' sparito, prosegue cadendo: gli appoggi li mette RiseLayout, solo a terra.
+            Moment mRise = new Moment(fTime, 0, c.fRise, 0, 0, 0, c.fRiseSlope);
+            return from(c.mRise.sample(mRise, a::get)).turned(c.fTilt, 0);
+        }
         PuppetPose p = standing(a, c, bActive, m);
-        if (c.bRising) return rising(a, c, p, m);
         if (c.fTilt == 0) return p;
         PuppetPose mFlight = flight(a, c, m).withFace(c.state == State.BLOWN ? Face.SHOCKED : p.face);
         double fFromUpright = Math.abs(Math.IEEEremainder(c.fTilt, 360));
@@ -61,7 +64,7 @@ public record PuppetPose(
 
     /** Come il personaggio si appoggia al terreno in questo istante. */
     public static Support supportOf(CharacterComponent c) {
-        if (c.bRising) return Support.piedi;
+        if (c.bRising) return Support.punti;
         return Settings.animations().of(situation(c)).support();
     }
 
@@ -71,17 +74,34 @@ public record PuppetPose(
                 f.get(Channel.coscia_lontana), f.get(Channel.ginocchio_lontano), f.get(Channel.respiro), 0, f.face(), 0, f.mirrorHead());
     }
 
-    /**
-     * Si rialza dopo un volo: dalla posa in cui si e' fermato raccoglie braccia e gambe restando disteso, si raddrizza
-     * raccolto, poi da abbassato si alza nella posa normale p.
-     */
-    private static PuppetPose rising(AnimationLibrary a, CharacterComponent c, PuppetPose p, Moment m) {
-        double fTuck = Tumble.tuck(c), fRoll = Tumble.roll(c), fStand = Tumble.stand(c);
-        PuppetPose mBall = pose(a, "abbassato", m);
-        if (fStand > 0) return mBall.mix(p, fStand);
-        PuppetPose mStart = pose(a, "fermo", m).mix(flight(a, c, m), smooth(Math.abs(c.fRiseFrom) / FLIGHT_TILT));
-        return mStart.mix(mBall, fTuck).withFace(fRoll < 0.5 ? Face.SHOCKED : Face.NORMAL)
-                .turned(c.fTilt, c.fRiseSlope * (1 - fRoll));
+    /** Posa da cui comincia a rialzarsi: quella in cui si e' fermato. */
+    static PuppetPose fallen(CharacterComponent c, double fTime) {
+        AnimationLibrary a = Settings.animations();
+        Moment m = new Moment(fTime, 0, 0, 0, 0, 0, c.fRiseSlope);
+        return pose(a, "fermo", m).mix(flight(a, c, m), smooth(Math.abs(c.fRiseFrom) / FLIGHT_TILT)).turned(c.fRiseFrom, c.fRiseSlope);
+    }
+
+    /** Posa a cui arriva quando si e' rialzato. */
+    static PuppetPose risen(CharacterComponent c, boolean bActive, double fTime, double fSlope) {
+        PuppetPose p = pose(Settings.animations(), "fermo", new Moment(fTime, 0, 0, 0, 0, 0, fSlope));
+        return bActive ? p.aiming(c.fAim, c.nFacing, Face.AIMING) : p;
+    }
+
+    /** Gli angoli della posa, senza l'inclinazione di tutto il corpo. */
+    Frame frame() {
+        double[] a = new double[Channel.values().length];
+        a[Channel.busto.ordinal()] = this.lean;
+        a[Channel.testa.ordinal()] = this.head;
+        a[Channel.braccio_vicino.ordinal()] = this.nearArm;
+        a[Channel.gomito_vicino.ordinal()] = this.nearElbow;
+        a[Channel.braccio_lontano.ordinal()] = this.farArm;
+        a[Channel.gomito_lontano.ordinal()] = this.farElbow;
+        a[Channel.coscia_vicina.ordinal()] = this.nearThigh;
+        a[Channel.ginocchio_vicino.ordinal()] = this.nearKnee;
+        a[Channel.coscia_lontana.ordinal()] = this.farThigh;
+        a[Channel.ginocchio_lontano.ordinal()] = this.farKnee;
+        a[Channel.respiro.ordinal()] = this.breath;
+        return new Frame(a, this.face, this.mirrorHead);
     }
 
     /** Situazione, tra quelle di Cast.SITUATIONS, senza contare i passaggi dall'una all'altra. */

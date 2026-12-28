@@ -145,13 +145,13 @@ public final class Puppet {
         return mOut;
     }
 
-    /** Stessi pezzi nello stesso ordine: w = 0 la prima figura, w = 1 la seconda. */
+    /** Stessi pezzi nello stesso ordine: w = 0 la prima figura, w = 1 la seconda. Gli angoli girano dal lato piu' corto. */
     static List<Placed> blend(List<Placed> a, List<Placed> b, double w) {
         List<Placed> mOut = new ArrayList<>(a.size());
         for (int i = 0; i < a.size(); i++) {
             Placed p = a.get(i), q = b.get(i);
             mOut.add(new Placed(p.part(), p.layer(), p.far(), p.x() + (q.x() - p.x()) * w, p.y() + (q.y() - p.y()) * w,
-                    p.angle() + (q.angle() - p.angle()) * w));
+                    p.angle() + Math.IEEEremainder(q.angle() - p.angle(), 2 * Math.PI) * w));
         }
         return mOut;
     }

@@ -3,9 +3,13 @@ package graphics.puppet;
 import animation.Animation;
 import animation.Channel;
 import animation.Contact;
+import animation.Easing;
 import animation.Frame;
 import animation.Key;
 import animation.Moment;
+import core.Settings;
+import ecs.components.CharacterComponent;
+import game.character.Tumble;
 import graphics.puppet.Puppet.Ground;
 import graphics.puppet.Puppet.Joint;
 import graphics.puppet.Puppet.Placed;
@@ -32,10 +36,13 @@ public final class RiseLayout {
     /** Quanto il bacino puo' spostarsi, in avanti o in basso, per arrivare agli appoggi lontani (0,1 figure). */
     private static final double MAX_PULL = 0.1 * PuppetParts.FIGURE_HEIGHT;
     /** Quanto il busto puo' chinarsi in piu' per arrivare a terra con le mani (gradi), e distanza tra bacino e spalle. */
-    private static final double MAX_LEAN = 30, SHOULDER_HEIGHT = 250;
+    private static final double MAX_LEAN = 10, SHOULDER_HEIGHT = 250;
+    /** All'inizio gli arti finiti nel terreno ne escono tante volte piu' in fretta del passaggio alla prima posa. */
+    private static final double LIFT_RATE = 6;
     private static final int PASSES = 5, PULL_PASSES = 6, SOLE_PASSES = 4;
 
     private static final Set<Contact> HANDS = EnumSet.of(Contact.mano_vicina, Contact.mano_lontana);
+    private static final Set<Contact> FEET = EnumSet.of(Contact.piede_vicino, Contact.piede_lontano);
 
     /** Parti che, se finiscono sotto terra, alzano tutto il corpo (con la testa). */
     private static final Set<Contact> BODY = EnumSet.of(Contact.ginocchio_vicino, Contact.ginocchio_lontano, Contact.sedere, Contact.pancia);
@@ -55,6 +62,9 @@ public final class RiseLayout {
     private final Function<String, Animation> mOthers;
     private final double fBuild, fSlope;
     private final Ground mGround;
+    /** Risultato di solve: angoli con gli arti sulle prese, e bacino. */
+    private Frame solved;
+    private Body body;
 
 
     private RiseLayout(Animation a, Function<String, Animation> mOthers, double fBuild, Ground g) {
@@ -73,12 +83,49 @@ public final class RiseLayout {
      * @param mOthers animazione per id, per le pose prese da altre
      */
     public static List<Placed> layout(Animation a, double u, Function<String, Animation> mOthers, double fBuild, Ground g) {
-        return new RiseLayout(a, mOthers, fBuild, g).at(u);
+        return new RiseLayout(a, mOthers, fBuild, g).at(u, null, 1);
     }
 
-    private List<Placed> at(double u) {
+    /**
+     * Personaggio che si rialza da terra: parte dalla posa in cui si e' fermato e arriva a quella in piedi.
+     * @param bActive e' di turno: finisce mirando
+     * @param fTime tempo di gioco (s)
+     * @param mNear terreno vicino ai piedi, per la figura in piedi
+     * @param mFar terreno fino a un'altezza di figura
+     */
+    public static List<Placed> layout(CharacterComponent c, boolean bActive, double fTime, Ground mNear, Ground mFar) {
+        Animation a = c.mRise;
+        double fBuild = c.mSheet.build(), fEntry = Tumble.entry(c);
+        PuppetPose mStart = fEntry < 1 ? PuppetPose.fallen(c, fTime) : null;
+        List<Placed> l = new RiseLayout(a, Settings.animations()::get, fBuild, mFar).at(c.fRise, mStart, fEntry);
+        // Nell'ultimo tratto passa alla figura in piedi, coi piedi che si adattano come da fermo.
+        double fFrom = a.keys().size() < 2 ? 0 : a.keys().get(a.keys().size() - 2).at();
+        double w = Easing.morbida.apply(Math.max(0, (c.fRise - fFrom) / (1 - fFrom)));
+        if (w <= 0) return l;
+        return Puppet.blend(l, Puppet.layout(PuppetPose.risen(c, bActive, fTime, mNear.slope()), fBuild, mNear, true), w);
+    }
+
+    /** @param mStart posa da cui si parte, null se e' gia' lasciata; e = quanto la si e' lasciata, da 0 a 1 */
+    private List<Placed> at(double u, PuppetPose mStart, double e) {
         Animation.Span s = this.mAnimation.span(u);
         Frame f = this.frame(u);
+        if (mStart == null) return this.solve(s, f);
+        List<Placed> l = this.solve(s, f), lStart = Puppet.layout(mStart, this.fBuild);
+        // Si mescolano gli angoli e il bacino, non i pezzi: cosi' gli arti restano attaccati.
+        double[] a = this.solved.angles().clone(), b = mStart.frame().angles();
+        for (int i = 0; i < a.length; i++) a[i] = b[i] + (near(a[i], b[i]) - b[i]) * e;
+        Joint p = joint(lStart, Part.TORSO, false);
+        Body q = this.body;
+        Body mBody = new Body(p.x() + (q.x - p.x()) * e, p.y() + (q.y - p.y()) * e, mStart.turn() + (q.turn - mStart.turn()) * e);
+        Ground g = this.solidGround(mBody.x);
+        // Anche gli arti tolti dal terreno arrivano poco alla volta: chi e' disteso puo' averli un po' dentro.
+        Frame m = new Frame(a, f.face(), f.mirrorHead());
+        double[] r = this.grip(m, mBody, Map.of(), g).angles();
+        for (int i = 0; i < r.length; i++) r[i] = a[i] + (near(r[i], a[i]) - a[i]) * Math.min(1, e * LIFT_RATE);
+        return this.pieces(new Frame(r, f.face(), f.mirrorHead()), mBody);
+    }
+
+    private List<Placed> solve(Animation.Span s, Frame f) {
         Body a = this.figure(s.from()), b = this.figure(s.to());
         double e = s.u();
         Body mBody = new Body(a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e, a.turn + (b.turn - a.turn) * e);
@@ -92,11 +139,13 @@ public final class RiseLayout {
         for (int i = 0; i < PASSES; i++) {
             this.pull(mPull, mStart.moved(0, fRaise), mWritten, mGrips, g);
             mBody = mStart.moved(mPull[0], mPull[1] + fRaise);
-            f = this.leaned(mWritten, f, mStart.moved(0, fRaise), mBody, mGrips, g);
+            f = this.leaned(mWritten, f, mStart, mStart.moved(mPull[0], mPull[1]), mGrips, g);
             fRaise += Math.min(0, this.clearance(this.pieces(this.grip(f, mBody, mGrips, g), mBody), g));
             mBody = mStart.moved(mPull[0], mPull[1] + fRaise);
         }
-        return this.pieces(this.grip(f, mBody, mGrips, g), mBody);
+        this.body = mBody;
+        this.solved = this.grip(f, mBody, mGrips, g);
+        return this.pieces(this.solved, mBody);
     }
 
     // ---- pose chiave ----
@@ -128,9 +177,12 @@ public final class RiseLayout {
             if (c == Contact.sedere || c == Contact.pancia) continue;
             boolean bFrom = this.touches(s.from(), c), bTo = this.touches(s.to(), c);
             if (!bFrom && !bTo) continue;
-            // La presa e' quella della posa in cui l'appoggio e' cominciato.
-            int k = bFrom ? s.from() : s.to();
-            while (bFrom && k > 0 && this.touches(k - 1, c)) k--;
+            // La presa e' quella della posa in cui l'appoggio e' cominciato. I piedi che restano a terra fino alla fine si posano
+            // invece subito dove staranno in piedi: cosi' alla fine non scivolano, nemmeno sui pendii.
+            int k = bFrom ? s.from() : s.to(), nLast = this.mAnimation.keys().size() - 1, n = s.to();
+            while (bTo && n < nLast && this.touches(n + 1, c)) n++;
+            if (FEET.contains(c) && bTo && n == nLast) k = nLast;
+            else while (bFrom && k > 0 && this.touches(k - 1, c)) k--;
             Body mBody = this.figure(k);
             m.put(c, new Grip(this.point(this.pieces(this.frame(this.mAnimation.keys().get(k).at()), mBody), c).x(),
                     (bFrom ? 1 - s.u() : 0) + (bTo ? s.u() : 0)));

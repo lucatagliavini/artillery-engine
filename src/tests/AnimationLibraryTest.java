@@ -41,7 +41,7 @@ public class AnimationLibraryTest {
     }
 
     @FunctionalInterface
-    private interface Action {
+    interface Action {
         void run() throws Exception;
     }
 

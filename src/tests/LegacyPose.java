@@ -2,12 +2,11 @@ package tests;
 
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
-import game.character.Tumble;
 import animation.Face;
 import math.MathUtils;
 
 /**********************************************************************************************
- * Copia delle pose scritte nel codice prima dei file (2026-12-28): PoseIdentityTest controlla che i file diano le stesse.
+ * Copia delle pose scritte nel codice prima dei file (2026-12-28), senza il rialzarsi, rifatto: PoseIdentityTest controlla che i file diano le stesse.
  * Posa di una marionetta che guarda a destra. Angoli in gradi: gli arti partono da 0 (appesi in giu') e
  * crescono in avanti; gomito e ginocchio sono la piega rispetto al pezzo sopra.
  * @param lean inclinazione del busto in avanti
@@ -59,24 +58,10 @@ public record LegacyPose(
      */
     public static LegacyPose of(CharacterComponent c, boolean bActive, double vx, double vy, double fTime, double fHeight) {
         LegacyPose p = standing(c, bActive, vy, fTime, fHeight);
-        if (c.bRising) return rising(c, p, fTime);
         if (c.fTilt == 0) return p;
         LegacyPose mFlight = flight(c, Math.hypot(vx, vy), fTime).withFace(c.state == State.BLOWN ? Face.SHOCKED : p.face);
         double fFromUpright = Math.abs(Math.IEEEremainder(c.fTilt, 360));
         return p.mix(mFlight, smooth(fFromUpright / FLIGHT_TILT)).turned(c.fTilt, c.bTouched ? c.fLieSlope : 0);
-    }
-
-    /**
-     * Si rialza dopo un volo: dalla posa in cui si e' fermato raccoglie braccia e gambe restando disteso, si raddrizza
-     * raccolto, poi da abbassato si alza nella posa normale p.
-     */
-    private static LegacyPose rising(CharacterComponent c, LegacyPose p, double fTime) {
-        double fTuck = Tumble.tuck(c), fRoll = Tumble.roll(c), fStand = Tumble.stand(c);
-        LegacyPose mBall = crouch(fTime);
-        if (fStand > 0) return mBall.mix(p, fStand);
-        LegacyPose mStart = idle(fTime).mix(flight(c, 0, fTime), smooth(Math.abs(c.fRiseFrom) / FLIGHT_TILT));
-        return mStart.mix(mBall, fTuck).withFace(fRoll < 0.5 ? Face.SHOCKED : Face.NORMAL)
-                .turned(c.fTilt, c.fRiseSlope * (1 - fRoll));
     }
 
     private static LegacyPose standing(CharacterComponent c, boolean bActive, double vy, double fTime, double fHeight) {

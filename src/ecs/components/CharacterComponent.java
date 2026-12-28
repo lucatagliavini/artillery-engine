@@ -1,5 +1,6 @@
 package ecs.components;
 
+import animation.Animation;
 import core.config.CharacterSheet;
 import ecs.Component;
 
@@ -51,8 +52,10 @@ public class CharacterComponent implements Component {
     public double fRise = 0.0;
     public double fRiseFrom = 0.0;
     public double fRiseSlope = 0.0;
-    /** Durata del rialzarsi in corso (s). */
-    public double fRiseDuration = 1.0;
+    /** Animazione del rialzarsi in corso: resta la stessa anche se intanto i file si ricaricano. */
+    public Animation mRise = null;
+    /** Che cosa lo ha fatto volare via l'ultima volta. */
+    public HitKind hitKind = HitKind.ESPLOSIONE;
     /** Dopo un volo, appena si alza, si gira verso questa x del mondo (chi ha sparato); NaN = nessuna. */
     public double fLookX = Double.NaN;
     /** In aria per un salto, non per una caduta. */

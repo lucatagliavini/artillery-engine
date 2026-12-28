@@ -129,7 +129,10 @@ public final class CharacterRenderSystem implements GameSystem {
         this.mRenderer.pushTransform();
         this.mRenderer.translate(i.position().getX(), fFeet);
         this.mRenderer.scale(k * c.nFacing, k);
-        List<Placed> l = Puppet.layout(mPose, c.mSheet.build(), mGround, c.state == State.GROUNDED && mSupport == Support.piedi);
+        List<Placed> l = mSupport == Support.punti && c.state == State.GROUNDED
+                ? RiseLayout.layout(c, i.active(), fTime, mGround,
+                        x -> groundOffsetFar(this.mMask, i.position().getX() + x * k * c.nFacing, fFeet, this.mSettings.height()) / k)
+                : Puppet.layout(mPose, c.mSheet.build(), mGround, c.state == State.GROUNDED && mSupport == Support.piedi);
         // In aria e mentre si rialza non mira: niente arma in mano.
         Held mWeapon = i.active() && c.state == State.GROUNDED && !c.bRising ? this.mHeld.get() : null;
         for (int n = 0; n < l.size(); n++) {

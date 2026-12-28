@@ -1,5 +1,6 @@
 package animation;
 
+import ecs.components.HitKind;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.core.json.JsonReadFeature;
@@ -12,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -169,14 +171,18 @@ public final class AnimationReader {
     }
 
     private static Cast cast(Node n) throws AnimationException {
-        n.keys("animazioni", "stacco_caduta", "stacco_salto", "atterraggio", "ciclo_passo");
+        n.keys("animazioni", "stacco_caduta", "stacco_salto", "atterraggio", "ciclo_passo", "rialzi");
         Node a = n.need("animazioni"), l = n.need("atterraggio");
         a.keys(Cast.SITUATIONS.toArray(String[]::new));
         l.keys("durata", "intensita");
         Map<String, String> m = new HashMap<>();
         for (String s : Cast.SITUATIONS) m.put(s, a.need(s).id());
+        Node r = n.need("rialzi");
+        r.keys(Arrays.stream(HitKind.values()).map(HitKind::key).toArray(String[]::new));
+        Map<HitKind, String> mRises = new EnumMap<>(HitKind.class);
+        for (HitKind k : HitKind.values()) mRises.put(k, r.need(k.key()).id());
         return new Cast(m, n.need("stacco_caduta").number(1e-3, 10), n.need("stacco_salto").number(1e-3, 10),
-                l.need("durata").number(1e-3, 10), l.need("intensita").number(0, 1), n.need("ciclo_passo").number(1e-3, 10));
+                l.need("durata").number(1e-3, 10), l.need("intensita").number(0, 1), n.need("ciclo_passo").number(1e-3, 10), mRises);
     }
 
     // ---- nodi ----

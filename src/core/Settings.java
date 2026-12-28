@@ -16,6 +16,7 @@ import core.log.Log;
 import core.log.LogCategory;
 import core.log.LogLevel;
 import effects.climate.ClimateDef;
+import game.character.RiseRules;
 import game.weapon.WeaponCatalog;
 
 import java.nio.file.Path;
@@ -124,6 +125,7 @@ public final class Settings {
         mWeapons = WeaponCatalog.load(WEAPONS_DIR);
         mClimate = ClimateDef.load(CLIMATES_DIR, mMapSettings.climate());
         mAnimations = AnimationLibrary.load(ANIMATIONS_DIR);
+        RiseRules.check(mTeams, mAnimations);
 
         mCurrent = mSettings;
         return mSettings;
@@ -240,5 +242,11 @@ public final class Settings {
     public static synchronized AnimationLibrary animations() {
         get();
         return mAnimations;
+    }
+
+    /** Rilegge i file delle animazioni; quelle sbagliate restano com'erano. */
+    public static synchronized void reloadAnimations() {
+        animations().reload();
+        RiseRules.check(mTeams, mAnimations);
     }
 }

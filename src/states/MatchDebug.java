@@ -137,7 +137,7 @@ final class MatchDebug {
         if (this.mCheatAmmo.isJustPressed()) this.mMatch.mWeapons.toggleInfiniteAmmo();
         if (this.mCheatTime.isJustPressed()) this.mMatch.mWeapons.toggleInfiniteTime();
         if (this.mCheatWeapons.isJustPressed()) this.mMatch.mWeapons.giveAll(Settings.weapons());
-        if (this.mReloadAnimations.isJustPressed()) Settings.animations().reload();
+        if (this.mReloadAnimations.isJustPressed()) Settings.reloadAnimations();
         if (this.mSplash.isJustPressed()) this.debugSplash(vWorld.getX(), bHeavy);
         if (this.mSpawn.isJustPressed()) {
             if (bHeavy) this.debugDebris(vWorld.getX(), vWorld.getY(), 12);
@@ -337,7 +337,8 @@ final class MatchDebug {
                 case "climate" -> this.mMatch.setClimate(ClimateDef.load(Settings.CLIMATES_DIR, a.get(0).equals("none") ? "" : a.get(0)),
                         a.size() > 1 ? Double.parseDouble(a.get(1)) : 1.0);
                 case "wind" -> this.mMatch.setWind(Double.parseDouble(a.get(0)));
-                case "animations" -> Settings.animations().reload();
+                case "animations" -> Settings.reloadAnimations();
+                case "rise" -> this.mMatch.mRiseRules.force(a.get(0).equals("auto") ? null : a.get(0));
                 case "quit" -> Platform.exit();
                 default -> Log.warn(LogCategory.CORE, "Comando di debug sconosciuto: " + mCommand.name());
             }

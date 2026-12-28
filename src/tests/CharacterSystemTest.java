@@ -1,5 +1,9 @@
 package tests;
 
+import animation.AnimationLibrary;
+import core.Settings;
+import ecs.components.HitKind;
+import game.character.RiseRules;
 import core.config.CharacterSettings;
 import core.config.CharacterSheet;
 import core.config.ExplosionSettings;
@@ -39,6 +43,7 @@ public class CharacterSystemTest {
     private static final double PUSH = 2800.0;
     private static final int W = 1200, H = 600, FLOOR = 400;
     private static final CharacterSettings SETTINGS = CharacterSettings.defaults();
+    private static final RiseRules RISES = new RiseRules(AnimationLibrary.load(Settings.ANIMATIONS_DIR));
     private static final double AIM = CharacterControllerSystem.aimHeight(SETTINGS);
 
     public static void runAllTests() {
@@ -53,6 +58,9 @@ public class CharacterSystemTest {
         testFallsWhenGroundRemoved();
         testBlownWhileWalking();
         testTumble();
+        testLastPushDecides();
+        testHitWhileRising();
+        testGroundLostWhileRising();
         testLiesAlongSlope();
         testLooksAtShooter();
         testBlownOnLandingStep();
@@ -83,7 +91,10 @@ public class CharacterSystemTest {
     private static final class Scene {
         final TerrainMask m = new TerrainMask(W, H);
         final World w = new World();
+        final PhysicsEvents ev = new PhysicsEvents();
         final ExplosionSystem x;
+        /** Da eseguire durante lo step, al posto di un'arma. */
+        Runnable mPush = null;
         CharacterCommand mCommand = CharacterCommand.NONE;
         /** Chi spara, per CharacterStateSystem. */
         Entity mShooter = null;
@@ -91,17 +102,21 @@ public class CharacterSystemTest {
         Scene() {
             TerrainCollisionTest.fill(this.m, 0, FLOOR, W, H, TerrainMask.DIRT);
             PhysicsSettings ps = PhysicsSettings.defaults();
-            PhysicsEvents ev = new PhysicsEvents();
             ExplosionSettings d = ExplosionSettings.defaults();
             this.x = new ExplosionSystem(this.m, new ExplosionSettings(d.push(), d.blastFactor(), d.lift(), d.maxSpeed(), 0,
                     d.shake(), d.hitStop(), d.smolderPoints(), d.smolderTime()), new Random(7), () -> 0, (e, n) -> { }, ev);
             this.w.registerSystem(ev);
-            this.w.registerSystem(new CharacterControllerSystem(this.m, SETTINGS, e -> this.mCommand));
+            this.w.registerSystem(new CharacterControllerSystem(this.m, SETTINGS, e -> this.command()));
             this.w.registerSystem(new MotionSystem(ps, () -> 0.0));
             this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, ev));
             this.w.registerSystem(this.x);
-            this.w.registerSystem(new CharacterStateSystem(SETTINGS, ev, () -> this.mShooter));
+            this.w.registerSystem(new CharacterStateSystem(SETTINGS, ev, () -> this.mShooter, RISES));
             this.w.registerSystem(new LifetimeSystem());
+        }
+
+        private CharacterCommand command() {
+            if (this.mPush != null) this.mPush.run();
+            return this.mCommand;
         }
 
         /** Personaggio gia' a terra in x. */
@@ -127,6 +142,24 @@ public class CharacterSystemTest {
                 if (this.ch(e).state == State.GROUNDED) return;
             }
             LogTest.assertTrue(false, "a terra entro " + fMax + " s, stato " + this.ch(e).state);
+        }
+
+        /** Personaggio fatto volare via e a meta' del rialzo. */
+        Entity rising(double x) {
+            Entity e = this.standing(x);
+            this.x.explode(this.pos(e).getX() - 25, FLOOR - 5, 40, PUSH);
+            this.w.update(DT);
+            this.untilGrounded(e, 15);
+            while (this.ch(e).bRising && this.ch(e).fRise < 0.3) this.w.update(DT);
+            LogTest.assertTrue(this.ch(e).bRising, "si sta rialzando");
+            return e;
+        }
+
+        /** Spinta verso destra durante lo step, come da un'arma. */
+        void pushAfterClear(Entity e, double fSpeed, HitKind k) {
+            this.mPush = () -> this.ev.push(this.w, e, fSpeed, 0, 0, FLOOR, 900, k);
+            this.w.update(DT);
+            this.mPush = null;
         }
 
         CharacterComponent ch(Entity e) {
@@ -329,9 +362,59 @@ public class CharacterSystemTest {
         s.mCommand = walk(1);
         s.run(0.05);
         near(x, s.pos(e).getX(), 0, "mentre si rialza non cammina");
-        s.run(2.0);
+        s.run(2.5);
         near(0, c.fTilt, 0, "in piedi");
         LogTest.assertTrue(s.pos(e).getX() > x, "ora cammina");
+    }
+
+    /** Il modo di rialzarsi segue l'ultimo colpo che lo ha fatto volare, anche nello stesso step; una spinta debole non conta. */
+    private static void testLastPushDecides() {
+        for (boolean bSameStep : new boolean[] {true, false}) {
+            Scene s = new Scene();
+            Entity e = s.standing(600);
+            if (!bSameStep) s.pushAfterClear(e, 200, HitKind.DIRETTO);
+            s.x.explode(s.pos(e).getX() - 25, FLOOR - 5, 40, PUSH);
+            if (bSameStep) s.pushAfterClear(e, 200, HitKind.DIRETTO);
+            else s.w.update(DT);
+            LogTest.assertEquals(HitKind.ESPLOSIONE, s.ch(e).hitKind, "l'ultima spinta, stesso step " + bSameStep);
+        }
+        Scene s = new Scene();
+        Entity e = s.standing(600);
+        s.pushAfterClear(e, 200, HitKind.DIRETTO);
+        LogTest.assertEquals(State.BLOWN, s.ch(e).state, "vola via");
+        LogTest.assertEquals(HitKind.DIRETTO, s.ch(e).hitKind, "colpo diretto");
+        s.pushAfterClear(e, 20, HitKind.MISCHIA);
+        LogTest.assertEquals(HitKind.DIRETTO, s.ch(e).hitKind, "una spinta debole non conta");
+    }
+
+    /** Colpito mentre si rialza: vola di nuovo, partendo dall'inclinazione che aveva. */
+    private static void testHitWhileRising() {
+        Scene s = new Scene();
+        Entity e = s.rising(600);
+        CharacterComponent c = s.ch(e);
+        double fTilt = c.fTilt;
+        int nFacing = c.nFacing;
+        s.x.explode(s.pos(e).getX() - 25 * nFacing, FLOOR - 5, 40, PUSH);
+        s.w.update(DT);
+        LogTest.assertEquals(State.BLOWN, c.state, "vola di nuovo");
+        LogTest.assertTrue(!c.bRising, "non si rialza piu'");
+        LogTest.assertEquals(nFacing, c.nFacing, "stesso verso");
+        near(fTilt, c.fTilt, 15, "riparte dall'inclinazione che aveva");
+    }
+
+    /** Il terreno sparisce mentre si rialza: cade, e alla fine e' in piedi piu' in basso. */
+    private static void testGroundLostWhileRising() {
+        Scene s = new Scene();
+        Entity e = s.rising(600);
+        double y = s.pos(e).getY();
+        TerrainCollisionTest.fill(s.m, 0, FLOOR, W, FLOOR + 100, TerrainMask.EMPTY);
+        s.w.getComponent(e, SleepComponent.class).bAsleep = false;
+        s.run(0.1);
+        LogTest.assertEquals(State.AIRBORNE, s.ch(e).state, "cade");
+        s.run(3);
+        LogTest.assertEquals(State.GROUNDED, s.ch(e).state, "di nuovo a terra");
+        near(y + 100, s.pos(e).getY(), 1, "piu' in basso");
+        LogTest.assertTrue(!s.ch(e).bRising && s.ch(e).fTilt == 0, "in piedi");
     }
 
     /** Rialzandosi guarda chi ha sparato (a destra, oltre dove atterra); se non c'e', l'esplosione (a sinistra). */
@@ -348,7 +431,7 @@ public class CharacterSystemTest {
             LogTest.assertTrue(s.pos(e).getX() < 1100, "atterra prima del tiratore: " + s.pos(e).getX());
             s.run(0.1);
             LogTest.assertEquals(1, c.nFacing, "non si gira mentre si raccoglie");
-            s.run(2.0);
+            s.run(2.5);
             LogTest.assertEquals(bShooter ? 1 : -1, c.nFacing, bShooter ? "guarda chi ha sparato" : "guarda l'esplosione");
         }
     }

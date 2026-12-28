@@ -72,6 +72,11 @@ public final class AnimationLibrary {
         return this.mContent.animations().containsKey(mId);
     }
 
+    /** Vero se l'animazione c'e' e serve a rialzarsi (appoggio a punti). */
+    public boolean rises(String mId) {
+        return this.has(mId) && this.get(mId).support() == Support.punti;
+    }
+
     /** Animazione di una situazione (Cast.SITUATIONS). */
     public Animation of(String mSituation) {
         String mId = this.cast().animations().get(mSituation);

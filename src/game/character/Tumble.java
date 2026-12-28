@@ -1,7 +1,10 @@
 package game.character;
 
+import animation.Animation;
 import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
+
+import java.util.function.Function;
 
 /**********************************************************************************************
  * Assetto di chi e' sbalzato. Il corpo e' un solo pezzo rigido tirato da una molla smorzata: nel primo volo si
@@ -21,13 +24,8 @@ public final class Tumble {
     private static final double FLOOR_NY = -0.5;
     /** Molla: prontezza (rad/s) nel seguire il volo e il pendio e nel raddrizzarsi in aria, smorzamento (1 = nessuna oscillazione). */
     private static final double FLIGHT_STIFFNESS = 16.0, RISE_STIFFNESS = 6.0, FLIGHT_DAMPING = 0.8, RISE_DAMPING = 1.0;
-    /**
-     * Fasi del rialzarsi da fermo (character.riseTime), in frazioni: fino a TUCK_PART porta le ginocchia sotto di se'
-     * restando disteso, fino a ROLL_PART si raddrizza raccolto, poi da abbassato si alza in piedi.
-     */
-    private static final double TUCK_PART = 0.25, ROLL_PART = 0.6;
-    /** Chi si ferma senza essersi disteso, quasi dritto, si rialza prima: durata minima rispetto a riseTime. */
-    private static final double MIN_RISE_PART = 0.35;
+    /** Passaggio dalla posa in cui si e' fermato all'animazione del rialzarsi: tempo (s), e al massimo questa parte della durata. */
+    private static final double ENTRY_TIME = 0.15, ENTRY_PART = 0.2;
     /** Chi striscia via senza staccarsi da terra dopo questo tempo e' comunque sul suolo (s). */
     private static final double SKID_TIME = 0.15;
     /** Tempo per distendere braccia e gambe a contatto col suolo (s). */
@@ -49,28 +47,19 @@ public final class Tumble {
         c.bRising = false;
     }
 
-    /** Fase del rialzarsi in cui raccoglie braccia e gambe: da 0 (disteso) a 1 (raccolto). */
-    public static double tuck(CharacterComponent c) {
-        return smooth(c.fRise / TUCK_PART);
-    }
-
-    /** Fase del rialzarsi in cui si raddrizza: da 0 (disteso) a 1 (dritto, abbassato). */
-    public static double roll(CharacterComponent c) {
-        return smooth((c.fRise - TUCK_PART) / (ROLL_PART - TUCK_PART));
-    }
-
-    /** Fase del rialzarsi in cui si alza: da 0 (abbassato) a 1 (in piedi). */
-    public static double stand(CharacterComponent c) {
-        return smooth((c.fRise - ROLL_PART) / (1 - ROLL_PART));
+    /** Quanto ha lasciato la posa in cui si e' fermato, da 0 a 1: poi vale solo l'animazione. */
+    public static double entry(CharacterComponent c) {
+        double fDuration = c.mRise.duration();
+        return smooth(c.fRise * fDuration / Math.min(ENTRY_TIME, ENTRY_PART * fDuration));
     }
 
     /**
      * @param bContact a contatto col terreno in questo step
      * @param nx normale del terreno nell'ultimo contatto (verso l'esterno), con ny
-     * @param fRiseTime tempo per rialzarsi da disteso (s)
+     * @param mRise sceglie l'animazione quando comincia a rialzarsi
      */
     public static void update(CharacterComponent c, double vx, double vy, boolean bContact, double nx, double ny,
-                              double fRiseTime, double fDt) {
+                              Function<CharacterComponent, Animation> mRise, double fDt) {
         boolean bFlying = c.state == State.BLOWN;
         if (!bContact) c.bLifted = true;
         // Il terreno da cui parte non conta: lo tocca ancora nello step della spinta.
@@ -85,7 +74,7 @@ public final class Tumble {
         boolean bLying = bOnFloor || (!bFlying && c.bTouched);
         c.fLying += Math.max(-fDt / LIE_TIME, Math.min(fDt / LIE_TIME, (bLying ? 1 : 0) - c.fLying));
         if (!bFlying) {
-            rise(c, fRiseTime, fDt);
+            rise(c, mRise, fDt);
             return;
         }
         double fTarget = 0;
@@ -103,19 +92,18 @@ public final class Tumble {
         c.fTilt += c.fTiltSpeed * fDt;
     }
 
-    /** A terra dopo un volo: si raccoglie raddrizzandosi, poi si alza in piedi. */
-    private static void rise(CharacterComponent c, double fRiseTime, double fDt) {
+    /** A terra dopo un volo: si rialza come dice l'animazione scelta. */
+    private static void rise(CharacterComponent c, Function<CharacterComponent, Animation> mRise, double fDt) {
         if (!c.bRising) {
             if (c.fTilt == 0) return;
+            c.mRise = mRise.apply(c);
             c.bRising = true;
             c.fRise = 0;
             c.fRiseFrom = Math.IEEEremainder(c.fTilt, 360);
             c.fRiseSlope = c.bTouched ? c.fLieSlope : 0;
-            double fPart = c.bTouched ? 1 : Math.max(MIN_RISE_PART, Math.min(1, Math.abs(c.fRiseFrom) / LYING_TILT));
-            c.fRiseDuration = fRiseTime * fPart;
         }
-        c.fRise = Math.min(1, c.fRise + fDt / c.fRiseDuration);
-        c.fTilt = c.fRiseFrom * (1 - roll(c));
+        c.fRise = Math.min(1, c.fRise + fDt / c.mRise.duration());
+        c.fTilt = c.fRiseFrom + (c.mRise.turnAt(c.fRise, c.fRiseSlope) - c.fRiseFrom) * entry(c);
         c.fTiltSpeed = 0;
         if (c.fRise >= 1) {
             c.bRising = false;

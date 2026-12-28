@@ -158,7 +158,8 @@ public class AnimationReaderTest {
     static final String CAST = """
             {"animazioni": {"fermo": "fermo", "cammino": "marcia", "abbassato": "abbassato", "carica_salto": "carica_salto",
               "salto": "salto", "volo": "volo", "disteso": "disteso"},
-             "stacco_caduta": 0.2, "stacco_salto": 0.08, "atterraggio": {"durata": 0.24, "intensita": 0.7}, "ciclo_passo": 0.9}
+             "stacco_caduta": 0.2, "stacco_salto": 0.08, "atterraggio": {"durata": 0.24, "intensita": 0.7}, "ciclo_passo": 0.9,
+             "rialzi": {"mischia": "rialzo_scattante", "diretto": "rialzo_fatica", "esplosione": "rialzo_comico"}}
             """;
 
     private static void testCast() throws Exception {
@@ -166,7 +167,7 @@ public class AnimationReaderTest {
         Cast c = AnimationReader.readCast(write(mDir, "personaggio", CAST));
         LogTest.assertEquals("marcia", c.animations().get("cammino"), "animazione del cammino");
         LogTest.assertTrue(c.fallTime() == 0.2 && c.jumpPushTime() == 0.08 && c.landingTime() == 0.24 && c.landingAmount() == 0.7 && c.stepCycle() == 0.9, "tempi");
-        for (String mBad : List.of(CAST.replace("\"volo\": \"volo\", ", ""), CAST.replace("0.24", "0"), CAST.replace("0.9", "-1"))) {
+        for (String mBad : List.of(CAST.replace("\"volo\": \"volo\", ", ""), CAST.replace("0.24", "0"), CAST.replace("0.9", "-1"), CAST.replace("\"mischia\"", "\"boh\""))) {
             try {
                 AnimationReader.readCast(write(mDir, "personaggio", mBad));
             } catch (AnimationException e) {

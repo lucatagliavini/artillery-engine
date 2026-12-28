@@ -47,6 +47,7 @@ import game.weapon.WeaponDef;
 import game.weapon.WeaponSystem;
 import game.character.CharacterControllerSystem;
 import game.character.CharacterStateSystem;
+import game.character.RiseRules;
 import game.character.PlayerControls;
 import game.team.SpawnPlanner;
 import game.team.Squads;
@@ -126,6 +127,8 @@ public class MatchState extends GameState {
     private AmbientRenderer mAmbientRenderer;
 
     protected PhysicsEvents mEvents;
+    /** Come ci si rialza dopo un volo; le prove possono imporre un'animazione. */
+    protected final RiseRules mRiseRules = new RiseRules(Settings.animations());
     protected Squads mSquads;
     protected TurnFlow mTurnFlow;
     protected WeaponSystem mWeapons;
@@ -276,7 +279,7 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(this.mWaterSystem);
         this.mWorld.registerSystem(new ProjectileSystem(this.mEvents, this.mExplosions, mCharacter.height()));
         this.mWorld.registerSystem(this.mExplosions);
-        this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents, () -> this.mSquads.active()));
+        this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents, () -> this.mSquads.active(), this.mRiseRules));
         this.mWorld.registerSystem(new DebrisSpinSystem());
         this.mWorld.registerSystem(new LifetimeSystem());
         this.mWorld.registerSystem(new CharacterRenderSystem(this.mRenderer, this.mCamera, () -> this.mSquads.active(), mCharacter,

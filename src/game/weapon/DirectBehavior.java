@@ -2,6 +2,7 @@ package game.weapon;
 
 import ecs.Entity;
 import ecs.World;
+import ecs.components.HitKind;
 import ecs.components.MassComponent;
 import game.Bodies;
 import terrain.TerrainMask;
@@ -34,7 +35,8 @@ public record DirectBehavior(WeaponParams.Direct params) implements WeaponBehavi
             s.events().struck(h.character(), h.x(), h.y(), Math.cos(s.aim()), Math.sin(s.aim()));
             // La spinta dell'arma vale per la stazza normale: chi pesa di piu' vola meno, come con le esplosioni.
             double fPush = s.weapon().push() * Bodies.CHARACTER_MASS / s.world().getComponent(h.character(), MassComponent.class).fMass;
-            s.events().push(s.world(), h.character(), Math.cos(s.aim()) * fPush, Math.sin(s.aim()) * fPush, s.x(), s.y(), s.explosions().maxSpeed());
+            s.events().push(s.world(), h.character(), Math.cos(s.aim()) * fPush, Math.sin(s.aim()) * fPush, s.x(), s.y(), s.explosions().maxSpeed(),
+                    HitKind.DIRETTO);
         } else if (h.terrain() && s.weapon().radius() > 0) {
             s.explosions().hole(h.x(), h.y(), s.weapon().radius(), HOLE_DEBRIS);
         }

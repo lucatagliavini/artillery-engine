@@ -1,0 +1,70 @@
+// Scattante: si da' una spinta con le mani e atterra accucciato.
+{
+  "avanza": "stato",
+  "appoggio": "punti",
+  "durata": 0.5,
+  "faccia": "SHOCKED",
+  "pose": [
+    {
+      // disteso
+      "a": 0,
+      "appoggi": ["pancia"],
+      "rotazione": 90, "pendenza": 1, "sposta": -0.09,
+      "angoli": {
+        "busto": 0, "testa": 5,
+        "braccio_vicino": 6, "gomito_vicino": 112, "braccio_lontano": 20, "gomito_lontano": 130,
+        "coscia_vicina": 4, "ginocchio_vicino": 12, "coscia_lontana": -2, "ginocchio_lontano": 12
+      }
+    },
+    {
+      // mani puntate, corpo raccolto
+      "a": 0.24, "arrivo": "morbida",
+      "appoggi": ["mano_vicina", "mano_lontana"],
+      "rotazione": 58, "pendenza": 0.7, "sposta": -0.09,
+      "angoli": {
+        "busto": 40, "testa": 20,
+        "braccio_vicino": 10, "gomito_vicino": 40, "braccio_lontano": -20, "gomito_lontano": 80,
+        "coscia_vicina": 60, "ginocchio_vicino": 90, "coscia_lontana": 50, "ginocchio_lontano": 85
+      }
+    },
+    {
+      // spinta: gambe sotto, in aria
+      "a": 0.45, "arrivo": "morbida",
+      "sposta": -0.05, "altezza": 0.1, "faccia": "NORMAL",
+      "angoli": {
+        "busto": 40, "testa": 10,
+        "braccio_vicino": 40, "gomito_vicino": 40, "braccio_lontano": 60, "gomito_lontano": 40,
+        "coscia_vicina": 85, "ginocchio_vicino": 110, "coscia_lontana": 95, "ginocchio_lontano": 110
+      }
+    },
+    {
+      // atterra accucciato
+      "a": 0.72, "arrivo": "morbida",
+      "appoggi": ["piede_vicino", "piede_lontano"],
+      "sposta": -0.067, "faccia": "NORMAL",
+      "angoli": {
+        "busto": 36, "testa": 8,
+        "braccio_vicino": 50, "gomito_vicino": 40, "braccio_lontano": 60, "gomito_lontano": 40,
+        "coscia_vicina": 60, "ginocchio_vicino": 95, "coscia_lontana": 78, "ginocchio_lontano": 97
+      }
+    },
+    {
+      // quasi in piedi, si volta
+      "a": 0.85, "arrivo": "morbida",
+      "appoggi": ["piede_vicino", "piede_lontano"],
+      "sposta": -0.02, "faccia": "NORMAL", "voltati": true,
+      "angoli": {
+        "busto": 16, "testa": 4,
+        "braccio_vicino": 22, "gomito_vicino": 20, "braccio_lontano": 30, "gomito_lontano": 22,
+        "coscia_vicina": 28, "ginocchio_vicino": 46, "coscia_lontana": 40, "ginocchio_lontano": 50
+      }
+    },
+    {
+      // in piedi
+      "a": 1, "arrivo": "morbida",
+      "appoggi": ["piede_vicino", "piede_lontano"],
+      "faccia": "NORMAL",
+      "come": "fermo"
+    }
+  ]
+}

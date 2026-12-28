@@ -1,5 +1,8 @@
 package tests;
 
+import animation.AnimationLibrary;
+import core.Settings;
+import game.character.RiseRules;
 import core.config.CharacterSettings;
 import core.config.CharacterSheet;
 import core.config.ExplosionSettings;
@@ -135,7 +138,7 @@ public class WeaponSystemTest {
             this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, this.ev));
             this.w.registerSystem(new ProjectileSystem(this.ev, this.x, cs.height()));
             this.w.registerSystem(this.x);
-            this.w.registerSystem(new CharacterStateSystem(cs, this.ev, this.s::active));
+            this.w.registerSystem(new CharacterStateSystem(cs, this.ev, this.s::active, new RiseRules(AnimationLibrary.load(Settings.ANIMATIONS_DIR))));
             this.w.registerSystem(new LifetimeSystem());
             this.run(1);
         }

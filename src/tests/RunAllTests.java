@@ -42,6 +42,7 @@ public class RunAllTests {
         AnimationReaderTest.runAllTests();
         AnimationLibraryTest.runAllTests();
         PoseIdentityTest.runAllTests();
+        RiseLayoutTest.runAllTests();
         PuppetTest.runAllTests();
         CharacterRenderTest.runAllTests();
         CameraControllerTest.runAllTests();

@@ -185,6 +185,24 @@ public final class CharacterRenderSystem implements GameSystem {
         return n == 0 ? Double.NaN : fSum / n;
     }
 
+    /**
+     * Come groundOffset ma per punti lontani dai piedi, fino a fReach (px) sopra o sotto. Dalla quota dei piedi si va verso
+     * la superficie, senza attraversare vuoti: in una grotta trova il pavimento, non il soffitto.
+     */
+    public static double groundOffsetFar(TerrainMask m, double x, double fFeet, double fReach) {
+        double fSum = 0;
+        int n = 0;
+        for (int dx = -GROUND_SPAN; dx <= GROUND_SPAN; dx++) {
+            int nX = (int) Math.floor(x) + dx, y = (int) Math.floor(fFeet);
+            boolean bSolid = m.isSolid(nX, y);
+            while (Math.abs(y - fFeet) <= fReach && m.isSolid(nX, y) == bSolid) y += bSolid ? -1 : 1;
+            if (Math.abs(y - fFeet) > fReach) continue;
+            fSum += (bSolid ? y + 1 : y) - fFeet;
+            n++;
+        }
+        return n == 0 ? Double.NaN : fSum / n;
+    }
+
     private void drawAim(Item i) {
         double fDistance = this.mSettings.height() * AIM_DISTANCE;
         double x = i.position().getX() + Math.cos(i.c().fAim) * fDistance;

@@ -38,18 +38,18 @@ public final class Puppet {
 
     // Giunti, misurati sul manichino; spalle e anche si allargano con la corporatura.
     private static final double FAR_SHOULDER_X = 98, FAR_SHOULDER_Y = -256, NEAR_SHOULDER_X = -100, NEAR_SHOULDER_Y = -250;
-    private static final double ELBOW_X = -12, ELBOW_Y = 189.52;
-    private static final double FAR_HIP_X = 44, NEAR_HIP_X = -42, HIP_Y = -18;
-    private static final double KNEE_X = -10, KNEE_Y = 186.56;
+    static final double ELBOW_X = -12, ELBOW_Y = 189.52;
+    static final double FAR_HIP_X = 44, NEAR_HIP_X = -42, HIP_Y = -18;
+    static final double KNEE_X = -10, KNEE_Y = 186.56;
     private static final double NECK_X = 12, NECK_Y = -322;
     /** Profilo della suola rispetto al ginocchio, dal tacco alla punta (uguale in tutti i fogli entro 6 unita'). */
-    private static final double[][] SOLE = {{-50, 240}, {-31, 249}, {0, 254}, {60, 254}, {114, 249}, {130, 242}};
+    static final double[][] SOLE = {{-50, 240}, {-31, 249}, {0, 254}, {60, 254}, {114, 249}, {130, 242}};
     /** Centro della suola, dove si misura il terreno. */
-    private static final double SOLE_X = 30;
+    static final double SOLE_X = 30;
     /** Centro attorno a cui gira chi e' sbalzato: quanto sta sopra il bacino, e quanto sopra il terreno da steso. */
     private static final double CENTER_Y = 90, LYING_Y = 165;
     /** Ingombro di pugno, testa e bacino (centro rispetto al giunto, raggio): chi si rialza poggia sul punto piu' basso. */
-    private static final double FIST_Y = 187, FIST_RADIUS = 55, HEAD_Y = -130, HEAD_RADIUS = 135, SEAT_RADIUS = 75;
+    static final double FIST_Y = 187, FIST_RADIUS = 55, HEAD_Y = -130, HEAD_RADIUS = 135, SEAT_RADIUS = 75;
     /**
      * Sotto questa inclinazione (gradi) chi si rialza passa per gradi alla figura dritta coi piedi piantati, che piega
      * la gamba piu' lunga finche' poggiano entrambi i piedi: senza, all'ultimo grado la figura scatterebbe.
@@ -146,7 +146,7 @@ public final class Puppet {
     }
 
     /** Stessi pezzi nello stesso ordine: w = 0 la prima figura, w = 1 la seconda. */
-    private static List<Placed> blend(List<Placed> a, List<Placed> b, double w) {
+    static List<Placed> blend(List<Placed> a, List<Placed> b, double w) {
         List<Placed> mOut = new ArrayList<>(a.size());
         for (int i = 0; i < a.size(); i++) {
             Placed p = a.get(i), q = b.get(i);
@@ -157,7 +157,7 @@ public final class Puppet {
     }
 
     /** Distanza dal terreno del fondo di un cerchio (positiva se sospeso); infinita dove il terreno manca. */
-    private static double gap(Ground mGround, Joint j, double fRadius) {
+    static double gap(Ground mGround, Joint j, double fRadius) {
         double g = mGround.at(j.x);
         return Double.isNaN(g) ? Double.POSITIVE_INFINITY : g - (j.y + fRadius);
     }
@@ -185,7 +185,7 @@ public final class Puppet {
         return fHips + f.y() > (Double.isNaN(g) ? fDefault : g) - fUp + SOLE_DEPTH;
     }
 
-    private static List<Placed> pieces(PuppetPose p, double fBuild, Joint mHips) {
+    static List<Placed> pieces(PuppetPose p, double fBuild, Joint mHips) {
         Joint mTorso = mHips.child(0, 0, -p.lean());
         double fRise = 1 + p.breath();
         // Le braccia non seguono l'inclinazione del busto: i loro angoli sono rispetto alla verticale.
@@ -234,7 +234,7 @@ public final class Puppet {
     }
 
     /** Giunto con la sua rotazione, in gradi antiorari a schermo: da appeso in giu' verso avanti. */
-    private record Joint(double x, double y, double degrees) {
+    record Joint(double x, double y, double degrees) {
 
         Joint child(double dx, double dy, double fDegrees) {
             double a = Math.toRadians(this.degrees);

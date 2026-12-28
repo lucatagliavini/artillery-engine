@@ -29,6 +29,7 @@ public class ConfigTest {
         testMapInvalid();
         testTerrainMaterial();
         testAmbientLight();
+        testClimate();
         testWaterDefaults();
         testLiquidType();
         testPhysicsDefaults();
@@ -221,6 +222,20 @@ public class ConfigTest {
         LogTest.assertEquals(1.6, Settings.water().damping(), "acqua: smorzamento");
         LogTest.assertEquals(220.0, Settings.water().waveSpeed(), "acqua: velocita' delle onde");
         LogTest.assertEquals(1.0, Settings.water().ambientSpeed(), "acqua: sottofondo");
+    }
+
+    /** Clima: vuoto = quello del tema, none = spento. */
+    private static void testClimate() throws Exception {
+        Settings.load(writeMapConfig("terrain.material=ice\nclimate=\n"), null);
+        LogTest.assertEquals("neve", Settings.map().climate(), "clima del tema");
+        LogTest.assertEquals("neve", Settings.climate().id(), "clima caricato");
+        Settings.load(writeMapConfig("terrain.material=ice\nclimate=none\n"), null);
+        LogTest.assertEquals("", Settings.map().climate(), "spento");
+        Settings.load(writeMapConfig("terrain.material=plain\nclimate=\n"), null);
+        LogTest.assertEquals("", Settings.map().climate(), "PLAIN non ha clima");
+        Settings.load(writeMapConfig("climate=sabbia\nclimate.intensity=9\n"), null);
+        LogTest.assertEquals("sabbia", Settings.map().climate(), "clima esplicito");
+        LogTest.assertEquals(1.0, Settings.map().climateIntensity(), "intensita' non valida -> default");
     }
 
     private static void testWaterDefaults() throws Exception {

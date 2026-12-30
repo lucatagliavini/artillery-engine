@@ -59,6 +59,7 @@ public class RunAllTests {
         LightMapTest.runAllTests();
         LightSourcesTest.runAllTests();
         DamageRulesTest.runAllTests();
+        FigureHitTest.runAllTests();
         FramePacerTest.runAllTests();
         CameraShakeTest.runAllTests();
         ClimateDefTest.runAllTests();

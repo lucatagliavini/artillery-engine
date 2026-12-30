@@ -27,8 +27,8 @@ import java.util.function.Supplier;
 
 /**********************************************************************************************
  * Toglie vita ai personaggi (design M5, sez. 5.2): chi e' centrato prende il danno dell'arma per la zona colpita, chi e' vicino a
- * un'esplosione un danno che cala con la distanza da tutta la figura. Chi finisce sott'acqua muore subito. Legge la fisica senza cambiarla. Va registrato dopo
- * ExplosionSystem e prima di CharacterStateSystem: le figure sono ancora com'erano al momento del colpo.
+ * un'esplosione un danno che cala con la distanza da tutta la figura. Chi finisce sott'acqua muore subito.
+ * Legge la fisica senza cambiarla. Va registrato dopo ExplosionSystem e prima di CharacterStateSystem: le figure sono ancora com'erano al momento del colpo.
  */
 public final class DamageSystem implements GameSystem {
 

@@ -69,6 +69,23 @@ Consigli dalle prove:
 - tra due pose lontane lasciare almeno 0,1 s;
 - `pendenza` alta (0,7–1) quando le mani sono a terra, 0 quando pesa sui piedi.
 
+## Volo di chi è colpito
+
+| Animazione | Quando |
+|---|---|
+| `colpito` | primi istanti (`durata_colpo` in `personaggio.json`) |
+| `volo` | a testa avanti: colpito alle spalle |
+| `volo_indietro` | sulla schiena: colpito di fronte. Al primo contatto a corpo quasi orizzontale rotola a pancia sotto |
+| `disteso` | da quando tocca il suolo, anche nei rimbalzi |
+
+Qui le pose sono solo l'intenzione: gli arti le inseguono come molle e restano indietro quando il corpo è spinto, rimbalza o gira. Quindi
+niente onde nei file: il movimento in più viene dal blocco `inerzia` di `personaggio.json`:
+
+- `arti`, `giunture` (gomiti e ginocchia), `tronco` (busto e testa), `a_terra`: `prontezza` da 1 a 40, più alta = arriva prima alla posa;
+  `smorzamento` da 0,05 a 1,5, più basso = oscilla di più, 1 = si ferma senza oscillare;
+- `spinta`: quanto scuotono colpi e rimbalzi (0 = niente); `colpo_massimo`: velocità massima che danno (gradi/s);
+- `rotazione`: quanto gli arti restano indietro quando il corpo gira (0–1).
+
 ## Rialzarsi
 
 | Animazione | Durata | Regola generale |

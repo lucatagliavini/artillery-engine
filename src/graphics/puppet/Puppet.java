@@ -51,11 +51,6 @@ public final class Puppet {
     /** Ingombro di pugno, testa e bacino (centro rispetto al giunto, raggio): chi si rialza poggia sul punto piu' basso. */
     static final double FIST_Y = 187, FIST_RADIUS = 55, HEAD_Y = -130, HEAD_RADIUS = 135, SEAT_RADIUS = 75;
     /**
-     * Sotto questa inclinazione (gradi) chi si rialza passa per gradi alla figura dritta coi piedi piantati, che piega
-     * la gamba piu' lunga finche' poggiano entrambi i piedi: senza, all'ultimo grado la figura scatterebbe.
-     */
-    private static final double UPRIGHT_BLEND = 15;
-    /**
      * Per accorciare una gamba il ginocchio si piega piu' della coscia: il piede resta quasi sotto l'anca. Da
      * abbassati (coscia quasi orizzontale) invece si piegano uguali: lo stinco resta com'e' e il piede sale dritto.
      */
@@ -90,14 +85,7 @@ public final class Puppet {
             // Disteso su un pendio conta l'angolo rispetto al terreno, non all'orizzontale.
             double a = Math.toRadians(p.turn() - p.slope() * Math.abs(Math.sin(Math.toRadians(p.turn()))));
             double fCenter = (CENTER_Y - fHips) * Math.abs(Math.cos(a)) + LYING_Y * Math.abs(Math.sin(a));
-            List<Placed> l = pieces(p, fBuild, new Joint(0, -fCenter, -p.turn()).child(0, CENTER_Y, 0));
-            if (!bPlanted) return l;
-            l = rest(l, fBuild, mGround);
-            double w = Math.abs(p.turn()) / UPRIGHT_BLEND;
-            if (w >= 1) return l;
-            PuppetPose mUpright = new PuppetPose(p.lean(), p.head(), p.nearArm(), p.nearElbow(), p.farArm(), p.farElbow(),
-                    p.nearThigh(), p.nearKnee(), p.farThigh(), p.farKnee(), p.breath(), 0, p.face(), 0, p.mirrorHead());
-            return blend(layout(mUpright, fBuild, mGround, true), l, w);
+            return pieces(p, fBuild, new Joint(0, -fCenter, -p.turn()).child(0, CENTER_Y, 0));
         }
         // Altezza dei piedi da terra nella posa in piano.
         double fNearUp = bPlanted ? 0 : -fHips - mNear.y(), fFarUp = bPlanted ? 0 : -fHips - mFar.y();
@@ -120,29 +108,6 @@ public final class Puppet {
         Placed p = l.get(l.size() - ARM_PIECES);
         Joint j = new Joint(p.x(), p.y(), -Math.toDegrees(p.angle())).child(0, FIST_Y, 0);
         return new Hand(j.x, j.y, p.angle() + Math.PI / 2);
-    }
-
-    /** Corpo inclinato che poggia a terra (si rialza): scende o sale finche' il suo punto piu' basso tocca il terreno. */
-    private static List<Placed> rest(List<Placed> l, double fBuild, Ground mGround) {
-        double fGap = Double.POSITIVE_INFINITY;
-        for (Placed q : l) {
-            if (q.layer() != Layer.FULL) continue;
-            Joint j = new Joint(q.x(), q.y(), -Math.toDegrees(q.angle()));
-            switch (q.part()) {
-                case SHIN -> {
-                    for (double[] v : SOLE) fGap = Math.min(fGap, gap(mGround, j.child(v[0] * Math.sqrt(fBuild), v[1], 0), 0));
-                }
-                case FOREARM -> fGap = Math.min(fGap, gap(mGround, j.child(0, FIST_Y, 0), FIST_RADIUS));
-                case HEAD -> fGap = Math.min(fGap, gap(mGround, j.child(0, HEAD_Y, 0), HEAD_RADIUS));
-                case THIGH -> fGap = Math.min(fGap, gap(mGround, j, SEAT_RADIUS));
-                default -> { }
-            }
-        }
-        if (fGap == Double.POSITIVE_INFINITY) return l;
-        double dy = fGap;
-        List<Placed> mOut = new ArrayList<>(l.size());
-        for (Placed q : l) mOut.add(new Placed(q.part(), q.layer(), q.far(), q.x(), q.y() + dy, q.angle()));
-        return mOut;
     }
 
     /** Stessi pezzi nello stesso ordine: w = 0 la prima figura, w = 1 la seconda. Gli angoli girano dal lato piu' corto. */

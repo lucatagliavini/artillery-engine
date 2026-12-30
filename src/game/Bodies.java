@@ -10,6 +10,7 @@ import ecs.components.CharacterComponent;
 import ecs.components.CircleColliderComponent;
 import ecs.components.DebrisComponent;
 import ecs.components.GravityComponent;
+import ecs.components.HealthComponent;
 import ecs.components.LifetimeComponent;
 import ecs.components.MassComponent;
 import ecs.components.ProjectileComponent;
@@ -20,6 +21,7 @@ import ecs.components.TransformComponent;
 import ecs.components.VelocityComponent;
 import ecs.components.WaterBodyComponent;
 import ecs.components.WindAffectedComponent;
+import game.damage.Blow;
 import game.weapon.WeaponDef;
 import math.Vector2D;
 import math.shape.Circle;
@@ -56,6 +58,7 @@ public final class Bodies {
         Entity e = body(w, x, y, 0, 0, CHARACTER_RADIUS,
                 CharacterSheet.scaled(CHARACTER_MASS, mSheet.bulk(), mSettings.statStep()), new BounceComponent(0.0, 1.0, -1));
         w.addComponent(e, new CharacterComponent(mSheet, nTeam));
+        w.addComponent(e, new HealthComponent((int) Math.round(CharacterSheet.scaled(mSettings.health(), mSheet.health(), mSettings.statStep()))));
         return e;
     }
 
@@ -85,13 +88,18 @@ public final class Bodies {
      * esplode al primo impatto (ProjectileSystem).
      */
     public static Entity projectile(World w, double x, double y, double vx, double vy, WeaponDef d, Entity mOwner, boolean bWind) {
+        return projectile(w, x, y, vx, vy, d, mOwner, Blow.teamOf(w, mOwner), bWind);
+    }
+
+    /** Come sopra, con la squadra di chi lo ha lanciato: per le bombe, che cadono quando lui puo' non esserci piu'. */
+    public static Entity projectile(World w, double x, double y, double vx, double vy, WeaponDef d, Entity mOwner, int nTeam, boolean bWind) {
         Entity e = w.createEntity();
         w.addComponent(e, new TransformComponent(new Vector2D(x, y), 0, 1));
         w.addComponent(e, new VelocityComponent(vx, vy));
         w.addComponent(e, new CircleColliderComponent(PROJECTILE_RADIUS));
         w.addComponent(e, new GravityComponent(1));
         w.addComponent(e, new WaterBodyComponent());
-        w.addComponent(e, new ProjectileComponent(d, mOwner, x, y));
+        w.addComponent(e, new ProjectileComponent(d, mOwner, nTeam, x, y));
         if (bWind) w.addComponent(e, new WindAffectedComponent(1));
         return e;
     }
@@ -100,7 +108,7 @@ public final class Bodies {
     public static Entity aircraft(World w, double x, double y, double fSpeed, double fHalf, double[] mDrops, WeaponDef d, Entity mOwner) {
         Entity e = w.createEntity();
         w.addComponent(e, new TransformComponent(new Vector2D(x, y), 0, 1));
-        w.addComponent(e, new AircraftComponent(d, mOwner, fSpeed, fHalf, mDrops));
+        w.addComponent(e, new AircraftComponent(d, mOwner, Blow.teamOf(w, mOwner), fSpeed, fHalf, mDrops));
         return e;
     }
 

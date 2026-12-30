@@ -10,6 +10,7 @@ import ecs.components.TransformComponent;
 import ecs.systems.ExplosionSystem;
 import ecs.systems.PhysicsEvents;
 import ecs.systems.PhysicsEvents.Impact;
+import game.damage.Blow;
 import math.Vector2D;
 
 import java.util.ArrayList;
@@ -46,7 +47,7 @@ public final class ProjectileSystem implements GameSystem {
             if (this.hitsCharacter(w, e, p, t.vPosition)) return;
             for (PhysicsEvents.Event v : this.mEvents.all()) {
                 if (v instanceof Impact i && i.entity().equals(e)) {
-                    this.explode(e, p, i.x(), i.y());
+                    this.explode(w, e, p, i.x(), i.y(), null);
                     return;
                 }
             }
@@ -63,15 +64,18 @@ public final class ProjectileSystem implements GameSystem {
         double ux = d < 1e-9 ? 0 : dx / d, uy = d < 1e-9 ? 1 : dy / d;
         FigureHit.Target t = FigureHit.first(w, p.bLeftOwner ? null : p.mOwner, p.fLastX, p.fLastY, ux, uy, d, r, this.fFigureHeight);
         if (t != null) {
-            this.explode(e, p, p.fLastX + ux * t.distance(), p.fLastY + uy * t.distance());
+            this.explode(w, e, p, p.fLastX + ux * t.distance(), p.fLastY + uy * t.distance(), t.character());
             return true;
         }
         if (!p.bLeftOwner) p.bLeftOwner = !FigureHit.touches(w, p.mOwner, vPos.getX(), vPos.getY(), r, this.fFigureHeight);
         return false;
     }
 
-    private void explode(Entity e, ProjectileComponent p, double x, double y) {
-        this.mExplosions.explode(x, y, p.mWeapon.radius(), p.mWeapon.push(), p.mWeapon.explosion());
+    /** @param mTarget personaggio centrato; null se ha toccato il terreno */
+    private void explode(World w, Entity e, ProjectileComponent p, double x, double y, Entity mTarget) {
+        double fHeight = mTarget == null ? Double.NaN : FigureHit.heightAt(w, mTarget, y, this.fFigureHeight);
+        this.mExplosions.explode(x, y, p.mWeapon.radius(), p.mWeapon.push(), p.mWeapon.explosion(),
+                new Blow(p.mWeapon.id(), p.nTeam, mTarget, fHeight, 1));
         this.mExploded.add(e);
     }
 }

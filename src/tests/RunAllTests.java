@@ -60,6 +60,7 @@ public class RunAllTests {
         LightSourcesTest.runAllTests();
         DamageRulesTest.runAllTests();
         FigureHitTest.runAllTests();
+        DamageSystemTest.runAllTests();
         FramePacerTest.runAllTests();
         CameraShakeTest.runAllTests();
         ClimateDefTest.runAllTests();

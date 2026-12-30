@@ -37,6 +37,7 @@ import ecs.systems.RenderSystem;
 import ecs.systems.TerrainCollisionSystem;
 import ecs.systems.WaterSystem;
 import game.Bodies;
+import game.damage.DamageSystem;
 import game.character.CharacterCommand;
 import game.weapon.AircraftSystem;
 import game.weapon.ProjectileSystem;
@@ -147,6 +148,7 @@ public class MatchState extends GameState {
 
     protected WaterSystem mWaterSystem;
     protected ExplosionSystem mExplosions;
+    protected DamageSystem mDamage;
     protected Smolder mSmolder;
     protected CameraShake mCameraShake;
     /** Step di simulazione da saltare (fermo immagine). */
@@ -281,6 +283,8 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(this.mWaterSystem);
         this.mWorld.registerSystem(new ProjectileSystem(this.mEvents, this.mExplosions, mCharacter.height()));
         this.mWorld.registerSystem(this.mExplosions);
+        this.mDamage = new DamageSystem(this.mEvents, this.mExplosions, Settings::damage, mCharacter.height(), Settings.teams().size());
+        this.mWorld.registerSystem(this.mDamage);
         this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents, () -> this.mSquads.active(), this.mRiseRules));
         this.mWorld.registerSystem(new DebrisSpinSystem());
         this.mWorld.registerSystem(new LifetimeSystem());

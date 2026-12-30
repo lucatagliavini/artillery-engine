@@ -1,5 +1,6 @@
 package ecs.systems;
 
+import core.config.DamageRules.Zone;
 import ecs.Entity;
 import ecs.GameSystem;
 import ecs.Stage;
@@ -7,6 +8,7 @@ import ecs.World;
 import ecs.components.HitKind;
 import ecs.components.SleepComponent;
 import ecs.components.VelocityComponent;
+import game.damage.Blow;
 import math.Vector2D;
 
 import java.util.ArrayList;
@@ -19,7 +21,7 @@ import java.util.List;
  */
 public final class PhysicsEvents implements GameSystem {
 
-    public sealed interface Event permits Impact, Pushed, Struck, Removed {
+    public sealed interface Event permits Impact, Pushed, Struck, Hurt, Removed {
         Entity entity();
     }
 
@@ -48,8 +50,19 @@ public final class PhysicsEvents implements GameSystem {
      * Personaggio centrato da un colpo diretto, che voli via o no: serve agli effetti.
      * @param x punto colpito, con y
      * @param dirX verso del colpo (unitario), con dirY
+     * @param blow da dove viene il danno; null = nessun danno
      */
-    public record Struck(Entity entity, double x, double y, double dirX, double dirY) implements Event {
+    public record Struck(Entity entity, double x, double y, double dirX, double dirY, Blow blow) implements Event {
+    }
+
+    /**
+     * Personaggio che ha perso vita.
+     * @param x cima della figura, con y
+     * @param amount vita tolta davvero
+     * @param zone zona centrata; null se era solo vicino a un'esplosione
+     * @param team squadra che ha sparato; -1 = nessuna
+     */
+    public record Hurt(Entity entity, double x, double y, int amount, Zone zone, int team) implements Event {
     }
 
     /** Corpo tolto dal mondo dalla fisica; l'entity e' gia' distrutta, resta valida come identita'. */
@@ -91,8 +104,13 @@ public final class PhysicsEvents implements GameSystem {
     }
 
     /** Segnala che un colpo diretto ha centrato e in (x, y), arrivando nel verso (dirX, dirY). */
-    public void struck(Entity e, double x, double y, double dirX, double dirY) {
-        this.add(new Struck(e, x, y, dirX, dirY));
+    public void struck(Entity e, double x, double y, double dirX, double dirY, Blow b) {
+        this.add(new Struck(e, x, y, dirX, dirY, b));
+    }
+
+    /** Segnala che e ha perso vita (vedi Hurt). */
+    public void hurt(Entity e, double x, double y, int nAmount, Zone z, int nTeam) {
+        this.add(new Hurt(e, x, y, nAmount, z, nTeam));
     }
 
     /** Eventi dell'ultimo step, in ordine (sola lettura). */

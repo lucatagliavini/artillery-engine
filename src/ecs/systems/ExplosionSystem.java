@@ -13,10 +13,12 @@ import ecs.components.SleepComponent;
 import ecs.components.TransformComponent;
 import ecs.components.VelocityComponent;
 import game.Bodies;
+import game.damage.Blow;
 import math.Vector2D;
 import terrain.TerrainMask;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Random;
@@ -36,8 +38,9 @@ public final class ExplosionSystem implements GameSystem {
     /**
      * Esplosione: centro, raggio del cratere, spinta (0 = solo un buco) e detriti se scava.
      * @param style animazione in weapons/esplosioni/; vuoto = nessuna
+     * @param blow da dove viene il danno; null = nessun danno
      */
-    public record Explosion(double x, double y, double radius, double push, int debris, String style) {
+    public record Explosion(double x, double y, double radius, double push, int debris, String style, Blow blow) {
     }
 
     /** Limite della spinta (px/s), molto oltre ogni maxSpeed: valori assurdi non diventano infiniti. */
@@ -76,21 +79,31 @@ public final class ExplosionSystem implements GameSystem {
 
     /** Come sopra, con l'animazione data. */
     public boolean explode(double x, double y, double fRadius, double fPush, String mStyle) {
-        return this.enqueue(x, y, fRadius, fPush, this.mSettings.debrisCount(), mStyle);
+        return this.explode(x, y, fRadius, fPush, mStyle, null);
+    }
+
+    /** Come sopra, con il danno. */
+    public boolean explode(double x, double y, double fRadius, double fPush, String mStyle, Blow b) {
+        return this.enqueue(x, y, fRadius, fPush, this.mSettings.debrisCount(), mStyle, b);
+    }
+
+    /** Esplosioni eseguite nell'ultimo step, in ordine (sola lettura). */
+    public List<Explosion> executed() {
+        return Collections.unmodifiableList(this.mRunning);
     }
 
     /** Solo un buco, con pochi detriti: niente spinta ne' animazione. */
     public boolean hole(double x, double y, double fRadius, int nDebris) {
-        return this.enqueue(x, y, fRadius, 0, nDebris, "");
+        return this.enqueue(x, y, fRadius, 0, nDebris, "", null);
     }
 
-    private boolean enqueue(double x, double y, double fRadius, double fPush, int nDebris, String mStyle) {
+    private boolean enqueue(double x, double y, double fRadius, double fPush, int nDebris, String mStyle, Blow b) {
         if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(fRadius) || !Double.isFinite(fPush)
                 || fRadius <= 0 || fPush < 0) {
             Log.warn(LogCategory.PHYSICS, "Esplosione non valida ignorata: (" + x + ", " + y + ") raggio " + fRadius + " spinta " + fPush);
             return false;
         }
-        this.mQueue.add(new Explosion(x, y, fRadius, fPush, nDebris, mStyle));
+        this.mQueue.add(new Explosion(x, y, fRadius, fPush, nDebris, mStyle, b));
         return true;
     }
 
@@ -108,10 +121,10 @@ public final class ExplosionSystem implements GameSystem {
     public void update(World mWorld, double fDeltaTime) {
         // Scambio delle liste: le esplosioni accodate durante l'esecuzione vanno allo step dopo.
         List<Explosion> mNow = this.mQueue;
+        this.mRunning.clear();
         this.mQueue = this.mRunning;
         this.mRunning = mNow;
         for (Explosion e : mNow) this.run(mWorld, e);
-        mNow.clear();
     }
 
     private void run(World mWorld, Explosion e) {

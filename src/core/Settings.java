@@ -5,6 +5,7 @@ import core.config.ConfigLoader;
 import core.config.CameraSettings;
 import core.config.CharacterSettings;
 import core.config.CharacterSheet;
+import core.config.DamageRules;
 import core.config.ExplosionSettings;
 import core.config.GameSettings;
 import core.config.MapSettings;
@@ -59,6 +60,9 @@ public final class Settings {
     private static WeaponCatalog mWeapons = null;
     private static ClimateDef mClimate = null;
     private static AnimationLibrary mAnimations = null;
+    private static DamageRules mDamage = null;
+    /** Cartella della configurazione in uso, per rileggerla. */
+    private static Path mConfigRoot = null;
 
 
     private Settings() {
@@ -125,6 +129,8 @@ public final class Settings {
         mWeapons = WeaponCatalog.load(WEAPONS_DIR);
         mClimate = ClimateDef.load(CLIMATES_DIR, mMapSettings.climate());
         mAnimations = AnimationLibrary.load(ANIMATIONS_DIR);
+        mDamage = DamageRules.load(mConfigDir, WEAPONS_DIR, null);
+        mConfigRoot = mConfigDir;
         RiseRules.check(mTeams, mAnimations);
 
         mCurrent = mSettings;
@@ -236,6 +242,20 @@ public final class Settings {
         mWeapons = null;
         mClimate = null;
         mAnimations = null;
+        mDamage = null;
+        mConfigRoot = null;
+    }
+
+    /** Danni delle armi (damage.properties e arma.properties). */
+    public static synchronized DamageRules damage() {
+        get();
+        return mDamage;
+    }
+
+    /** Rilegge i danni; i valori non validi restano quelli di prima. */
+    public static synchronized void reloadDamage() {
+        mDamage = DamageRules.load(mConfigRoot, WEAPONS_DIR, damage());
+        Log.info(LogCategory.CONFIG, "Danni riletti");
     }
 
     /** Animazioni dei personaggi (resources/animations). */

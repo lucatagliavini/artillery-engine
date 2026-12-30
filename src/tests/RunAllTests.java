@@ -58,6 +58,7 @@ public class RunAllTests {
         HitEffectsTest.runAllTests();
         LightMapTest.runAllTests();
         LightSourcesTest.runAllTests();
+        DamageRulesTest.runAllTests();
         FramePacerTest.runAllTests();
         CameraShakeTest.runAllTests();
         ClimateDefTest.runAllTests();

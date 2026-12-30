@@ -23,6 +23,7 @@ public class RunAllTests {
         BodiesTest.runAllTests();
         ExplosionSystemTest.runAllTests();
         CharacterSystemTest.runAllTests();
+        LimbInertiaTest.runAllTests();
         SpawnPlannerTest.runAllTests();
         SquadsTest.runAllTests();
         TurnFlowTest.runAllTests();

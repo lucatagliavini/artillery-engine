@@ -6,7 +6,9 @@
     "abbassato": "abbassato",
     "carica_salto": "carica_salto",
     "salto": "salto",
+    "colpito": "colpito",
     "volo": "volo",
+    "volo_indietro": "volo_indietro",
     "disteso": "disteso"
   },
   // Braccia che si alzano quando manca il terreno; stacco di un salto, da accucciato a disteso.
@@ -16,6 +18,19 @@
   "atterraggio": {"durata": 0.24, "intensita": 0.7},
   // Strada di un ciclo del passo, in altezze della figura.
   "ciclo_passo": 0.9444444444444444,
+  // Chi vola via tiene la posa del colpo per questo tempo, poi quella di volo.
+  "durata_colpo": 0.12,
+  // Gli arti di chi e' sbalzato inseguono la posa come una molla: prontezza (rad/s), smorzamento (1 = nessuna oscillazione).
+  "inerzia": {
+    "arti": {"prontezza": 13, "smorzamento": 0.45},
+    "giunture": {"prontezza": 11, "smorzamento": 0.4},
+    "tronco": {"prontezza": 16, "smorzamento": 0.7},
+    "a_terra": {"prontezza": 22, "smorzamento": 1},
+    // Quanto li scuotono spinte e rimbalzi, con un massimo (gradi/s), e quanto restano indietro se il corpo gira (0-1).
+    "spinta": 0.8,
+    "colpo_massimo": 900,
+    "rotazione": 0.5
+  },
   // Come ci si rialza dopo ogni tipo di colpo. La scheda di un personaggio puo' cambiarlo (rise, rise.<colpo>).
   "rialzi": {
     "mischia": "rialzo_scattante",

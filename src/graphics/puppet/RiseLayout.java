@@ -100,7 +100,9 @@ public final class RiseLayout {
         Animation a = c.mRise;
         double fBuild = c.mSheet.build(), fEntry = Tumble.entry(c);
         PuppetPose mStart = fEntry < 1 ? PuppetPose.fallen(c, fTime) : null;
-        List<Placed> l = new RiseLayout(a, Settings.animations()::get, fBuild, mFar).at(c.fRise, mStart, fEntry);
+        RiseLayout r = new RiseLayout(a, Settings.animations()::get, fBuild, mFar);
+        List<Placed> l = r.at(c.fRise, mStart, fEntry);
+        c.mShown = r.solved.angles().clone();
         // Nell'ultimo tratto passa alla figura in piedi, coi piedi che si adattano come da fermo.
         double fFrom = a.keys().size() < 2 ? 0 : a.keys().get(a.keys().size() - 2).at();
         double w = Easing.morbida.apply(Math.max(0, (c.fRise - fFrom) / (1 - fFrom)));
@@ -142,7 +144,8 @@ public final class RiseLayout {
         Frame m = new Frame(a, f.face(), f.mirrorHead());
         double[] r = this.grip(m, mBody, Map.of(), g).angles();
         for (int i = 0; i < r.length; i++) r[i] = a[i] + (near(r[i], a[i]) - a[i]) * Math.min(1, e * LIFT_RATE);
-        return this.pieces(new Frame(r, f.face(), f.mirrorHead()), mBody);
+        this.solved = new Frame(r, f.face(), f.mirrorHead());
+        return this.pieces(this.solved, mBody);
     }
 
     private List<Placed> solve(Animation.Span s, Frame f) {

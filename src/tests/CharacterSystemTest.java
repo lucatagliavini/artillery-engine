@@ -58,6 +58,9 @@ public class CharacterSystemTest {
         testFallsWhenGroundRemoved();
         testBlownWhileWalking();
         testTumble();
+        testFlightDirection();
+        testRollKeepsSilhouette();
+        testVerticalPush();
         testLastPushDecides();
         testHitWhileRising();
         testGroundLostWhileRising();
@@ -331,7 +334,7 @@ public class CharacterSystemTest {
             s.run(0.2);
             mEnd[k] = new double[]{s.vel(e).getX(), s.vel(e).getY(), s.pos(e).getX()};
             s.mCommand = CharacterCommand.NONE;
-            LogTest.assertTrue(s.ch(e).fTilt > 40 && s.ch(e).fTilt < 90, "inclinato in volo: " + s.ch(e).fTilt);
+            LogTest.assertTrue(s.ch(e).fTilt < -40 && s.ch(e).fTilt > -90, "sulla schiena in volo: " + s.ch(e).fTilt);
             s.untilGrounded(e, 15);
             s.run(1.5);
             near(0, s.ch(e).fTilt, 0, "di nuovo in piedi");
@@ -367,7 +370,79 @@ public class CharacterSystemTest {
         LogTest.assertTrue(s.pos(e).getX() > x, "ora cammina");
     }
 
-    /** Il modo di rialzarsi segue l'ultimo colpo che lo ha fatto volare, anche nello stesso step; una spinta debole non conta. */
+/** Colpito di fronte vola sulla schiena senza voltarsi, alle spalle a testa avanti; in ogni caso finisce prono e si rialza. */
+private static void testFlightDirection() {
+    double[][] mEnd = new double[2][];
+    for (int nSide : new int[] {1, -1}) {
+        for (int nFacing : new int[] {1, -1}) {
+            Scene s = new Scene();
+            Entity e = s.standing(1000);
+            CharacterComponent c = s.ch(e);
+            c.nFacing = nFacing;
+            s.x.explode(s.pos(e).getX() - 25 * nSide, FLOOR - 5, 40, PUSH * 0.6);
+            s.w.update(DT);
+            boolean bBackward = nFacing != nSide;
+            String mWhere = "spinto a " + nSide + ", guarda a " + nFacing;
+            LogTest.assertEquals(nFacing, c.nFacing, "non si volta: " + mWhere);
+            LogTest.assertEquals(bBackward, c.bBackward, "all'indietro: " + mWhere);
+            s.run(0.2);
+            LogTest.assertTrue(bBackward ? c.fTilt < -40 && c.fTilt > -90 : c.fTilt > 40 && c.fTilt < 90, "inclinato: " + c.fTilt + ", " + mWhere);
+            s.untilGrounded(e, 15);
+            LogTest.assertTrue(c.fTilt > 60 && !c.bBackward, "a pancia sotto: " + c.fTilt + ", " + mWhere);
+            LogTest.assertEquals(nSide, c.nFacing, "testa nel verso del volo: " + mWhere);
+            if (nSide == 1) mEnd[bBackward ? 1 : 0] = new double[] {s.pos(e).getX(), s.pos(e).getY()};
+            s.run(3);
+            near(0, c.fTilt, 0, "in piedi: " + mWhere);
+        }
+    }
+    LogTest.assertTrue(Arrays.equals(mEnd[0], mEnd[1]), "la traiettoria non dipende da dove guarda");
+}
+
+/** Rotolando a pancia sotto il corpo, visto di lato, non scatta; anche su un pendio. */
+private static void testRollKeepsSilhouette() {
+    for (int nSlope : new int[] {0, 1, -1}) {
+        Scene s = new Scene();
+        for (int x = 0; nSlope != 0 && x < W; x++) {
+            int y = FLOOR - 200 + nSlope * (x - 700) / 2;
+            TerrainCollisionTest.fill(s.m, x, Math.max(0, Math.min(FLOOR, y)), x + 1, FLOOR, TerrainMask.DIRT);
+        }
+        Entity e = Bodies.character(s.w, 700, (nSlope == 0 ? FLOOR : FLOOR - 200) - R - 8, sheet(3, 3, 3), 0, SETTINGS);
+        s.run(0.6);
+        CharacterComponent c = s.ch(e);
+        c.nFacing = -1;
+        s.x.explode(s.pos(e).getX() - 25, s.pos(e).getY() + 6, 30, PUSH * 0.4);
+        int nRolls = 0;
+        double fLast = 0;
+        for (int i = 0; i < 2400 && (c.state == State.BLOWN || i == 0); i++) {
+            int nBefore = c.nFacing;
+            s.w.update(DT);
+            double fNow = c.fTilt * c.nFacing;
+            if (nBefore != c.nFacing) nRolls++;
+            near(fLast, fNow, 14, "inclinazione a schermo, pendio " + nSlope + ", step " + i);
+            fLast = fNow;
+        }
+        LogTest.assertEquals(1, nRolls, "rotola una volta sola, pendio " + nSlope);
+        s.run(3);
+        near(0, c.fTilt, 0, "in piedi, pendio " + nSlope);
+    }
+}
+
+/** Spinta solo verso l'alto: vola nel verso in cui guarda. */
+private static void testVerticalPush() {
+    Scene s = new Scene();
+    Entity e = s.standing(600);
+    s.ch(e).nFacing = -1;
+    s.mPush = () -> s.ev.push(s.w, e, 0, -300, 600, FLOOR, 900, HitKind.DIRETTO);
+    s.w.update(DT);
+    s.mPush = null;
+    LogTest.assertEquals(State.BLOWN, s.ch(e).state, "vola");
+    LogTest.assertTrue(!s.ch(e).bBackward && s.ch(e).nFacing == -1, "nel verso in cui guarda");
+    s.untilGrounded(e, 10);
+    s.run(3);
+    near(0, s.ch(e).fTilt, 0, "in piedi");
+}
+
+/** Il modo di rialzarsi segue l'ultimo colpo che lo ha fatto volare, anche nello stesso step; una spinta debole non conta. */
     private static void testLastPushDecides() {
         for (boolean bSameStep : new boolean[] {true, false}) {
             Scene s = new Scene();

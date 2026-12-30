@@ -55,6 +55,9 @@ public record PuppetPose(
             Moment mRise = new Moment(fTime, 0, c.fRise, 0, 0, 0, c.fRiseSlope);
             return from(c.mRise.sample(mRise, a::get)).turned(c.fTilt, 0);
         }
+        if (c.state == State.BLOWN && c.mLimbs != null) {
+            return from(new Frame(c.mLimbs, Face.SHOCKED, false)).turned(c.fTilt, c.bTouched ? c.fLieSlope : 0);
+        }
         PuppetPose p = standing(a, c, bActive, m);
         if (c.fTilt == 0) return p;
         PuppetPose mFlight = flight(a, c, m).withFace(c.state == State.BLOWN ? Face.SHOCKED : p.face);
@@ -76,6 +79,7 @@ public record PuppetPose(
 
     /** Posa da cui comincia a rialzarsi: quella in cui si e' fermato. */
     static PuppetPose fallen(CharacterComponent c, double fTime) {
+        if (c.mLimbs != null) return from(new Frame(c.mLimbs, Face.SHOCKED, false)).turned(c.fRiseFrom, c.fRiseSlope);
         AnimationLibrary a = Settings.animations();
         Moment m = new Moment(fTime, 0, 0, 0, 0, 0, c.fRiseSlope);
         return pose(a, "fermo", m).mix(flight(a, c, m), smooth(Math.abs(c.fRiseFrom) / FLIGHT_TILT)).turned(c.fRiseFrom, c.fRiseSlope);
@@ -128,7 +132,7 @@ public record PuppetPose(
         return bActive ? p.aiming(c.fAim, c.nFacing, c.bWalking ? Face.NORMAL : Face.AIMING) : p;
     }
 
-    /** Sbalzato: in aria nuota, sul suolo e' lungo disteso. */
+    /** Sbalzato di cui non si conoscono gli arti (LimbInertia): in volo, sul suolo lungo disteso. */
     private static PuppetPose flight(AnimationLibrary a, CharacterComponent c, Moment m) {
         return pose(a, "volo", m).mix(pose(a, "disteso", m), smooth(c.fLying));
     }

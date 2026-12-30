@@ -81,6 +81,7 @@ public final class CharacterStateSystem implements GameSystem {
             CircleColliderComponent mCollider = mWorld.getComponent(mEntity, CircleColliderComponent.class);
             Tumble.update(c, v.getX(), v.getY(), mCollider.bContact, mCollider.fNormalX, mCollider.fNormalY,
                     this.mRises::choose, fDeltaTime);
+            LimbInertia.update(c, v.getX(), v.getY(), this.mRises.animations(), fDeltaTime);
             lookBack(c, mWorld.getComponent(mEntity, TransformComponent.class).vPosition.getX());
         });
     }
@@ -90,11 +91,11 @@ public final class CharacterStateSystem implements GameSystem {
         if (c == null) return;
         this.mPushed.add(p.entity());
         if (p.speed() >= this.mSettings.blownSpeed()) {
+            LimbInertia.start(c, c.state == State.BLOWN, this.mRises.animations());
             c.enter(State.BLOWN);
             c.hitKind = p.kind();
-            // Vola a testa avanti: guarda dove sta andando.
             double vx = mWorld.getComponent(p.entity(), VelocityComponent.class).vVelocity.getX();
-            Tumble.start(c, vx == 0 ? c.nFacing : vx > 0 ? 1 : -1);
+            Tumble.start(c, vx);
             mWorld.getComponent(p.entity(), BounceComponent.class).fBounciness = this.mSettings.blownBounce();
             c.fLookX = this.shooterX(mWorld, p);
             Log.info(LogCategory.CHAR, String.format(Locale.ROOT, "%s vola via (spinta %.0f px/s)", c.mSheet.name(), p.speed()));

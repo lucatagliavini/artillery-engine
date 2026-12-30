@@ -128,6 +128,7 @@ public final class CharacterRenderSystem implements GameSystem {
                 : x -> groundOffset(this.mMask, i.position().getX() + x * k * c.nFacing, fFeet) / k;
         PuppetPose mPose = mGaze.apply(i.entity(), c, i.position(),
                 PuppetPose.of(c, i.active(), i.velocity().getX(), i.velocity().getY(), fTime, this.mSettings.height(), mGround.slope()));
+        c.mShown = mPose.frame().angles();
         this.mRenderer.pushTransform();
         this.mRenderer.translate(i.position().getX(), fFeet);
         this.mRenderer.scale(k * c.nFacing, k);

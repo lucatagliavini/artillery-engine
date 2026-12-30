@@ -9,6 +9,7 @@ import animation.Channel;
 import animation.Contact;
 import animation.Easing;
 import animation.Face;
+import animation.Inertia;
 import animation.Key;
 import animation.Quantity;
 import animation.Support;
@@ -157,8 +158,8 @@ public class AnimationReaderTest {
 
     static final String CAST = """
             {"animazioni": {"fermo": "fermo", "cammino": "marcia", "abbassato": "abbassato", "carica_salto": "carica_salto",
-              "salto": "salto", "volo": "volo", "disteso": "disteso"},
-             "stacco_caduta": 0.2, "stacco_salto": 0.08, "atterraggio": {"durata": 0.24, "intensita": 0.7}, "ciclo_passo": 0.9,
+              "salto": "salto", "colpito": "colpito", "volo": "volo", "volo_indietro": "volo_indietro", "disteso": "disteso"},
+             "stacco_caduta": 0.2, "stacco_salto": 0.08, "atterraggio": {"durata": 0.24, "intensita": 0.7}, "ciclo_passo": 0.9, "durata_colpo": 0.1,
              "rialzi": {"mischia": "rialzo_scattante", "diretto": "rialzo_fatica", "esplosione": "rialzo_comico"}}
             """;
 
@@ -172,6 +173,25 @@ public class AnimationReaderTest {
                 AnimationReader.readCast(write(mDir, "personaggio", mBad));
             } catch (AnimationException e) {
                 LogTest.assertTrue(e.getMessage().contains("personaggio.json"), "nome del file");
+                continue;
+            }
+            throw new AssertionError("accettato: " + mBad);
+        }
+        testInertia(mDir);
+    }
+
+    private static void testInertia(Path mDir) throws Exception {
+        LogTest.assertEquals(Inertia.DEFAULT, AnimationReader.readCast(write(mDir, "personaggio", CAST)).inertia(), "blocco assente: riserva");
+        String mSpring = "{\"prontezza\": 10, \"smorzamento\": 0.5}";
+        String mGood = CAST.replace("\"rialzi\"", "\"inerzia\": {\"arti\": " + mSpring + ", \"giunture\": " + mSpring + ", \"tronco\": " + mSpring + ", \"a_terra\": " + mSpring
+                + ", \"spinta\": 0.7, \"colpo_massimo\": 600, \"rotazione\": 0.2}, \"rialzi\"");
+        Inertia i = AnimationReader.readCast(write(mDir, "personaggio", mGood)).inertia();
+        LogTest.assertTrue(i.limbs().stiffness() == 10 && i.ground().damping() == 0.5 && i.push() == 0.7 && i.maxKick() == 600 && i.spin() == 0.2, "inerzia letta: " + i);
+        for (String mBad : List.of(mGood.replace("\"rotazione\"", "\"rotazoine\""), mGood.replace("\"prontezza\": 10", "\"prontezza\": 400"))) {
+            try {
+                AnimationReader.readCast(write(mDir, "personaggio", mBad));
+            } catch (AnimationException e) {
+                LogTest.assertTrue(e.getMessage().contains("inerzia"), "dice dove: " + e.getMessage());
                 continue;
             }
             throw new AssertionError("accettato: " + mBad);

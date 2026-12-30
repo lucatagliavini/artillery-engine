@@ -42,6 +42,10 @@ public final class RiseRules {
         this.mLibrary = mLibrary;
     }
 
+    AnimationLibrary animations() {
+        return this.mLibrary;
+    }
+
     public Animation choose(CharacterComponent c) {
         if (this.mForced != null && this.mLibrary.rises(this.mForced)) return this.mLibrary.get(this.mForced);
         if (c.bTouched) {

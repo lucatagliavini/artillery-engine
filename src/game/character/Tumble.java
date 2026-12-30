@@ -9,8 +9,9 @@ import java.util.function.Function;
 
 /**********************************************************************************************
  * Assetto di chi e' sbalzato. Il corpo e' un solo pezzo rigido tirato da una molla smorzata: nel primo volo si
- * inclina in avanti tanto piu' quanto va veloce, e "nuota"; toccato il suolo si distende lungo il pendio, testa
- * avanti, e ci scivola sopra; fermo si rimette in piedi con calma. Niente capriole agli urti (provate e scartate
+ * inclina nel verso del volo tanto piu' quanto va veloce: a testa avanti se colpito alle spalle, sulla schiena se di
+ * fronte. Toccato il suolo si distende lungo il pendio, sempre a pancia sotto (da sulla schiena rotola sul fianco), e
+ * ci scivola sopra; fermo si rimette in piedi con calma. Niente capriole agli urti (provate e scartate
  * dall'utente, 2026-12-18). Cambia solo il disegno, non la traiettoria.
  */
 public final class Tumble {
@@ -32,20 +33,33 @@ public final class Tumble {
     /** Tempo per distendere braccia e gambe a contatto col suolo (s). */
     private static final double LIE_TIME = 0.12;
 
+    /** Oltre questa inclinazione (gradi) un nuovo colpo non cambia verso al corpo: farebbe mezzo giro. */
+    private static final double KEEP_TILT = 45.0;
+    /** Rotola a pancia sotto quando manca meno di questo (gradi) a essere steso: visto di lato, si gira solo la pancia. */
+    private static final double ROLL_NEAR = 25.0;
+    /** E mai prima di questa inclinazione (gradi): chi striscia su un pendio ripido mentre vola via non deve girarsi in aria. */
+    private static final double ROLL_TILT = 55.0;
+
     private Tumble() {
     }
 
-    /** Inizio di un volo; nFacing e' il nuovo verso in cui guarda. */
-    static void start(CharacterComponent c, int nFacing) {
-        // Specchiando la figura si specchia anche l'angolo: a schermo non si muove nulla.
-        if (nFacing != c.nFacing) {
-            c.fTilt = -c.fTilt;
-            c.fTiltSpeed = -c.fTiltSpeed;
-        }
-        c.nFacing = nFacing;
+    /** Inizio di un volo a velocita' orizzontale vx: chi va nel verso opposto a quello in cui guarda vola all'indietro. */
+    static void start(CharacterComponent c, double vx) {
+        c.bBackward = Math.abs(c.fTilt) > KEEP_TILT ? c.fTilt < 0 : vx * c.nFacing < 0;
         c.bTouched = false;
         c.bLifted = false;
         c.bRising = false;
+    }
+
+    /** Da sulla schiena a pancia sotto, girando attorno all'asse del corpo: a schermo testa e piedi restano dove sono. */
+    static void roll(CharacterComponent c) {
+        c.nFacing = -c.nFacing;
+        c.fTilt = -c.fTilt;
+        c.fTiltSpeed = -c.fTiltSpeed;
+        c.fLastSpin = -c.fLastSpin;
+        c.fLieSlope = -c.fLieSlope;
+        c.bBackward = false;
+        LimbInertia.mirror(c);
     }
 
     /** Quanto ha lasciato la posa in cui si e' fermato, da 0 a 1: poi vale solo l'animazione. */
@@ -71,8 +85,14 @@ public final class Tumble {
             double fSlope = Math.toDegrees(Math.atan2(nx, -ny)) * c.nFacing;
             c.fLieSlope = Math.max(-MAX_SLOPE, Math.min(MAX_SLOPE, fSlope));
         }
+        if (c.bBackward && bOnFloor && c.fTilt < Math.min(-ROLL_TILT, -LYING_TILT + c.fLieSlope + ROLL_NEAR)) roll(c);
+        // Fermatosi prima di stendersi: rotola se e' gia' ben inclinato, altrimenti si raddrizza e basta.
+        if (c.bBackward && !bFlying) {
+            if (c.fTilt < -ROLL_NEAR) roll(c);
+            c.bBackward = false;
+        }
         // Fermo: le braccia e le gambe distese restano tali, la sequenza del rialzarsi parte da li'.
-        boolean bLying = bOnFloor || (!bFlying && c.bTouched);
+        boolean bLying = !c.bBackward && (bOnFloor || (!bFlying && c.bTouched));
         c.fLying += Math.max(-fDt / LIE_TIME, Math.min(fDt / LIE_TIME, (bLying ? 1 : 0) - c.fLying));
         if (!bFlying) {
             rise(c, mRise, fDt);
@@ -80,13 +100,14 @@ public final class Tumble {
         }
         double fTarget = 0;
         if (c.bTouched) {
-            fTarget = LYING_TILT + c.fLieSlope;
+            fTarget = (c.bBackward ? -LYING_TILT : LYING_TILT) + c.fLieSlope;
         } else {
             double fDive = FLIGHT_DIVE * Math.max(-1, Math.min(1, vy / 400));
             fTarget = (FLIGHT_TILT + fDive) * Math.min(1, Math.hypot(vx, vy) / FULL_TILT_SPEED);
+            if (c.bBackward) fTarget = -fTarget;
         }
         // Segue in fretta volo e pendio, in aria si raddrizza con calma.
-        boolean bEasing = !c.bTouched && fTarget < Math.abs(c.fTilt);
+        boolean bEasing = !c.bTouched && Math.abs(fTarget) < Math.abs(c.fTilt);
         double w = bEasing ? RISE_STIFFNESS : FLIGHT_STIFFNESS;
         double fDamping = bEasing ? RISE_DAMPING : FLIGHT_DAMPING;
         c.fTiltSpeed += (w * w * (fTarget - c.fTilt) - 2 * fDamping * w * c.fTiltSpeed) * fDt;
@@ -109,6 +130,7 @@ public final class Tumble {
         if (c.fRise >= 1) {
             c.bRising = false;
             c.bTouched = false;
+            c.mLimbs = null;
             c.fTilt = 0;
         }
     }

@@ -6,7 +6,7 @@ import ecs.components.CharacterComponent;
 import ecs.components.CharacterComponent.State;
 import graphics.puppet.PuppetPose;
 
-/** Le animazioni nei file danno le stesse pose delle formule che stavano nel codice. */
+/** Le animazioni nei file danno le stesse pose delle formule che stavano nel codice. Lo sbalzato e' stato rifatto (2026-12-30). */
 public class PoseIdentityTest {
 
     private static final double HEIGHT = 80;
@@ -85,21 +85,6 @@ public class PoseIdentityTest {
         for (double u = 0; u <= 0.3; u += 0.02) {
             c.fStateTime = u;
             check(c, 0, 0, "atterraggio " + u);
-        }
-        c = character(State.BLOWN);
-        for (double fTilt = -180; fTilt <= 180; fTilt += 36) {
-            for (double fSpin = -900; fSpin <= 900; fSpin += 450) {
-                for (double fLying = 0; fLying <= 1; fLying += 0.5) {
-                    for (double v = 0; v <= 500; v += 125) {
-                        c.fTilt = fTilt;
-                        c.fTiltSpeed = fSpin;
-                        c.fLying = fLying;
-                        c.bTouched = fLying > 0;
-                        c.fLieSlope = 25;
-                        check(c, v, -v / 2, "sbalzato, inclinazione " + fTilt + ", rotazione " + fSpin);
-                    }
-                }
-            }
         }
         LogTest.assertTrue(nChecked > 10000, "pose confrontate: " + nChecked);
     }

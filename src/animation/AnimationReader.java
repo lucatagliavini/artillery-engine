@@ -171,7 +171,7 @@ public final class AnimationReader {
     }
 
     private static Cast cast(Node n) throws AnimationException {
-        n.keys("animazioni", "stacco_caduta", "stacco_salto", "atterraggio", "ciclo_passo", "rialzi");
+        n.keys("animazioni", "stacco_caduta", "stacco_salto", "atterraggio", "ciclo_passo", "durata_colpo", "inerzia", "rialzi");
         Node a = n.need("animazioni"), l = n.need("atterraggio");
         a.keys(Cast.SITUATIONS.toArray(String[]::new));
         l.keys("durata", "intensita");
@@ -182,7 +182,20 @@ public final class AnimationReader {
         Map<HitKind, String> mRises = new EnumMap<>(HitKind.class);
         for (HitKind k : HitKind.values()) mRises.put(k, r.need(k.key()).id());
         return new Cast(m, n.need("stacco_caduta").number(1e-3, 10), n.need("stacco_salto").number(1e-3, 10),
-                l.need("durata").number(1e-3, 10), l.need("intensita").number(0, 1), n.need("ciclo_passo").number(1e-3, 10), mRises);
+                l.need("durata").number(1e-3, 10), l.need("intensita").number(0, 1), n.need("ciclo_passo").number(1e-3, 10),
+                n.need("durata_colpo").number(0, 2), n.has("inerzia") ? inertia(n.need("inerzia")) : Inertia.DEFAULT, mRises);
+    }
+
+    private static Inertia inertia(Node n) throws AnimationException {
+        n.keys("arti", "giunture", "tronco", "a_terra", "spinta", "colpo_massimo", "rotazione");
+        return new Inertia(spring(n.need("arti")), spring(n.need("giunture")), spring(n.need("tronco")), spring(n.need("a_terra")),
+                n.need("spinta").number(0, 5), n.need("colpo_massimo").number(0, 5000), n.need("rotazione").number(0, 1));
+    }
+
+    /** Oltre questi limiti la molla, calcolata a passi, diventerebbe instabile. */
+    private static Inertia.Spring spring(Node n) throws AnimationException {
+        n.keys("prontezza", "smorzamento");
+        return new Inertia.Spring(n.need("prontezza").number(1, 40), n.need("smorzamento").number(0.05, 1.5));
     }
 
     // ---- nodi ----

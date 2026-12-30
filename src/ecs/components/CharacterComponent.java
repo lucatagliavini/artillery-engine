@@ -45,6 +45,17 @@ public class CharacterComponent implements Component {
     /** Volo: si e' staccato dal terreno da cui e' partito. */
     public boolean bLifted = false;
     public double fLieSlope = 0.0;
+    /** Volo: va all'indietro, sulla schiena; finisce quando rotola a pancia sotto. */
+    public boolean bBackward = false;
+    /** Sbalzato: angoli (animation.Channel) e velocita' (gradi/s) di braccia, gambe, busto e testa; li muove LimbInertia. null = dalla posa. */
+    public double[] mLimbs = null;
+    public double[] mLimbSpeeds = null;
+    /** Ultimi angoli disegnati: li scrive il disegno, solo perche' un volo cominci da li'. */
+    public double[] mShown = null;
+    /** Velocita' (px/s) e rotazione (gradi/s) allo step prima: la differenza e' l'urto che scuote gli arti. */
+    public double fLastVx = 0.0;
+    public double fLastVy = 0.0;
+    public double fLastSpin = 0.0;
     /** Quanto braccia e gambe sono distese a contatto col suolo, da 0 (in aria) a 1. */
     public double fLying = 0.0;
     /** Si rialza dopo un volo: avanzamento da 0 a 1, inclinazione e pendenza da cui e' partito. */

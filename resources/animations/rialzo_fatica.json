@@ -1,0 +1,82 @@
+// A fatica: a quattro zampe, un piede alla volta, spinta sulle gambe.
+{
+  "avanza": "stato",
+  "appoggio": "punti",
+  "durata": 1.2,
+  "faccia": "SHOCKED",
+  "pose": [
+    {
+      // disteso
+      "a": 0,
+      "appoggi": ["pancia"],
+      "rotazione": 90, "pendenza": 1, "sposta": -0.09,
+      "angoli": {
+        "busto": 0, "testa": 5,
+        "braccio_vicino": 6, "gomito_vicino": 112, "braccio_lontano": 20, "gomito_lontano": 130,
+        "coscia_vicina": 4, "ginocchio_vicino": 12, "coscia_lontana": -2, "ginocchio_lontano": 12
+      }
+    },
+    {
+      // mani puntate accanto alle spalle
+      "a": 0.11, "arrivo": "morbida",
+      "appoggi": ["pancia", "mano_vicina", "mano_lontana"],
+      "rotazione": 90, "pendenza": 1, "sposta": -0.09,
+      "angoli": {
+        "busto": 0, "testa": 18,
+        "braccio_vicino": 6, "gomito_vicino": 112, "braccio_lontano": -72, "gomito_lontano": 150,
+        "coscia_vicina": 4, "ginocchio_vicino": 12, "coscia_lontana": -2, "ginocchio_lontano": 12
+      }
+    },
+    {
+      // braccia tese, ginocchia sotto
+      "a": 0.4, "arrivo": "morbida",
+      "appoggi": ["mano_vicina", "mano_lontana", "ginocchio_vicino", "ginocchio_lontano"],
+      "pendenza": 0.9, "sposta": -0.11,
+      "angoli": {
+        "busto": 76, "testa": 20,
+        "braccio_vicino": -10, "gomito_vicino": 30, "braccio_lontano": -50, "gomito_lontano": 100,
+        "coscia_vicina": -20, "ginocchio_vicino": 85, "coscia_lontana": -26, "ginocchio_lontano": 79
+      }
+    },
+    {
+      // un piede piantato avanti, il busto sale
+      "a": 0.56, "arrivo": "morbida",
+      "appoggi": ["mano_vicina", "mano_lontana", "ginocchio_lontano", "piede_vicino"],
+      "pendenza": 1, "sposta": -0.13, "faccia": "NORMAL",
+      "angoli": {
+        "busto": 74, "testa": 14,
+        "braccio_vicino": 0, "gomito_vicino": 20, "braccio_lontano": -50, "gomito_lontano": 100,
+        "coscia_vicina": 78, "ginocchio_vicino": 95, "coscia_lontana": -26, "ginocchio_lontano": 79
+      }
+    },
+    {
+      // mano staccata, spinta sulle gambe
+      "a": 0.76, "arrivo": "morbida",
+      "appoggi": ["piede_vicino", "piede_lontano"],
+      "sposta": -0.147, "faccia": "NORMAL",
+      "angoli": {
+        "busto": 42, "testa": 6,
+        "braccio_vicino": 38, "gomito_vicino": 22, "braccio_lontano": 48, "gomito_lontano": 26,
+        "coscia_vicina": 60, "ginocchio_vicino": 95, "coscia_lontana": 78, "ginocchio_lontano": 97
+      }
+    },
+    {
+      // quasi in piedi, si volta
+      "a": 0.92, "arrivo": "morbida",
+      "appoggi": ["piede_vicino", "piede_lontano"],
+      "sposta": -0.02, "faccia": "NORMAL", "voltati": true,
+      "angoli": {
+        "busto": 22, "testa": 4,
+        "braccio_vicino": 22, "gomito_vicino": 20, "braccio_lontano": 30, "gomito_lontano": 22,
+        "coscia_vicina": 28, "ginocchio_vicino": 46, "coscia_lontana": 40, "ginocchio_lontano": 50
+      }
+    },
+    {
+      // in piedi
+      "a": 1, "arrivo": "morbida",
+      "appoggi": ["piede_vicino", "piede_lontano"],
+      "faccia": "NORMAL",
+      "come": "fermo"
+    }
+  ]
+}

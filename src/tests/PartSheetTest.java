@@ -8,7 +8,7 @@ import core.log.LogLevel;
 import graphics.Texture;
 import graphics.puppet.PartSheet;
 import graphics.puppet.PuppetParts;
-import graphics.puppet.PuppetParts.Face;
+import animation.Face;
 import graphics.puppet.PuppetParts.Layer;
 import graphics.puppet.PuppetParts.Part;
 import graphics.puppet.PuppetParts.Sprite;

@@ -1,0 +1,24 @@
+// Prima di saltare: si accuccia, braccia indietro per lo slancio.
+{
+  "avanza": "stato",
+  "appoggio": "piedi",
+  "pose": [
+    {"a": 0, "come": "fermo"},
+    {
+      "a": 1,
+      "arrivo": "seno",
+      "angoli": {
+        "busto": 26,
+        "testa": 18,
+        "braccio_vicino": -48,
+        "gomito_vicino": 18,
+        "braccio_lontano": -38,
+        "gomito_lontano": 18,
+        "coscia_vicina": 66,
+        "ginocchio_vicino": 104,
+        "coscia_lontana": 54,
+        "ginocchio_lontano": 100
+      }
+    }
+  ]
+}

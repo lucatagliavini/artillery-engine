@@ -1,5 +1,6 @@
 package core;
 
+import animation.AnimationLibrary;
 import core.config.ConfigLoader;
 import core.config.CameraSettings;
 import core.config.CharacterSettings;
@@ -15,6 +16,7 @@ import core.log.Log;
 import core.log.LogCategory;
 import core.log.LogLevel;
 import effects.climate.ClimateDef;
+import game.character.RiseRules;
 import game.weapon.WeaponCatalog;
 
 import java.nio.file.Path;
@@ -38,6 +40,8 @@ public final class Settings {
     public static final Path WEAPONS_DIR = Path.of("resources", "weapons");
     /** Cartella dei climi: una sottocartella per clima. */
     public static final Path CLIMATES_DIR = Path.of("resources", "climates");
+    /** Cartella delle animazioni dei personaggi: un file ciascuna. */
+    public static final Path ANIMATIONS_DIR = Path.of("resources", "animations");
     private static final String CHARACTERS_DIR = "characters";
     /** Colori di default delle due squadre. */
     private static final int[] TEAM_COLORS = {0xFF3F73C4, 0xFF7F9C6C};
@@ -54,6 +58,7 @@ public final class Settings {
     private static WeaponRules mWeaponRules = null;
     private static WeaponCatalog mWeapons = null;
     private static ClimateDef mClimate = null;
+    private static AnimationLibrary mAnimations = null;
 
 
     private Settings() {
@@ -119,6 +124,8 @@ public final class Settings {
         mKits = ConfigLoader.load(mConfigDir.resolve(KITS_CONFIG_FILE));
         mWeapons = WeaponCatalog.load(WEAPONS_DIR);
         mClimate = ClimateDef.load(CLIMATES_DIR, mMapSettings.climate());
+        mAnimations = AnimationLibrary.load(ANIMATIONS_DIR);
+        RiseRules.check(mTeams, mAnimations);
 
         mCurrent = mSettings;
         return mSettings;
@@ -228,5 +235,18 @@ public final class Settings {
         mWeaponRules = null;
         mWeapons = null;
         mClimate = null;
+        mAnimations = null;
+    }
+
+    /** Animazioni dei personaggi (resources/animations). */
+    public static synchronized AnimationLibrary animations() {
+        get();
+        return mAnimations;
+    }
+
+    /** Rilegge i file delle animazioni; quelle sbagliate restano com'erano. */
+    public static synchronized void reloadAnimations() {
+        animations().reload();
+        RiseRules.check(mTeams, mAnimations);
     }
 }

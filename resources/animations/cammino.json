@@ -1,0 +1,23 @@
+// Passo: le onde fanno un giro per ciclo, cosi' i piedi non pattinano.
+{
+  "avanza": "strada",
+  "appoggio": "passo",
+  "pose": [
+    {
+      "a": 0,
+      "angoli": {
+        "busto": 5,
+        "testa": {"base": 0, "onde": [{"ampiezza": -1.5, "pulsazione": 1}]},
+        "braccio_vicino": {"base": 0, "onde": [{"ampiezza": -26, "pulsazione": 1}]},
+        "gomito_vicino": 24,
+        "braccio_lontano": {"base": 0, "onde": [{"ampiezza": 26, "pulsazione": 1}]},
+        "gomito_lontano": 24,
+        "coscia_vicina": {"base": 0, "onde": [{"ampiezza": 30, "pulsazione": 1}]},
+        "ginocchio_vicino": {"base": 8, "onde": [{"ampiezza": 46, "pulsazione": 1, "fase": 90, "forma": "mezza_onda"}]},
+        "coscia_lontana": {"base": 0, "onde": [{"ampiezza": -30, "pulsazione": 1}]},
+        "ginocchio_lontano": {"base": 8, "onde": [{"ampiezza": 46, "pulsazione": 1, "fase": 270, "forma": "mezza_onda"}]},
+        "respiro": {"base": 0, "onde": [{"ampiezza": 0.01, "pulsazione": 2}]}
+      }
+    }
+  ]
+}

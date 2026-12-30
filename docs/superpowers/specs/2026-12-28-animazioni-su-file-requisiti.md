@@ -22,6 +22,9 @@ inclinato in salita).
 
 ## Proposte da confermare nel design
 - JSON con Jackson 3.3.1 (jar in `lib/`), controlli severi: chiave ignota o mancante = errore. Provato il 2026-12-28 contro Gson 2.15.0, che le ignora.
+  - Jar: `tools.jackson` core e databind 3.3.1 più `jackson-annotations` **2.23** (con la 3.0-rc5: `NoClassDefFoundError`), circa 2,7 MB.
+  - Opzioni: `FAIL_ON_UNKNOWN_PROPERTIES`, `FAIL_ON_MISSING_CREATOR_PROPERTIES`, `ALLOW_JAVA_COMMENTS`. Riga e colonna da
+    `JacksonException.getLocation()`; per una chiave ignota la riga manca, ma c'è il percorso nel file.
 - Ogni animazione dichiara cosa la fa avanzare: tempo, strada percorsa, velocità verticale, avanzamento di uno stato.
 - Nel codice restano mira, sguardo, fisica del volo (`Tumble`) e appoggio al terreno.
 - File sbagliato: ERROR con file e riga, animazione di riserva, il gioco parte. Ricarica con un tasto in debug.

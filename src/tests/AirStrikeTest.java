@@ -89,11 +89,16 @@ public class AirStrikeTest {
         LogTest.assertTrue(WeaponSystem.thrownShot(c.w) == null, "le bombe non si seguono: la camera sta sul punto scelto");
         LogTest.assertTrue(!WeaponSystem.strikeInbound(c.w), "prima bomba sganciata: la camera puo' tornare sul punto");
         int[] nMost = {0};
+        LogTest.assertEquals(1, WeaponSystem.strikeBombs(c.w).size(), "prima bomba, per la camera");
+        int nFollowed = 0;
         for (int i = 0; i < 600; i++) {
             c.step(WeaponCommand.NONE);
+            nFollowed = Math.max(nFollowed, WeaponSystem.strikeBombs(c.w).size());
             nMost[0] = Math.max(nMost[0], projectiles(c.w));
         }
         LogTest.assertEquals(5, nMost[0], "cinque bombe in volo");
+        LogTest.assertEquals(5, nFollowed, "la camera le vede tutte");
+        LogTest.assertEquals(0, WeaponSystem.strikeBombs(c.w).size(), "tutte esplose");
         List<Double> l = c.explosions.stream().map(Explosion::x).sorted().toList();
         LogTest.assertEquals(5, l.size(), "cinque esplosioni");
         for (int i = 0; i < 5; i++) TerrainCollisionTest.near(670 + 40 * i, l.get(i), 6, "bomba " + i);

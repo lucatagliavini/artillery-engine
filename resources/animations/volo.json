@@ -1,0 +1,35 @@
+// Sbalzato a testa avanti (colpo alle spalle). Sale con gli arti che restano indietro, in alto si raccoglie, cade con le braccia a
+// proteggersi. Niente onde: il movimento in piu' viene dall'inerzia (personaggio.json).
+{
+  "avanza": "velocita_verticale",
+  "appoggio": "nessuno",
+  "faccia": "SHOCKED",
+  "pose": [
+    {
+      "a": -320,
+      "angoli": {
+        "busto": -14, "testa": 12,
+        "braccio_vicino": -38, "gomito_vicino": 22, "braccio_lontano": -18, "gomito_lontano": 30,
+        "coscia_vicina": -22, "ginocchio_vicino": 26, "coscia_lontana": -4, "ginocchio_lontano": 14
+      }
+    },
+    {
+      "a": 0,
+      "arrivo": "morbida",
+      "angoli": {
+        "busto": 20, "testa": -12,
+        "braccio_vicino": 88, "gomito_vicino": 62, "braccio_lontano": 112, "gomito_lontano": 48,
+        "coscia_vicina": 56, "ginocchio_vicino": 80, "coscia_lontana": 32, "ginocchio_lontano": 66
+      }
+    },
+    {
+      "a": 320,
+      "arrivo": "morbida",
+      "angoli": {
+        "busto": -2, "testa": 8,
+        "braccio_vicino": 118, "gomito_vicino": 34, "braccio_lontano": 138, "gomito_lontano": 22,
+        "coscia_vicina": 12, "ginocchio_vicino": 26, "coscia_lontana": -10, "ginocchio_lontano": 14
+      }
+    }
+  ]
+}

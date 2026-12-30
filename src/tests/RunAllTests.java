@@ -23,6 +23,7 @@ public class RunAllTests {
         BodiesTest.runAllTests();
         ExplosionSystemTest.runAllTests();
         CharacterSystemTest.runAllTests();
+        LimbInertiaTest.runAllTests();
         SpawnPlannerTest.runAllTests();
         SquadsTest.runAllTests();
         TurnFlowTest.runAllTests();
@@ -38,6 +39,13 @@ public class RunAllTests {
         BlastsTest.runAllTests();
         SpriteCutterTest.runAllTests();
         PartSheetTest.runAllTests();
+        AnimationTest.runAllTests();
+        AnimationReaderTest.runAllTests();
+        AnimationLibraryTest.runAllTests();
+        PoseIdentityTest.runAllTests();
+        RiseLayoutTest.runAllTests();
+        RiseRulesTest.runAllTests();
+        RiseOnMapsTest.runAllTests();
         PuppetTest.runAllTests();
         CharacterRenderTest.runAllTests();
         CameraControllerTest.runAllTests();
@@ -47,6 +55,7 @@ public class RunAllTests {
         ParticleSystemTest.runAllTests();
         ParticleSpritesTest.runAllTests();
         SmolderTest.runAllTests();
+        HitEffectsTest.runAllTests();
         LightMapTest.runAllTests();
         LightSourcesTest.runAllTests();
         CameraShakeTest.runAllTests();

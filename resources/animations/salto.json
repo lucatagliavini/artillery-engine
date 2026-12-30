@@ -1,0 +1,54 @@
+// Stacco con le braccia in avanti, ginocchia raccolte in alto, gambe distese verso terra scendendo.
+{
+  "avanza": "velocita_verticale",
+  "appoggio": "nessuno",
+  "pose": [
+    {
+      "a": -300,
+      "angoli": {
+        "busto": 10,
+        "testa": 6,
+        "braccio_vicino": 88,
+        "gomito_vicino": 22,
+        "braccio_lontano": 102,
+        "gomito_lontano": 20,
+        "coscia_vicina": -8,
+        "ginocchio_vicino": 6,
+        "coscia_lontana": -20,
+        "ginocchio_lontano": 12
+      }
+    },
+    {
+      "a": 0,
+      "arrivo": "morbida",
+      "angoli": {
+        "busto": 14,
+        "testa": 8,
+        "braccio_vicino": 58,
+        "gomito_vicino": 42,
+        "braccio_lontano": 72,
+        "gomito_lontano": 40,
+        "coscia_vicina": 58,
+        "ginocchio_vicino": 82,
+        "coscia_lontana": 40,
+        "ginocchio_lontano": 78
+      }
+    },
+    {
+      "a": 260,
+      "arrivo": "morbida",
+      "angoli": {
+        "busto": 4,
+        "testa": 2,
+        "braccio_vicino": -32,
+        "gomito_vicino": 22,
+        "braccio_lontano": 48,
+        "gomito_lontano": 24,
+        "coscia_vicina": 16,
+        "ginocchio_vicino": 12,
+        "coscia_lontana": -4,
+        "ginocchio_lontano": 10
+      }
+    }
+  ]
+}

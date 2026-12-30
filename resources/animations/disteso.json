@@ -1,0 +1,23 @@
+// Scivola lungo disteso: braccia oltre la testa, gambe quasi tese.
+{
+  "avanza": "tempo",
+  "appoggio": "nessuno",
+  "faccia": "SHOCKED",
+  "pose": [
+    {
+      "a": 0,
+      "angoli": {
+        "busto": -2,
+        "testa": -14,
+        "braccio_vicino": 142,
+        "gomito_vicino": 16,
+        "braccio_lontano": 166,
+        "gomito_lontano": 10,
+        "coscia_vicina": 6,
+        "ginocchio_vicino": 10,
+        "coscia_lontana": -8,
+        "ginocchio_lontano": 14
+      }
+    }
+  ]
+}

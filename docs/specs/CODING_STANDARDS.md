@@ -7,7 +7,7 @@
   - Sealed classes per gerarchie chiuse
   - Pattern matching (`instanceof`, `switch`)
   - Text blocks per stringhe multiriga
-- **Nessuna libreria esterna** oltre JavaFX 25
+- **Librerie esterne** oltre JavaFX 25: solo per leggere i dati (Jackson in `lib/`); grafica, fisica e audio nativi
 
 ## Naming
 
@@ -49,7 +49,7 @@ Non duplicare costanti tra classi.
 
 ## Test
 
-- Nessun JUnit (nessuna libreria esterna): test manuali eseguibili da `main()`
+- Nessun JUnit: test manuali eseguibili da `main()`
   (es. `ecs/EcsTest.java`)
 - Test di rendering: visivo (non automatizzato)
 

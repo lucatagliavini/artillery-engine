@@ -1,5 +1,11 @@
 package tests;
 
+import animation.Animation;
+import animation.Contact;
+import java.util.Set;
+import java.util.EnumMap;
+import game.character.RiseRules;
+import graphics.puppet.RiseLayout;
 import core.Settings;
 import core.config.CharacterSheet;
 import core.log.Log;
@@ -10,7 +16,7 @@ import game.character.Tumble;
 import graphics.puppet.Puppet;
 import graphics.puppet.Puppet.Placed;
 import graphics.puppet.PuppetParts;
-import graphics.puppet.PuppetParts.Face;
+import animation.Face;
 import graphics.puppet.PuppetParts.Layer;
 import graphics.puppet.PuppetParts.Part;
 import graphics.puppet.PuppetParts.Sprite;
@@ -46,10 +52,11 @@ public class PuppetTest {
             testStatePoses();
             testShortFallKeepsPose();
             testTiltIsContinuous();
-            testRiseIsGrounded();
+            testRises();
             testShortRiseWhenUpright();
             testJumpPhases();
             testFeetFollowSlope();
+            testGroundSlope();
         } finally {
             TextureLoader.clearCache();
             Settings.resetForTests();
@@ -210,68 +217,96 @@ public class PuppetTest {
     }
 
     /** Scarto ammesso tra il punto piu' basso di chi si rialza e il terreno (unita' dello scheletro). */
-    private static final double RISE_GAP = 60;
+    /** Scatto massimo del busto tra due step (unita' dello scheletro: 13 = 1 px), e sui pendii piu' ripidi (39 gradi). */
+    private static final double MAX_STEP = 42, MAX_STEEP_STEP = 80;
+    /** Un po' piu' di RiseLayoutTest.GAP: qui conta anche il passaggio dalla posa disteso. */
+    private static final double RISE_GAP = 64;
 
     /**
-     * Si rialza (guidato da Tumble): da disteso si raccoglie e si alza senza scatti, sempre appoggiato al terreno,
-     * in piano e su un pendio che scende nel verso in cui guarda.
+     * Si rialza (guidato da Tumble) nei tre modi, su pendii, corporature e versi diversi: senza scatti, ne' dentro il
+     * terreno ne' sospeso, mani e piedi fermi dove hanno preso terra, per il tempo scritto nel file.
      */
-    private static void testRiseIsGrounded() {
-        PuppetParts mParts = PuppetParts.build(sheet(1), 0xFF3F73C4);
-        int nLevel = PuppetParts.LEVELS.length - 1;
-        for (double fSlope : new double[] {0, 0.5}) {
-            Puppet.Ground mGround = x -> fSlope * x;
-            CharacterComponent c = grounded();
-            c.bTouched = true;
-            c.fLying = 1;
-            c.fLieSlope = Math.toDegrees(Math.atan(fSlope));
-            c.fTilt = 90 + c.fLieSlope;
-            double[] mLast = null;
-            int nSteps = 0;
-            do {
-                Tumble.update(c, 0, 0, true, 0, -1, 1.2, 1 / 120.0);
-                nSteps++;
-                List<Placed> l = Puppet.layout(PuppetPose.of(c, false, 0, 0, 1, 36), 1, mGround, true);
-                Placed q = find(l, Part.TORSO, false);
-                if (mLast != null) LogTest.assertTrue(Math.hypot(q.x() - mLast[0], q.y() - mLast[1]) < 40, "scatto a " + c.fRise);
-                mLast = new double[] {q.x(), q.y()};
-                // Punto piu' basso rispetto al terreno, sui pixel veri dei pezzi: ne' sospeso ne' dentro (0).
-                double fLowest = Double.NEGATIVE_INFINITY;
-                for (Placed r : l) {
-                    if (r.layer() != Layer.FULL) continue;
-                    Sprite sp = r.part() == Part.HEAD ? mParts.head(Face.SHOCKED, nLevel) : mParts.get(r.part(), r.far(), nLevel);
-                    fLowest = Math.max(fLowest, lowestAbove(sp, r, mGround));
+    private static void testRises() {
+        for (double fBuild : RiseLayoutTest.BUILDS) {
+            PuppetPoints mPoints = new PuppetPoints(sheet(fBuild));
+            for (String mId : List.of("rialzo_fatica", "rialzo_scattante", "rialzo_comico")) {
+                for (double fSlope : RiseLayoutTest.SLOPES) {
+                    for (boolean bTurns : new boolean[] {false, true}) checkRise(mId, fBuild, fSlope, bTurns, mPoints);
                 }
-                assertNear(0, fLowest, RISE_GAP, "appoggiato a terra a " + c.fRise + ", pendio " + fSlope);
-            } while (c.bRising && nSteps < 1000);
-            LogTest.assertTrue(!c.bRising && c.fTilt == 0, "in piedi");
-            assertNear(1.2 * 120, nSteps, 2, "dura riseTime");
+            }
         }
     }
 
-    /** Chi si ferma quasi dritto senza essersi disteso si rialza in meno tempo: niente sequenza intera per pochi gradi. */
+    private static void checkRise(String mId, double fBuild, double fSlope, boolean bTurns, PuppetPoints mPoints) {
+        Animation a = Settings.animations().get(mId);
+        LogTest.assertTrue(Settings.animations().rises(mId), "c'e' " + mId);
+        CharacterComponent c = new CharacterComponent(sheet(fBuild), 0);
+        c.enter(State.GROUNDED);
+        c.bTouched = true;
+        c.fLying = 1;
+        c.fLieSlope = Math.toDegrees(Math.atan(fSlope));
+        c.fTilt = 90 + c.fLieSlope;
+        String mWhere = mId + ", pendio " + fSlope + ", corporatura " + fBuild + (bTurns ? ", si volta" : "") + ", a ";
+        double fMaxStep = Math.abs(fSlope) > 0.6 ? MAX_STEEP_STEP : MAX_STEP;
+        // Chi e' disteso, e chi e' in piedi su un pendio, puo' essere gia' un po' dentro: il rialzo non deve peggiorare.
+        double fLying = Math.max(RISE_GAP, mPoints.depth(Puppet.layout(PuppetPose.of(c, false, 0, 0, 1, 80), fBuild), x -> fSlope * x));
+        double fStanding = Math.max(RISE_GAP, Math.max(standingDepth(fBuild, fSlope, mPoints), standingDepth(fBuild, -fSlope, mPoints)));
+        double fLast = a.keys().get(a.keys().size() - 2).at();
+        double[] mLast = null;
+        Map<Contact, double[]> mHolds = new EnumMap<>(Contact.class);
+        int nSteps = 0;
+        do {
+            Tumble.update(c, 0, 0, true, 0, -1, k -> a, 1 / 120.0);
+            nSteps++;
+            boolean bTurned = bTurns && c.nFacing == 1 && c.fRise >= a.turnAroundAt();
+            if (bTurned) c.nFacing = -1;
+            Puppet.Ground g = x -> fSlope * x * c.nFacing;
+            List<Placed> l = c.bRising ? RiseLayout.layout(c, false, 1, g, g) : Puppet.layout(PuppetPose.of(c, false, 0, 0, 1, 80), fBuild, g, true);
+            String mAt = mWhere + c.fRise;
+            Placed q = find(l, Part.TORSO, false);
+            double[] mNow = {q.x() * c.nFacing, q.y()};
+            double fStep = mLast == null ? 0 : Math.hypot(mNow[0] - mLast[0], mNow[1] - mLast[1]);
+            LogTest.assertTrue(bTurned || fStep < fMaxStep, "scatto di " + fStep + ": " + mAt);
+            mLast = mNow;
+            double fDepth = mPoints.depth(l, g);
+            double fAllowed = !c.bRising || c.fRise > fLast ? fStanding : Tumble.entry(c) < 1 ? fLying : RISE_GAP;
+            LogTest.assertTrue(fDepth <= fAllowed + 3, "dentro il terreno di " + fDepth + ": " + mAt);
+            Animation.Span s = a.span(c.fRise);
+            boolean bJump = a.keys().get(s.from()).contacts().isEmpty() || a.keys().get(s.to()).contacts().isEmpty();
+            LogTest.assertTrue(bJump || fDepth >= -RISE_GAP, "sospeso di " + -fDepth + ": " + mAt);
+            if (bTurned) mHolds.clear();
+            if (!c.bRising || Tumble.entry(c) < 1) continue;
+            Set<Contact> mHeld = RiseLayoutTest.held(a, c.fRise);
+            mHolds.keySet().retainAll(mHeld);
+            for (Contact k : mHeld) {
+                double[] p = RiseLayoutTest.point(l, k, fBuild);
+                double fSlide = RiseLayoutTest.slide(k, p, mHolds.computeIfAbsent(k, x -> p));
+                LogTest.assertTrue(fSlide <= RiseLayoutTest.KNEE_SLIDE && (c.fRise > fLast || fSlide <= RiseLayoutTest.slideLimit(k)), k + " scivola di " + fSlide + ": " + mAt);
+            }
+        } while (c.bRising && nSteps < 1000);
+        LogTest.assertTrue(!c.bRising && c.fTilt == 0, "in piedi: " + mWhere);
+        assertNear(a.duration() * 120, nSteps, 2, "dura quanto dice il file: " + mWhere);
+    }
+
+    private static double standingDepth(double fBuild, double fSlope, PuppetPoints mPoints) {
+        CharacterComponent c = new CharacterComponent(sheet(fBuild), 0);
+        c.enter(State.GROUNDED);
+        Puppet.Ground g = x -> fSlope * x;
+        return mPoints.depth(Puppet.layout(PuppetPose.of(c, false, 0, 0, 1, 80), fBuild, g, true), g);
+    }
+
+    /** Chi si ferma quasi dritto si raddrizza in fretta. */
     private static void testShortRiseWhenUpright() {
         CharacterComponent c = grounded();
         c.fTilt = 20;
+        RiseRules r = new RiseRules(Settings.animations());
         int nSteps = 0;
         do {
-            Tumble.update(c, 0, 0, true, 0, -1, 1.2, 1 / 120.0);
+            Tumble.update(c, 0, 0, true, 0, -1, r::choose, 1 / 120.0);
+            LogTest.assertEquals("raddrizzarsi", c.mRise.id(), "animazione scelta");
             nSteps++;
         } while (c.bRising && nSteps < 1000);
-        assertNear(0.35 * 1.2 * 120, nSteps, 2, "rialzo breve");
-    }
-
-    /** Quanto il pixel piu' basso di un pezzo sta sotto il terreno (positivo = dentro). */
-    private static double lowestAbove(Sprite s, Placed q, Puppet.Ground mGround) {
-        double fMax = Double.NEGATIVE_INFINITY;
-        for (int y = 0; y < s.texture().getHeight(); y++) {
-            for (int x = 0; x < s.texture().getWidth(); x++) {
-                if (s.texture().getPixel(x, y) >>> 24 < 128) continue;
-                double[] p = at(q, (x + 0.5 - s.pivotX()) * s.scale(), (y + 0.5 - s.pivotY()) * s.scale());
-                fMax = Math.max(fMax, p[1] - mGround.at(p[0]));
-            }
-        }
-        return fMax;
+        assertNear(0.42 * 120, nSteps, 2, "rialzo breve");
     }
 
     /** Si accuccia, si distende allo stacco, raccoglie le gambe in alto e le ridistende scendendo. */
@@ -303,6 +338,14 @@ public class PuppetTest {
                 }
             }
         }
+    }
+
+    /** Pendenza letta dalle animazioni: positiva in discesa, zero dove il terreno manca. */
+    private static void testGroundSlope() {
+        Puppet.Ground mDown = x -> x, mHole = x -> x > 0 ? Double.NaN : 0;
+        assertNear(45, mDown.slope(), 1e-9, "discesa a 45 gradi");
+        assertNear(0, mHole.slope(), 0, "terreno mancante");
+        assertNear(0, Puppet.Ground.FLAT.slope(), 0, "in piano");
     }
 
     // ---- aiuti ----

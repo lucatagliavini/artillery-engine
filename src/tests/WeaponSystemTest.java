@@ -1,5 +1,8 @@
 package tests;
 
+import animation.AnimationLibrary;
+import core.Settings;
+import game.character.RiseRules;
 import core.config.CharacterSettings;
 import core.config.CharacterSheet;
 import core.config.ExplosionSettings;
@@ -19,6 +22,7 @@ import ecs.systems.LifetimeSystem;
 import ecs.systems.MotionSystem;
 import ecs.systems.PhysicsEvents;
 import ecs.systems.TerrainCollisionSystem;
+import game.Bodies;
 import game.character.CharacterCommand;
 import game.character.CharacterControllerSystem;
 import game.character.CharacterStateSystem;
@@ -61,6 +65,7 @@ public class WeaponSystemTest {
         testHeldButtonDoesNotFire();
         testNoChangeAfterShot();
         testHitCharacterFliesAway();
+        testDirectHitIsSignalled();
         testSmallHole();
         testWindowExpires();
         testLastRoundClosesWindow();
@@ -133,7 +138,7 @@ public class WeaponSystemTest {
             this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, this.ev));
             this.w.registerSystem(new ProjectileSystem(this.ev, this.x, cs.height()));
             this.w.registerSystem(this.x);
-            this.w.registerSystem(new CharacterStateSystem(cs, this.ev, this.s::active));
+            this.w.registerSystem(new CharacterStateSystem(cs, this.ev, this.s::active, new RiseRules(AnimationLibrary.load(Settings.ANIMATIONS_DIR))));
             this.w.registerSystem(new LifetimeSystem());
             this.run(1);
         }
@@ -225,6 +230,32 @@ public class WeaponSystemTest {
         c.run(0.2);
         LogTest.assertTrue(c.pos(b1).getX() > 610, "spinto lungo il colpo: " + c.pos(b1).getX());
         LogTest.assertEquals(0, c.explosions.size(), "nessun buco se colpisce un personaggio");
+    }
+
+    /** Per gli effetti: chi e' stato colpito, dove e in che verso; sul terreno niente. */
+    private static void testDirectHitIsSignalled() {
+        for (int nDir : new int[] {1, -1}) {
+            Scene c = new Scene(RIFLE);
+            Entity mShooter = c.s.active();
+            Entity mHit = c.s.alive(1).get(0);
+            if (nDir < 0) c.pos(mShooter).set(900 - 60, c.pos(mShooter).getY());
+            c.aim(600, FLOOR - 40);
+            c.step(WeaponCommand.NONE);
+            c.step(FIRE);
+            List<PhysicsEvents.Struck> l = struck(c);
+            LogTest.assertEquals(1, l.size(), "un solo colpo segnalato, verso " + nDir);
+            LogTest.assertEquals(mHit, l.get(0).entity(), "chi e' stato colpito");
+            LogTest.assertEquals((double) nDir, Math.signum(l.get(0).dirX()), "verso del colpo");
+            TerrainCollisionTest.near(600 - nDir * Bodies.CHARACTER_RADIUS, l.get(0).x(), 1, "sul bordo della figura");
+        }
+        Scene c = new Scene(RIFLE);
+        c.aim(420, FLOOR);
+        c.step(FIRE);
+        LogTest.assertEquals(0, struck(c).size(), "terreno: nessun personaggio colpito");
+    }
+
+    private static List<PhysicsEvents.Struck> struck(Scene c) {
+        return c.ev.all().stream().filter(e -> e instanceof PhysicsEvents.Struck).map(e -> (PhysicsEvents.Struck) e).toList();
     }
 
     private static void testSmallHole() {

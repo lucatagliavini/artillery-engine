@@ -1,0 +1,16 @@
+// Istante del colpo: il corpo si piega in due. Dura quanto dice durata_colpo in personaggio.json.
+{
+  "avanza": "stato",
+  "appoggio": "nessuno",
+  "faccia": "SHOCKED",
+  "pose": [
+    {
+      "a": 0,
+      "angoli": {
+        "busto": 26, "testa": -20,
+        "braccio_vicino": 52, "gomito_vicino": 38, "braccio_lontano": 70, "gomito_lontano": 30,
+        "coscia_vicina": 34, "ginocchio_vicino": 36, "coscia_lontana": 18, "ginocchio_lontano": 30
+      }
+    }
+  ]
+}

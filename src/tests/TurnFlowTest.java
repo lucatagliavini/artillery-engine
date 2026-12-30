@@ -2,9 +2,18 @@ package tests;
 
 import core.log.Log;
 import core.log.LogLevel;
+import core.config.CharacterSettings;
+import core.config.CharacterSheet;
+import core.config.TeamSettings;
+import ecs.World;
+import ecs.components.CharacterComponent;
+import ecs.components.SleepComponent;
+import game.team.SpawnPlanner;
+import game.team.Squads;
 import game.team.TurnFlow;
 import game.team.TurnFlow.Phase;
 
+import java.util.List;
 import java.util.Map;
 
 /** Test headless del passaggio del turno: dopo lo sparo, a mondo fermo, una volta sola. */
@@ -26,6 +35,7 @@ public class TurnFlowTest {
         testReset();
         testMinimumWait();
         testShortTimeoutWaitsForPlane();
+        testWaitsForRising();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST TURNFLOW PASSATI");
     }
@@ -131,5 +141,25 @@ public class TurnFlowTest {
         t.reset();
         LogTest.assertTrue(t.canAct(), "nuovo turno");
         LogTest.assertTrue(passesAfter(t, 10, true, false) < 0, "lo sparo di prima non conta");
+    }
+
+    /** A mondo fermo il turno aspetta chi si sta ancora rialzando, ma non oltre l'attesa massima. */
+    private static void testWaitsForRising() {
+        for (boolean bForever : new boolean[] {false, true}) {
+            World w = new World();
+            TeamSettings a = new TeamSettings("A", 0xFF0000FF, List.of(new CharacterSheet("a", "A", "", "", "", 0, 0, 1, 3, 3, 3, 3, 3, 3)));
+            Squads s = new Squads(w, List.of(a), List.of(new SpawnPlanner.Spot(0, 100, 100)), CharacterSettings.defaults());
+            CharacterComponent c = w.getComponent(s.active(), CharacterComponent.class);
+            w.getComponent(s.active(), SleepComponent.class).bAsleep = true;
+            TurnFlow t = new TurnFlow(8);
+            t.onFired(false, 0);
+            c.bRising = true;
+            double fWait = bForever ? 7.9 : 2;
+            for (int i = 0; i < Math.round(fWait / DT); i++) LogTest.assertTrue(!t.advance(w, s, List.of(), false, DT), "aspetta chi si rialza");
+            c.bRising = bForever;
+            boolean bPassed = false;
+            for (int i = 0; i < (bForever ? 20 : 1); i++) bPassed |= t.advance(w, s, List.of(), false, DT);
+            LogTest.assertTrue(bPassed, bForever ? "attesa massima" : "in piedi: tocca al prossimo");
+        }
     }
 }

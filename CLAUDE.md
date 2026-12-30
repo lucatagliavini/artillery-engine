@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Prossimi passi, in ordine: animazioni descritte da file, M5 (partita e camera). Ultima nota: `docs/sessions/SESSION_2026-12-28.md`
+- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. Prossimo: causa degli FPS bassi con molte esplosioni, poi M5 (partita e camera). Ultima nota: `docs/sessions/SESSION_2026-12-30.md`
 
 ## Ambiente
 
@@ -25,11 +25,11 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 ```bash
 JFX="C:/Program Files/Java/OpenJFX/javafx-sdk-25.0.2/lib"
 # build completa
-rm -rf out/build && javac -d out/build -cp "$JFX/*" $(find src -name "*.java")
+rm -rf out/build && javac -d out/build -cp "$JFX/*;lib/*" $(find src -name "*.java")
 # tutti i test (headless, nessuna finestra)
-java -ea -cp "out/build;$JFX/*" tests.RunAllTests
+java -ea -cp "out/build;$JFX/*;lib/*" tests.RunAllTests
 # avvio del gioco (opzionale: -Dengine.configDir=<cartella con game.properties>)
-java -ea --enable-native-access=javafx.graphics --module-path "$JFX" --add-modules javafx.controls -cp out/build Main
+java -ea --enable-native-access=javafx.graphics --module-path "$JFX" --add-modules javafx.controls -cp "out/build;lib/*" Main
 ```
 
 Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()` nel package
@@ -46,16 +46,17 @@ src/
 │   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)
 ├── states/                   # GameState, GameStateManager, MatchState (mappa, mondo, disegno), MatchDebug (tasti di prova, overlay, script, screenshot)
 ├── game/                     # Bodies (crea personaggi, sfere, manichini e detriti componendo le entity)
-│   ├── character/            # Walker (camminata sulla maschera), CharacterCommand, CharacterControllerSystem (comandi → movimento), CharacterStateSystem (a terra / in aria / sbalzato), Tumble (assetto di chi è sbalzato: inclinato in volo, disteso sul pendio; molla smorzata, solo aspetto), PlayerControls (tasti e mouse → comandi)
+│   ├── character/            # Walker (camminata sulla maschera), CharacterCommand, CharacterControllerSystem (comandi → movimento), CharacterStateSystem (a terra / in aria / sbalzato), Tumble (assetto di chi è sbalzato: in avanti o sulla schiena in volo, disteso sul pendio, poi si rialza; solo aspetto), LimbInertia (arti di chi è sbalzato: molle verso la posa dei file), RiseRules (quale rialzo, da scheda e tipo di colpo), PlayerControls (tasti e mouse → comandi)
 │   ├── team/                 # SpawnPlanner (punti di caduta), Squads (creazione, turno), TurnFlow (dopo lo sparo il turno passa al fermo)
 │   └── weapon/               # WeaponCatalog/WeaponDef/WeaponParams/PlaneDef (armi da resources/weapons/), TeamArsenal (inventario), WeaponInput → WeaponCommand, WeaponSystem (scelta, carica, sparo), WeaponBehavior (Direct, Thrown, AirStrike), FigureHit (colpo contro figura), ProjectileSystem, AircraftSystem
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
 ├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
 │   └── climate/              # ClimateDef (climi da resources/climates/), AmbientField (elementi attorno alla camera, pura logica), Gust (folate), ClimateSprites, AmbientRenderer (dietro, davanti, luminosi)
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi; contatto e avanzamento esatti di un cerchio), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
+├── animation/                # animazioni da resources/animations/ (Java puro): Animation/Key/Value (pose chiave, onde, grandezze), AnimationReader (JSON severo, unico uso di Jackson), AnimationLibrary (tutte, F10 le rilegge), Cast (personaggio.json)
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
 ├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), ShotCamera (segue il colpo lanciato), CameraShake, ParallaxBackground, Viewport
-├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli), Puppet (scheletro: angoli → posizione dei pezzi), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), Gaze (teste verso il colpo in volo, facce spaventate), CharacterRenderSystem (disegno in partita e mirino)
+├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli, dai file), Puppet (scheletro: angoli → posizione dei pezzi), RiseLayout (chi si rialza: mani, ginocchia e piedi fermi sul terreno), LimbSolver (piega un arto verso un punto), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), Gaze (teste verso il colpo in volo, facce spaventate), CharacterRenderSystem (disegno in partita e mirino)
 ├── graphics/sprite/          # SpriteCutter (ritaglio dal fondo magenta, pezzi di un foglio, riduzione alle misure di gioco)
 ├── graphics/weapon/          # WeaponSprites (immagini di un'arma alle misure dei personaggi, provvisorie se mancano), WeaponArt (tutte, caricate all'avvio), WeaponRenderSystem (proiettili e aerei), Blasts (animazioni delle esplosioni, sotto le particelle)
 ├── graphics/hud/             # WeaponHud (arma, colpi, carica, trucchi attivi)
@@ -88,10 +89,23 @@ src/
   particella: ogni disegno passerebbe da un buffer temporaneo (1000 particelle ≈ +45 ms per frame).
 - Tipo nuovo = una riga in `ParticleSystem.Kind`; immagine e colori in `ParticleSprites.Art`; prompt in `docs/assets/PROMPT_PARTICELLE.md`.
 
+## Animazioni
+
+- File in `resources/animations/`, regole in `docs/assets/GUIDA_ANIMAZIONI.md`. Le pose stanno solo lì: nel codice restano la mira e la riserva se manca un file.
+- F10 (solo `debug=true`) rilegge i file; script: `animations`, `rise <id>|auto`.
+- Rialzarsi: `rise` / `rise.<colpo>` nella scheda, poi `rialzi` in `personaggio.json`. Un colpo nuovo dichiara il suo `HitKind` in `PhysicsEvents.push`.
+
 ## Climi
 
 - Clima nuovo = cartella in `resources/climates/<id>/` con `clima.properties`, più un foglio 3x3 bianco su nero se serve una forma. Solo aspetto: il vento
   vero resta costante, le folate non spostano i colpi. In prova: comando di script `climate <id> [intensità]`, F7/F8 per il vento.
+
+## Strumenti per immagini e audio
+
+- Deciso dall'utente (2026-12-30): solo questi due. Mistral Vibe da riga di comando scartato, non genera immagini.
+- **Immagini: Codex** (`codex exec`), comando e prompt in `docs/assets/PROMPT_ARMI.md` e `PROMPT_PERSONAGGI.md`. Il magenta esce impuro
+  (circa `#FB0BF9`). Se il filtro rifiuta un soggetto non aggirarlo: disegnarlo a codice o a mano.
+- **Audio: ElevenLabs** via MCP (piano Starter, 40.000 crediti al mese). Verificare la licenza del piano prima di usare i suoni nel gioco.
 
 ## Configurazione e log
 
@@ -110,7 +124,8 @@ src/
 - Linguaggio: **italiano** per commenti, log e documentazione
 - Standard di codice: `docs/specs/CODING_STANDARDS.md`
 - JVM: **Java 25** — usare features moderne (records, sealed, pattern matching)
-- Nessuna libreria esterna oltre JavaFX — tutto custom. **Unica eccezione ammessa** (deciso dall'utente, 2026-12-18):
+- Librerie esterne (jar in `lib/`) ammesse solo per **leggere i dati** (deciso dall'utente, 2026-12-28): oggi Jackson 3.3.1, usato solo da
+  `animation.AnimationReader`. Grafica, fisica e audio restano nativi. **Unica altra eccezione** (deciso dall'utente, 2026-12-18):
   sostituire JavaFX con **LibGDX** se in una scena tipica gli FPS scendono sotto 60 e non si recuperano con
   ottimizzazioni ragionevoli (senza troppi workaround). Prima misurare dove va il tempo; poi proporre la migrazione
   come milestone a sé, con spec dedicata e ok dell'utente. Logica, fisica, ECS e terreno restano Java puro per renderla possibile

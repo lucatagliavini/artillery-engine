@@ -1,5 +1,6 @@
 package graphics.puppet;
 
+import animation.Support;
 import core.config.CharacterSettings;
 import ecs.Entity;
 import ecs.GameSystem;
@@ -32,6 +33,8 @@ import java.util.function.Supplier;
  */
 public final class CharacterRenderSystem implements GameSystem {
 
+    /** Chi si rialza: pendenza massima del terreno che segue (px per px), e gradino (px) oltre cui e' un muro. */
+    private static final double RISE_SLOPE = 0.8, RISE_WALL = 18;
     /** Distanza del mirino dalle spalle, in altezze della figura, e suo raggio (px). */
     private static final double AIM_DISTANCE = 1.65;
     private static final double AIM_RADIUS = 2.0;
@@ -117,17 +120,21 @@ public final class CharacterRenderSystem implements GameSystem {
     private void drawPuppet(Item i, Gaze mGaze, double fTime) {
         CharacterComponent c = i.c();
         PuppetParts mParts = this.mCast.get(c.nTeam, c.mSheet);
-        PuppetPose mPose = mGaze.apply(i.entity(), c, i.position(),
-                PuppetPose.of(c, i.active(), i.velocity().getX(), i.velocity().getY(), fTime, this.mSettings.height()));
         int nLevel = PuppetParts.levelFor(this.mSettings.height() * this.mCamera.getZoom() * this.mRenderer.getViewport().getScale());
         double k = this.mSettings.height() / PuppetParts.FIGURE_HEIGHT;
         double fFeet = i.position().getY() + i.radius();
-        Puppet.Ground mGround = c.state != State.GROUNDED ? Puppet.Ground.FLAT
+        Support mSupport = PuppetPose.supportOf(c);
+        Puppet.Ground mGround = c.state != State.GROUNDED || mSupport == Support.nessuno ? Puppet.Ground.FLAT
                 : x -> groundOffset(this.mMask, i.position().getX() + x * k * c.nFacing, fFeet) / k;
+        PuppetPose mPose = mGaze.apply(i.entity(), c, i.position(),
+                PuppetPose.of(c, i.active(), i.velocity().getX(), i.velocity().getY(), fTime, this.mSettings.height(), mGround.slope()));
+        c.mShown = mPose.frame().angles();
         this.mRenderer.pushTransform();
         this.mRenderer.translate(i.position().getX(), fFeet);
         this.mRenderer.scale(k * c.nFacing, k);
-        List<Placed> l = Puppet.layout(mPose, c.mSheet.build(), mGround, c.state == State.GROUNDED && !c.bWalking);
+        List<Placed> l = mSupport == Support.punti && c.state == State.GROUNDED
+                ? RiseLayout.layout(c, i.active(), fTime, mGround, riseGround(this.mMask, i.position().getX(), fFeet, this.mSettings.height(), c.nFacing))
+                : Puppet.layout(mPose, c.mSheet.build(), mGround, c.state == State.GROUNDED && mSupport == Support.piedi);
         // In aria e mentre si rialza non mira: niente arma in mano.
         Held mWeapon = i.active() && c.state == State.GROUNDED && !c.bRising ? this.mHeld.get() : null;
         for (int n = 0; n < l.size(); n++) {
@@ -181,6 +188,42 @@ public final class CharacterRenderSystem implements GameSystem {
             n++;
         }
         return n == 0 ? Double.NaN : fSum / n;
+    }
+
+    /**
+     * Terreno attorno a chi si rialza, fino a un'altezza di figura per lato, in unita' dello scheletro. Dai piedi si segue la
+     * superficie una colonna alla volta, quindi in una grotta si trova il pavimento e non il soffitto. Il profilo non ha
+     * gradini: sale e scende al massimo di RISE_SLOPE, cosi' un ginocchio che passa sul bordo di un cratere non fa scattare il
+     * corpo. Davanti a un muro, o sul vuoto, resta alla quota dell'ultimo punto buono.
+     */
+    public static Puppet.Ground riseGround(TerrainMask m, double x, double fFeet, double fHeight, int nFacing) {
+        int n = (int) Math.ceil(fHeight);
+        double[] y = new double[2 * n + 1];
+        double fStart = groundOffset(m, x, fFeet);
+        y[n] = Double.isNaN(fStart) ? 0 : fStart;
+        for (int nSide : new int[] {-1, 1}) {
+            for (int i = 1; i <= n; i++) {
+                double fLast = y[n + nSide * (i - 1)], f = surface(m, (int) Math.floor(x) + nSide * i, fFeet + fLast, fHeight) - fFeet;
+                y[n + nSide * i] = Double.isNaN(f) ? fLast : Math.max(fLast - RISE_SLOPE, Math.min(fLast + RISE_SLOPE, f));
+            }
+        }
+        double k = fHeight / PuppetParts.FIGURE_HEIGHT;
+        return u -> {
+            double p = Math.max(0, Math.min(2 * n, n + u * k * nFacing));
+            int i = Math.min(2 * n - 1, (int) p);
+            return (y[i] + (y[i + 1] - y[i]) * (p - i)) / k;
+        };
+    }
+
+    /** Superficie piu' vicina a fFrom nella colonna nX, salendo se li' e' pieno e scendendo se e' vuoto; NaN oltre fReach o davanti a un muro. */
+    private static double surface(TerrainMask m, int nX, double fFrom, double fReach) {
+        int nFrom = (int) Math.floor(fFrom), y = nFrom;
+        if (m.isSolid(nX, y)) {
+            while (m.isSolid(nX, y - 1)) if (nFrom - --y > RISE_WALL) return Double.NaN;
+            return y;
+        }
+        while (!m.isSolid(nX, y)) if (++y - nFrom > fReach) return Double.NaN;
+        return y;
     }
 
     private void drawAim(Item i) {

@@ -41,12 +41,11 @@ public final class CharacterStateSystem implements GameSystem {
     private final Set<Entity> mPushed = new HashSet<>();
     /** Chi spara: il personaggio di turno; null se nessuno. */
     private final Supplier<Entity> mShooter;
+    private final RiseRules mRises;
 
-    public CharacterStateSystem(CharacterSettings mSettings, PhysicsEvents mEvents) {
-        this(mSettings, mEvents, () -> null);
-    }
-
-    public CharacterStateSystem(CharacterSettings mSettings, PhysicsEvents mEvents, Supplier<Entity> mShooter) {
+    /** @param mRises sceglie come ci si rialza */
+    public CharacterStateSystem(CharacterSettings mSettings, PhysicsEvents mEvents, Supplier<Entity> mShooter, RiseRules mRises) {
+        this.mRises = mRises;
         this.mSettings = mSettings;
         this.mEvents = mEvents;
         this.mShooter = mShooter;
@@ -81,7 +80,8 @@ public final class CharacterStateSystem implements GameSystem {
             Vector2D v = mWorld.getComponent(mEntity, VelocityComponent.class).vVelocity;
             CircleColliderComponent mCollider = mWorld.getComponent(mEntity, CircleColliderComponent.class);
             Tumble.update(c, v.getX(), v.getY(), mCollider.bContact, mCollider.fNormalX, mCollider.fNormalY,
-                    this.mSettings.riseTime(), fDeltaTime);
+                    this.mRises::choose, fDeltaTime);
+            LimbInertia.update(c, v.getX(), v.getY(), this.mRises.animations(), fDeltaTime);
             lookBack(c, mWorld.getComponent(mEntity, TransformComponent.class).vPosition.getX());
         });
     }
@@ -91,10 +91,11 @@ public final class CharacterStateSystem implements GameSystem {
         if (c == null) return;
         this.mPushed.add(p.entity());
         if (p.speed() >= this.mSettings.blownSpeed()) {
+            LimbInertia.start(c, c.state == State.BLOWN, this.mRises.animations());
             c.enter(State.BLOWN);
-            // Vola a testa avanti: guarda dove sta andando.
+            c.hitKind = p.kind();
             double vx = mWorld.getComponent(p.entity(), VelocityComponent.class).vVelocity.getX();
-            Tumble.start(c, vx == 0 ? c.nFacing : vx > 0 ? 1 : -1);
+            Tumble.start(c, vx);
             mWorld.getComponent(p.entity(), BounceComponent.class).fBounciness = this.mSettings.blownBounce();
             c.fLookX = this.shooterX(mWorld, p);
             Log.info(LogCategory.CHAR, String.format(Locale.ROOT, "%s vola via (spinta %.0f px/s)", c.mSheet.name(), p.speed()));
@@ -111,9 +112,9 @@ public final class CharacterStateSystem implements GameSystem {
         return t == null ? p.fromX() : t.vPosition.getX();
     }
 
-    /** Finito il volo si gira verso chi ha sparato: se si rialza, quando e' abbassato e sta per alzarsi. */
+    /** Finito il volo si gira verso chi ha sparato: se si rialza, quando lo dice l'animazione (voltati). */
     private static void lookBack(CharacterComponent c, double x) {
-        if (Double.isNaN(c.fLookX) || c.state != State.GROUNDED || (c.bRising && Tumble.stand(c) <= 0)) return;
+        if (Double.isNaN(c.fLookX) || c.state != State.GROUNDED || (c.bRising && c.fRise < c.mRise.turnAroundAt())) return;
         if (Math.abs(c.fLookX - x) > 1) c.nFacing = c.fLookX > x ? 1 : -1;
         c.fLookX = Double.NaN;
     }

@@ -100,6 +100,13 @@ src/
 - Clima nuovo = cartella in `resources/climates/<id>/` con `clima.properties`, più un foglio 3x3 bianco su nero se serve una forma. Solo aspetto: il vento
   vero resta costante, le folate non spostano i colpi. In prova: comando di script `climate <id> [intensità]`, F7/F8 per il vento.
 
+## Strumenti per immagini e audio
+
+- Deciso dall'utente (2026-12-30): solo questi due. Mistral Vibe da riga di comando scartato, non genera immagini.
+- **Immagini: Codex** (`codex exec`), comando e prompt in `docs/assets/PROMPT_ARMI.md` e `PROMPT_PERSONAGGI.md`. Il magenta esce impuro
+  (circa `#FB0BF9`). Se il filtro rifiuta un soggetto non aggirarlo: disegnarlo a codice o a mano.
+- **Audio: ElevenLabs** via MCP (piano Starter, 40.000 crediti al mese). Verificare la licenza del piano prima di usare i suoni nel gioco.
+
 ## Configurazione e log
 
 - Verifica visiva senza schermo (es. sessione bloccata): `-Dengine.debugScript=<file>` con comandi a

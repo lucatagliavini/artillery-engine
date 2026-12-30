@@ -40,7 +40,7 @@ Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()
 ```
 src/
 ├── Main.java                 # Settings.load(config, logs/) poi Application.launch(GameContainer)
-├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), GameContainer (F11), GameWindow, GameCanvas, Settings
+├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), FramePacer (passi per fotogramma, ritmo regolare), GameContainer (F11), GameWindow, GameCanvas, Settings
 │   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings, PhysicsSettings, ExplosionSettings, WeaponRules (record), TerrainMaterial (temi: tile + sfondo), LiquidType (acqua/lava/acido)
 │   ├── log/                  # Log (console + logs/engine.log), LogLevel, LogCategory
 │   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)
@@ -94,6 +94,11 @@ src/
 - File in `resources/animations/`, regole in `docs/assets/GUIDA_ANIMAZIONI.md`. Le pose stanno solo lì: nel codice restano la mira e la riserva se manca un file.
 - F10 (solo `debug=true`) rilegge i file; script: `animations`, `rise <id>|auto`.
 - Rialzarsi: `rise` / `rise.<colpo>` nella scheda, poi `rialzi` in `personaggio.json`. Un colpo nuovo dichiara il suo `HitKind` in `PhysicsEvents.push`.
+
+## Font
+
+- In `resources/fonts/`, ognuno col suo file di licenza (SIL OFL): **DSEG7 Classic** per il timer, **Lilita One** per titoli e testi, **Baloo 2** solo
+  per `∞`, che a Lilita One manca. Scelti con l'utente (2026-12-30); li userà la UI di M5.
 
 ## Climi
 

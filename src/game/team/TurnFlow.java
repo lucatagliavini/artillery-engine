@@ -7,6 +7,7 @@ import ecs.systems.PhysicsEvents;
 import ecs.systems.PhysicsQueries;
 import game.character.CharacterCommand;
 import game.character.Tumble;
+import game.damage.Graves;
 
 import java.util.List;
 import java.util.Locale;
@@ -40,7 +41,7 @@ public final class TurnFlow {
     private double fWindow = 0.0;
     private double fFlight = 0.0;
     private double fSettling = 0.0;
-    /** Tempo dall'ultimo sparo (s). */
+    /** Tempo dall'ultimo sparo, o dalla morte di chi gioca (s). */
     private double fSinceShot = 0.0;
 
 
@@ -78,9 +79,11 @@ public final class TurnFlow {
         }
     }
 
-    /** Niente altri colpi (es. chi sparava non c'e' piu'); senza spari non cambia niente. */
-    public void closeWindow() {
-        if (this.mPhase == Phase.FIRED) this.startWaiting();
+    /** Chi gioca e' morto o non c'e' piu': niente altri colpi, il turno passa appena tutto e' fermo. */
+    public void interrupt() {
+        if (this.mPhase == Phase.WAITING) return;
+        this.fSinceShot = 0.0;
+        this.startWaiting();
     }
 
     /** Avanza di uno step; true una sola volta, quando il turno deve passare. */
@@ -106,14 +109,15 @@ public final class TurnFlow {
 
     /**
      * Da chiamare dopo ogni step del mondo: chi cade fuori prima di sparare cede subito il turno, dopo lo sparo invece
-     * il turno passa una volta sola, quando tutto e' fermo.
+     * il turno passa una volta sola, quando tutto e' fermo. Lo stesso se chi gioca muore. Al cambio i morti diventano lapidi.
      * @param mEvents eventi fisici dello step
      * @return true se il turno e' passato, in uno dei due modi
      */
     public boolean advance(World w, Squads s, List<PhysicsEvents.Event> mEvents, boolean bProjectilesAlive, double dt) {
         if (s.onRemoved(mEvents, this.mPhase == Phase.AIMING)) return true;
-        if (s.active() == null) this.closeWindow();
+        if (s.activeLost()) this.interrupt();
         if (!this.update(dt, PhysicsQueries.isSettled(w) && !Tumble.anyRising(w), bProjectilesAlive)) return false;
+        Graves.bury(w, s::color);
         s.next();
         return true;
     }

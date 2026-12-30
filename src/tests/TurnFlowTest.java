@@ -31,7 +31,7 @@ public class TurnFlowTest {
         testOrphanProjectile();
         testSecondShotWindow();
         testWindowExpires();
-        testCloseWindow();
+        testInterrupt();
         testReset();
         testMinimumWait();
         testShortTimeoutWaitsForPlane();
@@ -111,13 +111,15 @@ public class TurnFlowTest {
         TerrainCollisionTest.near(5, passesAfter(t, 20, true, false), 3 * DT, "finestra scaduta: passa");
     }
 
-    private static void testCloseWindow() {
-        TurnFlow t = new TurnFlow(8);
-        t.closeWindow();
-        LogTest.assertEquals(Phase.AIMING, t.phase(), "senza sparo non cambia niente");
-        t.onFired(true, 5);
-        t.closeWindow();
-        LogTest.assertTrue(passesAfter(t, 0.5, true, false) > 0, "chi sparava non c'e' piu': passa al fermo");
+    private static void testInterrupt() {
+        for (boolean bFired : new boolean[] {false, true}) {
+            TurnFlow t = new TurnFlow(8);
+            if (bFired) t.onFired(true, 5);
+            t.interrupt();
+            LogTest.assertTrue(!t.canAct(), "non si agisce piu'");
+            LogTest.assertTrue(passesAfter(t, 2, false, false) < 0, "aspetta che tutto sia fermo");
+            LogTest.assertTrue(passesAfter(t, 0.5, true, false) > 0, "chi giocava non c'e' piu': passa al fermo");
+        }
     }
 
     /** Anche a mondo gia' fermo resta il tempo di vedere la fiammata (0.12 s). */

@@ -12,6 +12,7 @@ import ecs.World;
 import ecs.components.CharacterComponent;
 import ecs.components.HealthComponent;
 import ecs.components.TransformComponent;
+import ecs.components.WaterBodyComponent;
 import ecs.systems.ExplosionSystem;
 import ecs.systems.ExplosionSystem.Explosion;
 import ecs.systems.PhysicsEvents;
@@ -26,7 +27,7 @@ import java.util.function.Supplier;
 
 /**********************************************************************************************
  * Toglie vita ai personaggi (design M5, sez. 5.2): chi e' centrato prende il danno dell'arma per la zona colpita, chi e' vicino a
- * un'esplosione un danno che cala con la distanza da tutta la figura. Legge la fisica senza cambiarla. Va registrato dopo
+ * un'esplosione un danno che cala con la distanza da tutta la figura. Chi finisce sott'acqua muore subito. Legge la fisica senza cambiarla. Va registrato dopo
  * ExplosionSystem e prima di CharacterStateSystem: le figure sono ancora com'erano al momento del colpo.
  */
 public final class DamageSystem implements GameSystem {
@@ -71,6 +72,22 @@ public final class DamageSystem implements GameSystem {
         for (Explosion x : this.mExplosions.executed()) {
             if (x.blow() != null) this.explode(w, r, x, x.blow());
         }
+        w.view(CharacterComponent.class, HealthComponent.class).forEach((e, c, h) -> {
+            if (c.bDead || !drowned(w, e)) return;
+            h.nHp = 0;
+            die(c, "annega");
+        });
+    }
+
+    /** Sott'acqua e sotto il livello a riposo: chi e' solo bagnato da un'onda non conta (vedi WaterSystem). */
+    static boolean drowned(World w, Entity e) {
+        WaterBodyComponent b = w.getComponent(e, WaterBodyComponent.class);
+        return b != null && b.fTimeUnderwater > 0;
+    }
+
+    private static void die(CharacterComponent c, String mHow) {
+        c.bDead = true;
+        Log.info(LogCategory.CHAR, c.mSheet.name() + " " + mHow);
     }
 
     private void explode(World w, DamageRules r, Explosion x, Blow b) {
@@ -103,5 +120,6 @@ public final class DamageSystem implements GameSystem {
         this.mEvents.hurt(e, v.getX(), v.getY() + Bodies.CHARACTER_RADIUS - this.fFigureHeight, nTaken, z, nTeam);
         Log.info(LogCategory.CHAR, String.format(Locale.ROOT, "%s perde %d (%s), resta a %d", c.mSheet.name(), nTaken,
                 z == null ? "vicinanza" : z.name(), h.nHp));
+        if (h.nHp == 0) die(c, "muore");
     }
 }

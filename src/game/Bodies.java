@@ -37,6 +37,8 @@ public final class Bodies {
     public static final double CHARACTER_MASS = 4.0;
     /** Raggio (px) di un proiettile. */
     public static final double PROJECTILE_RADIUS = 4.0;
+    /** Mezza larghezza e altezza di una lapide (px). */
+    private static final double TOMB_HALF = 9.0, TOMB_HEIGHT = 28.0;
     /** Massa relativa di una scheggia. */
     private static final double DEBRIS_MASS = 0.3;
     /** Rotazione massima di una scheggia in aria, oltre a quella data dal moto (rad/s). */
@@ -60,6 +62,29 @@ public final class Bodies {
         w.addComponent(e, new CharacterComponent(mSheet, nTeam));
         w.addComponent(e, new HealthComponent((int) Math.round(CharacterSheet.scaled(mSettings.health(), mSheet.health(), mSettings.statStep()))));
         return e;
+    }
+
+    /** Lapide: cade e affonda come un corpo, ma non ha massa (le esplosioni non la spingono) e i colpi la attraversano. */
+    public static Entity tomb(World w, double x, double y, int argb) {
+        Entity e = body(w, x, y, 0, 0, CHARACTER_RADIUS, CHARACTER_MASS, new BounceComponent(0.0, 1.0, -1));
+        w.removeComponent(e, MassComponent.class);
+        ShapeRenderComponent s = new ShapeRenderComponent(headstone(), argb, true, RenderLayer.TOMB);
+        s.iOutline = shade(argb, 0.4);
+        w.addComponent(e, s);
+        return e;
+    }
+
+    /** Lastra dritta con la cima ad arco; la base sta sul fondo del cerchio fisico. */
+    private static Polygon headstone() {
+        int nArc = 8;
+        Vector2D[] v = new Vector2D[nArc + 3];
+        for (int i = 0; i <= nArc; i++) {
+            double a = Math.PI * (1 + (double) i / nArc);
+            v[i] = new Vector2D(Math.cos(a) * TOMB_HALF, CHARACTER_RADIUS - TOMB_HEIGHT + TOMB_HALF * (1 + Math.sin(a)));
+        }
+        v[nArc + 1] = new Vector2D(TOMB_HALF, CHARACTER_RADIUS);
+        v[nArc + 2] = new Vector2D(-TOMB_HALF, CHARACTER_RADIUS);
+        return new Polygon(v);
     }
 
     /** Manichino: fa le veci di un personaggio nelle prove di fisica. */

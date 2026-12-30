@@ -7,6 +7,7 @@ import core.log.LogCategory;
 import ecs.Entity;
 import ecs.World;
 import ecs.components.CharacterComponent;
+import ecs.components.HealthComponent;
 import ecs.systems.PhysicsEvents;
 import ecs.systems.PhysicsEvents.Removed;
 import game.Bodies;
@@ -76,7 +77,17 @@ public final class Squads {
 
     /** Personaggio di turno; null se non resta nessuno. */
     public Entity active() {
-        return this.mActive != null && this.mWorld.isAlive(this.mActive) ? this.mActive : null;
+        return this.mActive != null && HealthComponent.alive(this.mWorld, this.mActive) ? this.mActive : null;
+    }
+
+    /** Chi era di turno e' morto o non c'e' piu', e il turno non e' ancora passato. */
+    public boolean activeLost() {
+        return this.mActive != null && this.active() == null;
+    }
+
+    /** Colore di una squadra (ARGB). */
+    public int color(int nTeam) {
+        return this.mTeams.get(nTeam).color();
     }
 
     /** Indice della squadra di turno. */
@@ -99,7 +110,7 @@ public final class Squads {
             List<Entity> mList = this.mMembers.get(t);
             for (int i = 1; i <= mList.size(); i++) {
                 int n = (this.nLast[t] + i) % mList.size();
-                if (!this.mWorld.isAlive(mList.get(n))) continue;
+                if (!HealthComponent.alive(this.mWorld, mList.get(n))) continue;
                 this.nTeam = t;
                 this.nLast[t] = n;
                 this.mActive = mList.get(n);
@@ -138,9 +149,9 @@ public final class Squads {
         return false;
     }
 
-    /** Personaggi ancora in gioco di una squadra. */
+    /** Personaggi vivi di una squadra. */
     public List<Entity> alive(int nTeam) {
-        return this.mMembers.get(nTeam).stream().filter(this.mWorld::isAlive).toList();
+        return this.mMembers.get(nTeam).stream().filter(e -> HealthComponent.alive(this.mWorld, e)).toList();
     }
 
     /** Descrizione del personaggio di turno, per l'overlay di debug. */

@@ -95,6 +95,11 @@ src/
 - F10 (solo `debug=true`) rilegge i file; script: `animations`, `rise <id>|auto`.
 - Rialzarsi: `rise` / `rise.<colpo>` nella scheda, poi `rialzi` in `personaggio.json`. Un colpo nuovo dichiara il suo `HitKind` in `PhysicsEvents.push`.
 
+## Font
+
+- In `resources/fonts/`, ognuno col suo file di licenza (SIL OFL): **DSEG7 Classic** per il timer, **Lilita One** per titoli e testi, **Baloo 2** solo
+  per `∞`, che a Lilita One manca. Scelti con l'utente (2026-12-30); li userà la UI di M5.
+
 ## Climi
 
 - Clima nuovo = cartella in `resources/climates/<id>/` con `clima.properties`, più un foglio 3x3 bianco su nero se serve una forma. Solo aspetto: il vento

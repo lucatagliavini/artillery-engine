@@ -40,7 +40,7 @@ Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()
 ```
 src/
 ├── Main.java                 # Settings.load(config, logs/) poi Application.launch(GameContainer)
-├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), GameContainer (F11), GameWindow, GameCanvas, Settings
+├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), FramePacer (passi per fotogramma, ritmo regolare), GameContainer (F11), GameWindow, GameCanvas, Settings
 │   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings, PhysicsSettings, ExplosionSettings, WeaponRules (record), TerrainMaterial (temi: tile + sfondo), LiquidType (acqua/lava/acido)
 │   ├── log/                  # Log (console + logs/engine.log), LogLevel, LogCategory
 │   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)

@@ -108,7 +108,12 @@ public final class DamageSystem implements GameSystem {
         this.hurt(w, b.target(), d.base() * b.scale() * d.factor(z), z, b.team());
     }
 
-    private void hurt(World w, Entity e, double fDamage, Zone z, int nTeam) {
+    /**
+     * Toglie vita a un personaggio.
+     * @param z zona colpita; null = nessuna
+     * @param nTeam squadra che ha sparato; -1 = nessuna
+     */
+    public void hurt(World w, Entity e, double fDamage, Zone z, int nTeam) {
         HealthComponent h = w.getComponent(e, HealthComponent.class);
         if (h == null || fDamage <= 0) return;
         int nTaken = Math.min(h.nHp, (int) Math.max(1, Math.round(fDamage)));

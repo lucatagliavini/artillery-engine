@@ -154,6 +154,18 @@ public final class Squads {
         return this.mMembers.get(nTeam).stream().filter(e -> HealthComponent.alive(this.mWorld, e)).toList();
     }
 
+    /** Nome e vita di ogni componente di una squadra, per l'overlay di debug. */
+    public String describeHealth(int nTeam) {
+        StringBuilder b = new StringBuilder();
+        List<Entity> mList = this.mMembers.get(nTeam);
+        for (int n = 0; n < mList.size(); n++) {
+            boolean bAlive = HealthComponent.alive(this.mWorld, mList.get(n));
+            b.append(n == 0 ? "" : "  ").append(this.name(nTeam, n)).append(' ')
+                    .append(bAlive ? String.valueOf(this.mWorld.getComponent(mList.get(n), HealthComponent.class).nHp) : "morto");
+        }
+        return b.toString();
+    }
+
     /** Descrizione del personaggio di turno, per l'overlay di debug. */
     public String describeActive() {
         Entity e = this.active();

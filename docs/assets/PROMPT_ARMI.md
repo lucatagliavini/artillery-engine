@@ -17,6 +17,9 @@ rimisurare `grip` e `muzzle` in `arma.properties`. Se un file manca il gioco usa
 - Ogni fotogramma di `sparo.png` ed `esplosione.png` è una forma sola: i pezzi staccati conterebbero come fotogrammi in più.
 - Tutte le immagini di un'arma hanno la stessa scala: `size` (px nel mondo) diviso la larghezza del disegno in `arma.png`.
 - `grip` (dove sta il pugno) e `muzzle` (bocca) sono in pixel di `arma.png`, margini compresi.
+- Danno in `arma.properties`: `damage` (base, al corpo o al centro dell'esplosione). Facoltativi, al posto dei valori generali di
+  `config/damage.properties`: `damage.head`, `damage.body`, `damage.legs` (moltiplicatori per chi è centrato), `damage.radius` (px, se il danno arriva più o
+  meno lontano del cratere). F10 li rilegge a gioco aperto.
 - Un'arma `lanciato` senza `sparo.png` è lei stessa il proiettile: dopo il lancio sparisce dalla mano.
 
 | Arma | Origine | Stato |

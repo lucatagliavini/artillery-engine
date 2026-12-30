@@ -54,6 +54,7 @@ import game.team.SpawnPlanner;
 import game.team.Squads;
 import game.team.TurnFlow;
 import graphics.Texture;
+import graphics.hud.DamageNumbers;
 import graphics.hud.WeaponHud;
 import graphics.puppet.CharacterRenderSystem;
 import graphics.puppet.PuppetCast;
@@ -149,6 +150,7 @@ public class MatchState extends GameState {
     protected WaterSystem mWaterSystem;
     protected ExplosionSystem mExplosions;
     protected DamageSystem mDamage;
+    private DamageNumbers mDamageNumbers;
     protected Smolder mSmolder;
     protected CameraShake mCameraShake;
     /** Step di simulazione da saltare (fermo immagine). */
@@ -285,6 +287,7 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(this.mExplosions);
         this.mDamage = new DamageSystem(this.mEvents, this.mExplosions, Settings::damage, mCharacter.height(), Settings.teams().size());
         this.mWorld.registerSystem(this.mDamage);
+        this.mDamageNumbers = new DamageNumbers();
         this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents, () -> this.mSquads.active(), this.mRiseRules));
         this.mWorld.registerSystem(new DebrisSpinSystem());
         this.mWorld.registerSystem(new LifetimeSystem());
@@ -389,7 +392,9 @@ public class MatchState extends GameState {
             this.nHitStopSteps--;
         } else {
             this.mWorld.update(fDeltaTime);
+            this.mDamageNumbers.step(fDeltaTime);
             for (PhysicsEvents.Event e : this.mEvents.all()) {
+                if (e instanceof PhysicsEvents.Hurt h) this.mDamageNumbers.add(h);
                 if (e instanceof PhysicsEvents.Struck h) HitEffects.emit(this.mParticles, this.mWater, h.x(), h.y(), h.dirX(), h.dirY());
             }
             this.mCommand = this.mCommand.withJump(false);
@@ -481,6 +486,10 @@ public class MatchState extends GameState {
             this.mAmbientRenderer.drawFront(this.mRenderer, this.mAmbient, false);
             this.drawLight();
             this.mAmbientRenderer.drawFront(this.mRenderer, this.mAmbient, true);
+            // Dopo il buio: i numeri si leggono anche di notte.
+            this.mRenderer.pushCamera(this.mCamera);
+            this.mDamageNumbers.draw(this.mRenderer);
+            this.mRenderer.popCamera();
             this.drawHud();
 
             this.mDebug.drawOverlay(this.mRenderer, mDebugLines);

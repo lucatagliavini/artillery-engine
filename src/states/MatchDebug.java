@@ -7,6 +7,7 @@ import core.debug.PngWriter;
 import core.log.Log;
 import core.log.LogCategory;
 import ecs.components.TransformComponent;
+import ecs.systems.ExplosionSystem;
 import ecs.systems.PhysicsQueries;
 import effects.ParticleSystem;
 import effects.climate.ClimateDef;
@@ -15,6 +16,7 @@ import game.weapon.WeaponCategory;
 import game.weapon.WeaponCommand;
 import game.Bodies;
 import game.character.CharacterCommand;
+import game.damage.Blow;
 import graphics.renderer2d.CameraController;
 import graphics.renderer2d.Renderer2D;
 import graphics.renderer2d.Viewport;
@@ -35,6 +37,7 @@ import water.Splashes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.OptionalLong;
@@ -51,6 +54,8 @@ final class MatchDebug {
     private static final int[] SPAWN_COLORS = {0xFFE4572E, 0xFFF3A712, 0xFF76B041, 0xFF2E86AB, 0xFF9B5DE5, 0xFFF15BB5};
     /** Raggio del cratere a cui si riferisce explosion.push (px). */
     private static final double REFERENCE_RADIUS = 40.0;
+    /** Arma da cui le esplosioni di prova prendono il danno. */
+    private static final String DEBUG_WEAPON = "bug_critico";
 
     private final MatchState mMatch;
     private final MouseInput mMouse;
@@ -221,9 +226,10 @@ final class MatchDebug {
         this.mPendingShot = null;
     }
 
-    /** Esplosione di prova: spinta proporzionale al raggio (explosion.push vale per un cratere da 40 px). */
+    /** Esplosione di prova: spinta e danno proporzionali al raggio (explosion.push e il danno della granata valgono per un cratere da 40 px). */
     private void debugExplode(double fX, double fY, double fRadius) {
-        this.mMatch.mExplosions.explode(fX, fY, fRadius, Settings.explosion().push() * fRadius / REFERENCE_RADIUS);
+        this.mMatch.mExplosions.explode(fX, fY, fRadius, Settings.explosion().push() * fRadius / REFERENCE_RADIUS,
+                ExplosionSystem.DEFAULT_STYLE, new Blow(DEBUG_WEAPON, -1, null, Double.NaN, fRadius / REFERENCE_RADIUS));
     }
 
     private void debugCarve(double fX, double fY, double fRadius) {
@@ -339,6 +345,7 @@ final class MatchDebug {
                         default -> this.mMatch.mWeapons.giveAll(Settings.weapons());
                     }
                 }
+                case "hurt" -> this.mMatch.mDamage.hurt(this.mMatch.mWorld, this.mMatch.mSquads.active(), Double.parseDouble(a.get(0)), null, -1);
                 case "next" -> this.mMatch.nextCharacter();
                 case "climate" -> this.mMatch.setClimate(ClimateDef.load(Settings.CLIMATES_DIR, a.get(0).equals("none") ? "" : a.get(0)),
                         a.size() > 1 ? Double.parseDouble(a.get(1)) : 1.0);
@@ -380,7 +387,7 @@ final class MatchDebug {
             case TerrainMask.BEDROCK -> "BEDROCK";
             default -> "EMPTY";
         };
-        return List.of(
+        List<String> l = new ArrayList<>(List.of(
                 "FPS            " + this.mMatch.mGameContainer.getGameLoop().getMeasuredFps(),
                 "UPS            " + this.mMatch.mGameContainer.getGameLoop().getMeasuredUps(),
                 String.format(Locale.ROOT, "cpu ms         update %.2f  render %.2f", this.mMatch.fUpdateMs, this.mMatch.fRenderMs),
@@ -403,7 +410,9 @@ final class MatchDebug {
                 String.format(Locale.ROOT, "effetti        fuoco %d  fumo %d  scintille %d  braci %d",
                         this.mMatch.mParticles.count(ParticleSystem.Kind.FIRE),
                         this.mMatch.mParticles.count(ParticleSystem.Kind.SMOKE) + this.mMatch.mParticles.count(ParticleSystem.Kind.DUST),
-                        this.mMatch.mParticles.count(ParticleSystem.Kind.SPARK), this.mMatch.mSmolder.count()));
+                        this.mMatch.mParticles.count(ParticleSystem.Kind.SPARK), this.mMatch.mSmolder.count())));
+        for (int t = 0; t < Settings.teams().size(); t++) l.add(String.format("%-14s ", Settings.teams().get(t).name()) + this.mMatch.mSquads.describeHealth(t));
+        return l;
     }
 
     private static String fmt(String mLabel, Vector2D vPos) {

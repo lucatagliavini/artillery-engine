@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: fatte sul branch `animazioni-su-file`; le prime provate dall'utente, il volo da provare, poi unire. Poi M5 (partita e camera). Ultima nota: `docs/sessions/SESSION_2026-12-30.md`
+- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. Prossimo: causa degli FPS bassi con molte esplosioni, poi M5 (partita e camera). Ultima nota: `docs/sessions/SESSION_2026-12-30.md`
 
 ## Ambiente
 

@@ -1,6 +1,6 @@
 # M5 — Partita, danni e HUD: design
 
-Stato: **da approvare**. Data: 2026-12-30. Branch `m5-partita`. Completa le sez. 5.6–5.9 del design generale
+Stato: **approvato** (2026-12-30). Data: 2026-12-30. Branch `m5-partita`. Completa le sez. 5.6–5.9 del design generale
 (`2026-12-14-artillery-engine-design.md`); dove dice altro, vale questo documento.
 Le scelte segnate **(mia)** sono proposte di Claude, non richieste dell'utente.
 

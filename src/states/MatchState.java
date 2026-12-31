@@ -26,6 +26,7 @@ import ecs.Entity;
 import ecs.World;
 import ecs.components.CharacterComponent;
 import ecs.components.TransformComponent;
+import ecs.components.VelocityComponent;
 import ecs.systems.DebrisSpinSystem;
 import ecs.systems.ExplosionSystem;
 import ecs.systems.ExplosionSystem.Explosion;
@@ -71,6 +72,7 @@ import graphics.renderer2d.CameraShake;
 import graphics.renderer2d.IntroCamera;
 import graphics.renderer2d.ParallaxBackground;
 import graphics.renderer2d.Renderer2D;
+import graphics.renderer2d.SettleCamera;
 import graphics.renderer2d.ShotCamera;
 import graphics.renderer2d.StrikeCamera;
 import graphics.renderer2d.Viewport;
@@ -88,6 +90,7 @@ import terrain.TerrainTile;
 import water.WaterRenderer;
 import water.WaterSurface;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
@@ -112,6 +115,9 @@ public class MatchState extends GameState {
     protected CameraController mCameraController;
     protected StrikeCamera mStrikeCamera;
     protected ShotCamera mShotCamera;
+    protected SettleCamera mSettleCamera;
+    /** Ultimo punto colpito nel turno; null = nessuno. */
+    private Vector2D vLastHit = null;
     protected World mWorld;
 
     protected TerrainMask mMask;
@@ -266,6 +272,8 @@ public class MatchState extends GameState {
         this.mCameraController.setTargetZoom(1.0);
         this.mStrikeCamera = new StrikeCamera(this.mCameraController, mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
         this.mShotCamera = new ShotCamera(this.mCameraController);
+        this.mSettleCamera = new SettleCamera(this.mCameraController, mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
+        this.vLastHit = null;
         this.mCameraController.frameBottom();
         this.setClimate(this.mClimate, this.fClimateIntensity);
         Log.info(LogCategory.MATCH, "Mappa pronta (seed " + nNewSeed + ")");
@@ -395,6 +403,7 @@ public class MatchState extends GameState {
         if (!this.mWater.isUnderwater(e.x(), e.y())) {
             this.mBlasts.add(e.style(), e.x(), e.y(), e.radius(), this.mGameContainer.getGameLoop().getGameTime());
         }
+        this.vLastHit = new Vector2D(e.x(), e.y());
         this.fSettleTime = 0.0;
         // Il buco di un colpo diretto non scuote lo schermo.
         if (e.push() <= 0) return;
@@ -425,6 +434,7 @@ public class MatchState extends GameState {
         this.mShotCamera.update(WeaponSystem.thrownShot(this.mWorld));
         if (this.mStrikeCamera.update(this.mWeapons.choosingStrike() || WeaponSystem.strikeInbound(this.mWorld), this::strikeTarget,
                 WeaponSystem.strikeBombs(this.mWorld), fDeltaTime)) this.centerOnActive();
+        this.followSettling();
         this.lookAhead(this.mIntro != null ? null : this.mDebug.overrideLook(this.vLook));
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
@@ -437,7 +447,10 @@ public class MatchState extends GameState {
             this.mDamageNumbers.step(fDeltaTime);
             for (PhysicsEvents.Event e : this.mEvents.all()) {
                 if (e instanceof PhysicsEvents.Hurt h) this.mDamageNumbers.add(h);
-                if (e instanceof PhysicsEvents.Struck h) HitEffects.emit(this.mParticles, this.mWater, h.x(), h.y(), h.dirX(), h.dirY());
+                if (e instanceof PhysicsEvents.Struck h) {
+                    HitEffects.emit(this.mParticles, this.mWater, h.x(), h.y(), h.dirX(), h.dirY());
+                    this.vLastHit = new Vector2D(h.x(), h.y());
+                }
             }
             CharacterCommand mUsed = this.mCommand;
             this.mCommand = this.mCommand.withJump(false);
@@ -474,6 +487,27 @@ public class MatchState extends GameState {
         if (vMouse == null) this.mCameraController.look(0, 0);
         else this.mCameraController.look(k * (vMouse.getX() - mViewport.getVirtualWidth() / 2.0),
                 k * (vMouse.getY() - mViewport.getVirtualHeight() / 2.0));
+    }
+
+    /** Finito il turno, in vista il punto colpito e chi vola via; l'incursione e il colpo in volo hanno gia' la loro camera. */
+    private void followSettling() {
+        boolean bSettling = this.mMatchFlow.phase() == MatchFlow.Phase.ASSESTAMENTO && Double.isNaN(this.mWeapons.strikeX())
+                && WeaponSystem.thrownShot(this.mWorld) == null;
+        if (!bSettling) return;
+        List<Vector2D> lFlying = new ArrayList<>();
+        this.mWorld.view(CharacterComponent.class, TransformComponent.class).forEach((e, c, t) -> {
+            if (c.state == CharacterComponent.State.GROUNDED) return;
+            lFlying.add(t.vPosition);
+            lFlying.add(SettleCamera.ahead(t.vPosition, this.mWorld.getComponent(e, VelocityComponent.class).vVelocity));
+        });
+        this.mSettleCamera.update(true, this.vLastHit, lFlying);
+    }
+
+    /** La camera e' stata mossa a mano: chi la stava guidando la lascia al giocatore. @param bZoomOnly solo lo zoom: il colpo in volo si segue ancora */
+    void releaseCameras(boolean bZoomOnly) {
+        if (!bZoomOnly) this.mShotCamera.release();
+        this.mStrikeCamera.release();
+        this.mSettleCamera.release();
     }
 
     /** La squadra che comincia, poi tutta la mappa. */
@@ -531,6 +565,8 @@ public class MatchState extends GameState {
     private void showActive() {
         this.mTurnArrow.newTurn();
         this.mStrikeCamera.turnPassed();
+        this.mSettleCamera.turnPassed();
+        this.vLastHit = null;
         this.centerOnActive();
     }
 

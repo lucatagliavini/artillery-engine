@@ -50,6 +50,7 @@ public class RunAllTests {
         CharacterRenderTest.runAllTests();
         CameraControllerTest.runAllTests();
         IntroCameraTest.runAllTests();
+        SettleCameraTest.runAllTests();
         TurnArrowTest.runAllTests();
         ParallaxBackgroundTest.runAllTests();
         DebugScriptTest.runAllTests();

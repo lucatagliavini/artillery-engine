@@ -175,20 +175,18 @@ final class MatchDebug {
         double fKeyDy = (this.mPanDown.isPressed() ? fPan : 0) - (this.mPanUp.isPressed() ? fPan : 0);
         if (fKeyDx != 0 || fKeyDy != 0) {
             mCamera.panByScreen(-fKeyDx, -fKeyDy);
-            this.mMatch.mShotCamera.release();
-            this.mMatch.mStrikeCamera.release();
+            this.mMatch.releaseCameras(false);
         }
         if (this.mMouse.isButtonPressed(MouseButton.MIDDLE) && this.mMouse.hasMoved()) {
             Vector2D vDelta = this.mMouse.getMouseDeltaMove();
             mCamera.panByScreen(vDelta.getX(), vDelta.getY());
-            this.mMatch.mShotCamera.release();
-            this.mMatch.mStrikeCamera.release();
+            this.mMatch.releaseCameras(false);
         }
         if (this.mZoomModifier.isPressed() && this.mMouse.hasScrolled()) {
             Vector2D vMouse = this.mMouse.getMousePosition();
             double fFactor = Math.pow(Settings.camera().zoomStep(), this.mMouse.getScrollDelta() / 40.0);
             mCamera.zoomAtScreen(fFactor, vMouse.getX(), vMouse.getY());
-            this.mMatch.mStrikeCamera.release();
+            this.mMatch.releaseCameras(true);
         }
     }
 

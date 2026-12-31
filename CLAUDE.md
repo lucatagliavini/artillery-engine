@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. M5 (partita) in corso sul ramo `m5-partita`: tappa 1 (danni, vita, morte) fatta e provata; tappa 2 (UI/HUD) fatta e provata; tappa 3 (fasi della partita, camera col tasto destro, freccia sulla mappa): piano **approvato**, da eseguire (`docs/superpowers/plans/2026-12-31-m5-3-partita.md`). Idee per dopo M5 (ruoli, provocazioni): `docs/superpowers/specs/2026-12-31-ruoli-e-provocazioni-idee.md`. Ultima nota: `docs/sessions/SESSION_2026-12-31.md`
+- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. M5 (partita) in corso sul ramo `m5-partita`: tappa 1 (danni, vita, morte) fatta e provata; tappa 2 (UI/HUD) fatta e provata; tappa 3 (fasi della partita, camera col tasto destro, freccia sulla mappa) fatta, **da provare a mano** dall'utente. Idee per dopo M5 (ruoli, provocazioni): `docs/superpowers/specs/2026-12-31-ruoli-e-provocazioni-idee.md`. Ultima nota: `docs/sessions/SESSION_2026-12-31-2.md`
 
 ## Ambiente
 
@@ -47,7 +47,8 @@ src/
 ├── states/                   # GameState, GameStateManager, MatchState (mappa, mondo, disegno), MatchDebug (tasti di prova, overlay, script, screenshot)
 ├── game/                     # Bodies (crea personaggi, sfere, manichini e detriti componendo le entity)
 │   ├── character/            # Walker (camminata sulla maschera), CharacterCommand, CharacterControllerSystem (comandi → movimento), CharacterStateSystem (a terra / in aria / sbalzato), Tumble (assetto di chi è sbalzato: in avanti o sulla schiena in volo, disteso sul pendio, poi si rialza; solo aspetto), LimbInertia (arti di chi è sbalzato: molle verso la posa dei file), RiseRules (quale rialzo, da scheda e tipo di colpo), PlayerControls (tasti e mouse → comandi)
-│   ├── team/                 # SpawnPlanner (punti di caduta), Squads (creazione, turno), TurnFlow (dopo lo sparo il turno passa al fermo)
+│   ├── team/                 # SpawnPlanner (punti di caduta), Squads (creazione, turno), TurnFlow (dopo lo sparo dice quando tutto e' fermo)
+│   ├── match/                # MatchFlow (fasi della partita: caduta, presentazione, turno a tempo, assestamento, fine; vento e vincitore), MatchRules (da game.properties)
 │   ├── weapon/               # WeaponCatalog/WeaponDef/WeaponParams/PlaneDef (armi da resources/weapons/), TeamArsenal (inventario), WeaponInput → WeaponCommand, WeaponSystem (scelta, carica, sparo), WeaponBehavior (Direct, Thrown, AirStrike), FigureHit (colpo contro figura), ProjectileSystem, AircraftSystem
 │   └── damage/               # Blow (da dove viene un danno), DamageSystem (toglie vita, morte, danni per squadra), Graves (i morti diventano lapidi a fine turno)
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
@@ -56,12 +57,12 @@ src/
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi; contatto e avanzamento esatti di un cerchio), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── animation/                # animazioni da resources/animations/ (Java puro): Animation/Key/Value (pose chiave, onde, grandezze), AnimationReader (JSON severo, unico uso di Jackson), AnimationLibrary (tutte, F10 le rilegge), Cast (personaggio.json)
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
-├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), ShotCamera (segue il colpo lanciato), CameraShake, ParallaxBackground, Viewport
+├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), ShotCamera (segue il colpo lanciato), IntroCamera (presentazione), SettleCamera (a fine turno si allarga su chi vola via), CameraShake, ParallaxBackground, Viewport
 ├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli, dai file), Puppet (scheletro: angoli → posizione dei pezzi), RiseLayout (chi si rialza: mani, ginocchia e piedi fermi sul terreno), LimbSolver (piega un arto verso un punto), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), Gaze (teste verso il colpo in volo, facce spaventate), CharacterRenderSystem (disegno in partita e mirino)
 ├── graphics/sprite/          # SpriteCutter (ritaglio dal fondo magenta, pezzi di un foglio, riduzione alle misure di gioco)
 ├── graphics/weapon/          # WeaponSprites (immagini di un'arma alle misure dei personaggi, provvisorie se mancano), WeaponArt (tutte, caricate all'avvio), WeaponRenderSystem (proiettili e aerei), Blasts (animazioni delle esplosioni, sotto le particelle)
-├── graphics/ui/              # UiStyle (font, colori, margini comuni a HUD e menu), UiDraw (pannello, barra, testo con ∞, orologio LCD; coordinate 1280x720)
-├── graphics/hud/             # MatchHud (colonne delle squadre con freccia verso chi è di turno, orologio, trucchi attivi), WeaponHud (arma, colpi, carica), DamageNumbers (numeri dei danni, coordinate mondo)
+├── graphics/ui/              # UiStyle (font, colori, margini comuni a HUD e menu), UiDraw (pannello, barra, freccia, testo con ∞, orologio LCD; coordinate 1280x720)
+├── graphics/hud/             # MatchHud (colonne delle squadre con freccia verso chi è di turno, orologio, trucchi attivi), WeaponHud (arma, colpi, carica), DamageNumbers (numeri dei danni, coordinate mondo), TurnArrow (freccia su chi gioca), IntroBanner (chi comincia), EndScreen (vincitore)
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
 │                             #   components/ (dati) e systems/ (Motion, DebrisSpin, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries, PhysicsEvents: urti, spinte e corpi rimossi)
@@ -86,7 +87,15 @@ src/
 - Danni: valori generali e zone (testa, corpo, gambe) in `resources/config/damage.properties`, danno base e moltiplicatori propri in
   `arma.properties` (`damage`, `damage.head/body/legs/radius`). F10 li rilegge; un valore sbagliato lascia quello di prima. Mai numeri di danno nel codice.
 - Vivo = `HealthComponent.alive`, non `World.isAlive`: un morto resta nel mondo fino a fine turno. Script: `hurt <n>`.
-- Tasti di prova (solo `debug=true`): F1 munizioni infinite, F2 tempo infinito, F4 tutte le armi alla squadra di turno.
+- Tasti di prova (solo `debug=true`): F1 munizioni infinite, F2 tempo infinito, F4 tutte le armi alla squadra di turno, Maiusc + click destro esplosione.
+
+## Partita
+
+- Fasi in `game.match.MatchFlow`, che non conosce la grafica: camere, freccia e schermate leggono la sua fase. Regole in `game.properties` (`turn.time`,
+  `turn.deathPause`, `wind.max`, `match.intro`).
+- Tasto destro tenuto = guarda lontano (`camera.lookAhead`): spostamento sommato in `CameraController.look`, l'obiettivo non lo vede.
+- Con `-Dengine.debugScript` presentazione, vento casuale e tempo che scade sono spenti: `match` li accende. Altri comandi: `kill <1|2>`, `confirm`
+  (Invio), `look <x> <y>|off`. Nella caduta iniziale (circa 0.8 s) `next` e i comandi dei personaggi non hanno effetto.
 
 ## Disegno delle particelle
 

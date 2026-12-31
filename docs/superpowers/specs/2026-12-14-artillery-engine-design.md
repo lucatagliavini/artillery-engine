@@ -552,8 +552,8 @@ POST_UPDATE, in quest'ordine:
 - **Overlay di debug** (tasto F3, in coordinate schermo): FPS/UPS, numero entity e corpi
   svegli, stato della partita, posizione mouse in mondo, opzionale disegno di raggi di
   collisione e normali.
-- **Tasti di debug** (solo con flag `debug=true` in config): click destro = cratere nel
-  punto, F5 = rigenera mappa, F6 = spawn sfere di test.
+- **Tasti di debug** (solo con flag `debug=true` in config): Maiusc + click destro = esplosione nel
+  punto (il destro da solo guarda lontano, da M5), F5 = rigenera mappa, F6 = spawn sfere di test.
 
 ## 7. Test
 

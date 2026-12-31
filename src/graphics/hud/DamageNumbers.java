@@ -1,14 +1,11 @@
 package graphics.hud;
 
 import core.config.DamageRules.Zone;
-import core.log.Log;
-import core.log.LogCategory;
 import ecs.systems.PhysicsEvents.Hurt;
 import graphics.renderer2d.Renderer2D;
-import javafx.scene.text.Font;
+import graphics.ui.UiStyle;
 import javafx.scene.text.TextAlignment;
 
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -20,10 +17,7 @@ public final class DamageNumbers {
     /** Salita (px/s) e distanza minima tra i numeri dello stesso personaggio (px). */
     private static final double SPEED = 30.0, SPACING = 18.0;
     private static final double SIZE = 20, HEAD_SIZE = 28, OUTLINE = 3;
-    private static final int COLOR = 0xFFFFF4DC, HEAD_COLOR = 0xFFFF8A1E, OUTLINE_COLOR = 0xFF301408;
-    private static final Path FONT = Path.of("resources", "fonts", "LilitaOne.ttf");
-    /** Caratteri normale e per la testa, caricati al primo disegno. */
-    private static Font mFont = null, mHeadFont = null;
+    private static final int COLOR = UiStyle.TEXT, HEAD_COLOR = 0xFFFF8A1E, OUTLINE_COLOR = 0xFF301408;
 
     private static final class Item {
         final Hurt hurt;
@@ -75,30 +69,19 @@ public final class DamageNumbers {
     /** Da chiamare con la camera attiva. */
     public void draw(Renderer2D r) {
         if (this.mItems.isEmpty()) return;
-        if (mFont == null) {
-            mFont = load(SIZE);
-            mHeadFont = load(HEAD_SIZE);
-        }
         r.setTextAlign(TextAlignment.CENTER);
         r.setStrokeWidth(OUTLINE);
         for (Item i : this.mItems) {
             boolean bHead = i.hurt.zone() == Zone.HEAD;
             double fAlpha = Math.min(1, (LIFETIME - i.fAge) / FADE);
             String mText = String.valueOf(i.hurt.amount());
-            r.setFont(bHead ? mHeadFont : mFont);
+            r.setFont(UiStyle.text(bHead ? HEAD_SIZE : SIZE));
             r.setStrokeColor(faded(OUTLINE_COLOR, fAlpha));
             r.strokeText(mText, i.hurt.x(), i.y());
             r.setFillColor(faded(bHead ? HEAD_COLOR : COLOR, fAlpha));
             r.drawText(mText, i.hurt.x(), i.y());
         }
         r.setTextAlign(TextAlignment.LEFT);
-    }
-
-    private static Font load(double fSize) {
-        Font f = Font.loadFont(FONT.toUri().toString(), fSize);
-        if (f != null) return f;
-        Log.error(LogCategory.RENDER, "Carattere non caricato: '" + FONT + "', uso quello di sistema");
-        return new Font(fSize);
     }
 
     private static int faded(int iArgb, double fAlpha) {

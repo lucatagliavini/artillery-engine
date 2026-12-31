@@ -192,7 +192,7 @@ public class WeaponCatalogTest {
         return Files.readString(mLogs.resolve("engine.log"));
     }
 
-    private static Stream<String> errors(String mLog) {
+    static Stream<String> errors(String mLog) {
         return mLog.lines().filter(r -> r.contains("[ERROR]"));
     }
 

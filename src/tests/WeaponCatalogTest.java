@@ -74,9 +74,9 @@ public class WeaponCatalogTest {
         WeaponCatalog c = WeaponCatalog.load(ROOT);
         List<WeaponDef> d = c.defaults(WeaponRules.defaults());
         LogTest.assertEquals(List.of("spara_ticket", "bug_critico", "aggiornamento_forzato"), d.stream().map(WeaponDef::id).toList(), "armi di default");
-        WeaponRules r = new WeaponRules("spara_ticket", "manca", "aggiornamento_forzato", false, false, 8.0);
+        WeaponRules r = new WeaponRules("spara_ticket", "manca", "aggiornamento_forzato", false, false, 8.0, 30.0);
         LogTest.assertEquals(2, c.defaults(r).size(), "default inesistente saltato");
-        WeaponRules mWrong = new WeaponRules("bug_critico", "reboot_del_capo", "aggiornamento_forzato", false, false, 8.0);
+        WeaponRules mWrong = new WeaponRules("bug_critico", "reboot_del_capo", "aggiornamento_forzato", false, false, 8.0, 30.0);
         LogTest.assertEquals(List.of("aggiornamento_forzato"), c.defaults(mWrong).stream().map(WeaponDef::id).toList(),
                 "default di un'altra categoria o da capitano saltati");
         LogTest.assertEquals("reboot_del_capo", c.captainWeapon("reboot_del_capo").orElseThrow().id(), "arma del capitano");
@@ -90,6 +90,8 @@ public class WeaponCatalogTest {
         WeaponRules r = WeaponRules.from(ConfigLoader.load(Path.of("resources", "config", "game.properties")));
         LogTest.assertEquals(WeaponRules.defaults(), r, "regole delle armi in game.properties");
         LogTest.assertEquals(8.0, r.settleTimeout(), "attesa massima");
+        LogTest.assertEquals(30.0, r.turnTime(), "durata del turno");
+        LogTest.assertTrue(r.withCheats(true, true).turnTime() == 30.0, "i trucchi non la cambiano");
     }
 
     private static void testBrokenFolders() throws IOException {

@@ -31,6 +31,7 @@ public class TurnFlowTest {
         testOrphanProjectile();
         testSecondShotWindow();
         testWindowExpires();
+        testWindowLeft();
         testInterrupt();
         testReset();
         testMinimumWait();
@@ -109,6 +110,18 @@ public class TurnFlowTest {
         TurnFlow t = new TurnFlow(8);
         t.onFired(true, 5);
         TerrainCollisionTest.near(5, passesAfter(t, 20, true, false), 3 * DT, "finestra scaduta: passa");
+    }
+
+    /** Secondi mostrati dall'orologio dopo il primo colpo. */
+    private static void testWindowLeft() {
+        TurnFlow t = new TurnFlow(8);
+        LogTest.assertTrue(Double.isNaN(t.windowLeft()), "prima dello sparo");
+        t.onFired(true, 5);
+        LogTest.assertEquals(5.0, t.windowLeft(), "finestra appena aperta");
+        passesAfter(t, 2, true, false);
+        TerrainCollisionTest.near(3, t.windowLeft(), 1e-6, "dopo 2 s");
+        t.onFired(false, 5);
+        LogTest.assertTrue(Double.isNaN(t.windowLeft()), "in attesa");
     }
 
     private static void testInterrupt() {

@@ -1,6 +1,7 @@
 package game.team;
 
 import core.config.CharacterSettings;
+import core.config.CharacterSheet;
 import core.config.TeamSettings;
 import core.log.Log;
 import core.log.LogCategory;
@@ -16,6 +17,7 @@ import game.team.SpawnPlanner.Spot;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**********************************************************************************************
  * Le squadre in partita: crea i personaggi e tiene il turno. Le squadre si alternano e ognuna ricorda chi dei suoi
@@ -23,9 +25,19 @@ import java.util.List;
  */
 public final class Squads {
 
+    /**
+     * Stato di un componente in campo.
+     * @param hp vita; 0 se e' morto o il corpo non c'e' piu'
+     * @param max vita massima
+     * @param active e' il suo turno
+     */
+    public record Member(CharacterSheet sheet, int hp, int max, boolean active) {}
+
     private final World mWorld;
     private final List<TeamSettings> mTeams;
     private final List<List<Entity>> mMembers = new ArrayList<>();
+    /** Vita massima di ognuno: serve anche quando il corpo non c'e' piu'. */
+    private final List<List<Integer>> mMaxHealth = new ArrayList<>();
     /** Ultimo componente attivo di ogni squadra; -1 = nessuno ancora. */
     private final int[] nLast;
     private int nTeam;
@@ -51,6 +63,7 @@ public final class Squads {
                 Log.error(LogCategory.MATCH, "Squadra " + mTeam.name() + ": " + mList.size() + " personaggi su " + mTeam.members().size() + ", manca spazio");
             }
             this.mMembers.add(mList);
+            this.mMaxHealth.add(mList.stream().map(e -> mWorld.getComponent(e, HealthComponent.class).nMax).toList());
         }
         // Parte indietro di uno: il primo next() da' il turno alla prima squadra.
         this.nTeam = mTeams.size() - 1;
@@ -154,16 +167,23 @@ public final class Squads {
         return this.mMembers.get(nTeam).stream().filter(e -> HealthComponent.alive(this.mWorld, e)).toList();
     }
 
+    /** Tutti i componenti scesi in campo, morti compresi, nell'ordine della squadra. */
+    public List<Member> members(int nTeam) {
+        List<Member> l = new ArrayList<>();
+        List<Entity> mList = this.mMembers.get(nTeam);
+        Entity mCurrent = this.active();
+        for (int n = 0; n < mList.size(); n++) {
+            Entity e = mList.get(n);
+            int nHp = HealthComponent.alive(this.mWorld, e) ? this.mWorld.getComponent(e, HealthComponent.class).nHp : 0;
+            l.add(new Member(this.mTeams.get(nTeam).members().get(n), nHp, this.mMaxHealth.get(nTeam).get(n), e.equals(mCurrent)));
+        }
+        return l;
+    }
+
     /** Nome e vita di ogni componente di una squadra, per l'overlay di debug. */
     public String describeHealth(int nTeam) {
-        StringBuilder b = new StringBuilder();
-        List<Entity> mList = this.mMembers.get(nTeam);
-        for (int n = 0; n < mList.size(); n++) {
-            boolean bAlive = HealthComponent.alive(this.mWorld, mList.get(n));
-            b.append(n == 0 ? "" : "  ").append(this.name(nTeam, n)).append(' ')
-                    .append(bAlive ? String.valueOf(this.mWorld.getComponent(mList.get(n), HealthComponent.class).nHp) : "morto");
-        }
-        return b.toString();
+        return this.members(nTeam).stream().map(m -> m.sheet().name() + " " + (m.hp() > 0 ? String.valueOf(m.hp()) : "morto"))
+                .collect(Collectors.joining("  "));
     }
 
     /** Descrizione del personaggio di turno, per l'overlay di debug. */

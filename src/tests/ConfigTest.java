@@ -36,6 +36,7 @@ public class ConfigTest {
         testPhysicsInvalid();
         testExplosionDefaults();
         testWaterSinkDefaults();
+        testTurnTime();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST CONFIG PASSATI");
     }
@@ -196,6 +197,15 @@ public class ConfigTest {
         LogTest.assertEquals(4.0, Settings.water().drag(), "drag default");
         LogTest.assertEquals(0.7, Settings.water().buoyancy(), "buoyancy default");
         LogTest.assertEquals(6.0, Settings.water().sinkBubblesPerSecond(), "sinkBubblesPerSecond default");
+    }
+
+    private static void testTurnTime() throws Exception {
+        Settings.load(Files.createTempDirectory("cfgtest"), null);
+        LogTest.assertEquals(30.0, Settings.weaponRules().turnTime(), "default");
+        Settings.load(writeConfig("turn.time=45\n"), null);
+        LogTest.assertEquals(45.0, Settings.weaponRules().turnTime(), "dal file");
+        Settings.load(writeConfig("turn.time=0\n"), null);
+        LogTest.assertEquals(30.0, Settings.weaponRules().turnTime(), "non valido: default");
     }
 
     private static void testLiquidType() throws Exception {

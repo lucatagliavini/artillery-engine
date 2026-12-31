@@ -59,6 +59,11 @@ public final class TurnFlow {
         return this.mPhase != Phase.WAITING;
     }
 
+    /** Secondi rimasti per il colpo successivo; NaN se non si sta aspettando. */
+    public double windowLeft() {
+        return this.mPhase == Phase.FIRED ? Math.max(0, this.fWindow) : Double.NaN;
+    }
+
     /** Cio' che resta del comando di movimento del personaggio di turno: dal primo sparo in poi mira soltanto. */
     public CharacterCommand allowed(CharacterCommand c) {
         return this.mPhase == Phase.AIMING ? c : c.still();

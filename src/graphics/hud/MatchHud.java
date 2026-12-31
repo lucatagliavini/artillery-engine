@@ -25,8 +25,6 @@ public final class MatchHud {
     /** Rettangolo in coordinate virtuali. */
     public record Box(double x, double y, double w, double h) {}
 
-    /** Risoluzione virtuale a cui sono pensate le posizioni. */
-    private static final double SCREEN_WIDTH = 1280;
     private static final double ROW_WIDTH = 220, ROW_HEIGHT = 40, ROW_STEP = 44;
     private static final double HEAD = 36, HEAD_INSET = 2, TEXT_INSET = 46, NAME_WIDTH = 164, NAME_Y = 14, NAME_SIZE = 16;
     private static final double BAR_LENGTH = 150, BAR_HEIGHT = 9, BAR_Y = 26;
@@ -100,23 +98,20 @@ public final class MatchHud {
 
     /** Riga i di una squadra: la prima a sinistra, la seconda a destra. */
     public static Box row(int nTeam, int i) {
-        return new Box(nTeam == 0 ? UiStyle.MARGIN : SCREEN_WIDTH - UiStyle.MARGIN - ROW_WIDTH, UiStyle.MARGIN + i * ROW_STEP, ROW_WIDTH, ROW_HEIGHT);
+        return new Box(nTeam == 0 ? UiStyle.MARGIN : UiStyle.WIDTH - UiStyle.MARGIN - ROW_WIDTH, UiStyle.MARGIN + i * ROW_STEP, ROW_WIDTH, ROW_HEIGHT);
     }
 
     public static Box clockBox() {
-        return new Box((SCREEN_WIDTH - CLOCK_WIDTH) / 2, UiStyle.MARGIN, CLOCK_WIDTH, CLOCK_HEIGHT);
+        return new Box((UiStyle.WIDTH - CLOCK_WIDTH) / 2, UiStyle.MARGIN, CLOCK_WIDTH, CLOCK_HEIGHT);
     }
 
     public static Box cheatsBox() {
-        return new Box((SCREEN_WIDTH - CHEATS_WIDTH) / 2, UiStyle.MARGIN + CLOCK_HEIGHT + CHEATS_GAP, CHEATS_WIDTH, CHEATS_HEIGHT);
+        return new Box((UiStyle.WIDTH - CHEATS_WIDTH) / 2, UiStyle.MARGIN + CLOCK_HEIGHT + CHEATS_GAP, CHEATS_WIDTH, CHEATS_HEIGHT);
     }
 
     /** @param fSeconds secondi da mostrare sull'orologio */
     public void draw(Renderer2D g, double fSeconds, WeaponRules r) {
-        g.pushTransform();
-        // Le posizioni valgono per 1280 di larghezza: con un'altra risoluzione virtuale tutto si scala.
-        double k = g.getViewport().getVirtualWidth() / SCREEN_WIDTH;
-        g.scale(k, k);
+        UiDraw.push(g);
         List<List<Member>> l = new ArrayList<>();
         for (int t = 0; t < this.mTeams.size(); t++) l.add(this.mSquads.members(t));
         int nLargest = l.stream().flatMap(List::stream).mapToInt(Member::max).max().orElse(1);
@@ -149,7 +144,7 @@ public final class MatchHud {
     private void drawHead(Renderer2D g, int nTeam, Member m, double cx, double cy, boolean bMirrored) {
         PuppetParts p = this.mCast.get(nTeam, m.sheet());
         // Il livello piu' piccolo che non va ingrandito sullo schermo.
-        double fPixels = HEAD * g.getViewport().getScale() * g.getViewport().getVirtualWidth() / SCREEN_WIDTH;
+        double fPixels = HEAD * g.getViewport().getScale() * g.getViewport().getVirtualWidth() / UiStyle.WIDTH;
         int n = 0;
         while (n < PuppetParts.LEVELS.length - 1 && p.head(Face.NORMAL, n).texture().getHeight() < fPixels) n++;
         Sprite s = p.head(Face.NORMAL, n);

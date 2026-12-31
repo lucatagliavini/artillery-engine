@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. M5 (partita) in corso sul ramo `m5-partita`: tappa 1 (danni, vita, morte) fatta e provata; tappa 2 (UI/HUD) col piano scritto, da approvare; poi fasi della partita. Ultima nota: `docs/sessions/SESSION_2026-12-30.md`
+- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. M5 (partita) in corso sul ramo `m5-partita`: tappa 1 (danni, vita, morte) fatta e provata; tappa 2 (UI/HUD) fatta, da provare a mano; poi tappa 3, fasi della partita. Idee per dopo M5 (ruoli, provocazioni): `docs/superpowers/specs/2026-12-31-ruoli-e-provocazioni-idee.md`. Ultima nota: `docs/sessions/SESSION_2026-12-31.md`
 
 ## Ambiente
 
@@ -60,7 +60,8 @@ src/
 ├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli, dai file), Puppet (scheletro: angoli → posizione dei pezzi), RiseLayout (chi si rialza: mani, ginocchia e piedi fermi sul terreno), LimbSolver (piega un arto verso un punto), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), Gaze (teste verso il colpo in volo, facce spaventate), CharacterRenderSystem (disegno in partita e mirino)
 ├── graphics/sprite/          # SpriteCutter (ritaglio dal fondo magenta, pezzi di un foglio, riduzione alle misure di gioco)
 ├── graphics/weapon/          # WeaponSprites (immagini di un'arma alle misure dei personaggi, provvisorie se mancano), WeaponArt (tutte, caricate all'avvio), WeaponRenderSystem (proiettili e aerei), Blasts (animazioni delle esplosioni, sotto le particelle)
-├── graphics/hud/             # WeaponHud (arma, colpi, carica, trucchi attivi), DamageNumbers (numeri dei danni, coordinate mondo)
+├── graphics/ui/              # UiStyle (font, colori, margini comuni a HUD e menu), UiDraw (pannello, barra, testo con ∞, orologio LCD; coordinate 1280x720)
+├── graphics/hud/             # MatchHud (colonne delle squadre, orologio, trucchi attivi), WeaponHud (arma, colpi, carica), DamageNumbers (numeri dei danni, coordinate mondo)
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
 │                             #   components/ (dati) e systems/ (Motion, DebrisSpin, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries, PhysicsEvents: urti, spinte e corpi rimossi)
@@ -102,7 +103,7 @@ src/
 ## Font
 
 - In `resources/fonts/`, ognuno col suo file di licenza (SIL OFL): **DSEG7 Classic** per il timer, **Lilita One** per titoli e testi, **Baloo 2** solo
-  per `∞`, che a Lilita One manca. Scelti con l'utente (2026-12-30); li userà la UI di M5.
+  per `∞`, che a Lilita One manca. Scelti con l'utente (2026-12-30). Si usano solo tramite `graphics.ui.UiStyle`.
 
 ## Climi
 

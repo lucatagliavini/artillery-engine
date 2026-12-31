@@ -18,11 +18,22 @@ public final class UiDraw {
     private static final String ALL_SEGMENTS = "88:88";
     private static final int SEGMENTS_OFF = 0x20000000 | UiStyle.LCD_ON & 0xFFFFFF;
 
+    /** Baloo 2 disegna ∞ piu' piccolo delle lettere di Lilita One. */
+    private static final double SYMBOL_SCALE = 1.35;
+
     /** Parte di un testo; symbol = da scrivere col font dei simboli. */
     public record Run(String text, boolean symbol) {}
 
 
     private UiDraw() {
+    }
+
+    /** Passa alle coordinate 1280x720 dell'interfaccia, in alto a sinistra; si chiude con popTransform. @return px virtuali per unita' */
+    public static double push(Renderer2D g) {
+        double k = g.getViewport().getVirtualWidth() / UiStyle.WIDTH;
+        g.pushTransform();
+        g.scale(k, k);
+        return k;
     }
 
     /** Pannello arrotondato con bordo spesso fBorder. */
@@ -118,6 +129,6 @@ public final class UiDraw {
     }
 
     private static Font font(Run r, double fSize) {
-        return r.symbol() ? UiStyle.symbol(fSize) : UiStyle.text(fSize);
+        return r.symbol() ? UiStyle.symbol(fSize * SYMBOL_SCALE) : UiStyle.text(fSize);
     }
 }

@@ -19,6 +19,9 @@ public final class UiStyle {
     /** Distanza dai bordi dello schermo e arrotondamento dei pannelli (px virtuali). */
     public static final double MARGIN = 14, ARC = 14;
 
+    /** Risoluzione virtuale per cui sono pensate le posizioni; con un'altra tutto si scala (UiDraw.push). */
+    public static final double WIDTH = 1280, HEIGHT = 720;
+
     private static final Path FONTS = Path.of("resources", "fonts");
     private static final Path TEXT_FONT = FONTS.resolve("LilitaOne.ttf"), SYMBOL_FONT = FONTS.resolve("Baloo2.ttf"),
             CLOCK_FONT = FONTS.resolve("DSEG7Classic-BoldItalic.ttf");

@@ -116,7 +116,7 @@ public class WeaponSpritesTest {
 
     private static void testHudText() {
         WeaponDef d = rifle(Path.of("."));
-        LogTest.assertEquals("Arma · Prova · ∞", WeaponHud.text(d, -1), "munizioni infinite");
-        LogTest.assertEquals("Arma · Prova · 3", WeaponHud.text(d, 3), "munizioni contate");
+        LogTest.assertEquals("Prova · ∞", WeaponHud.text(d, -1), "munizioni infinite");
+        LogTest.assertEquals("Prova · 3", WeaponHud.text(d, 3), "munizioni contate");
     }
 }

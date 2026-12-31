@@ -17,7 +17,6 @@ public final class UiDraw {
     /** Tutti i segmenti dell'orologio, che si intravedono spenti sotto l'ora. */
     private static final String ALL_SEGMENTS = "88:88";
     private static final int SEGMENTS_OFF = 0x20000000 | UiStyle.LCD_ON & 0xFFFFFF;
-    private static final double BORDER_WIDTH = 2;
 
     /** Parte di un testo; symbol = da scrivere col font dei simboli. */
     public record Run(String text, boolean symbol) {}
@@ -26,11 +25,11 @@ public final class UiDraw {
     private UiDraw() {
     }
 
-    /** Pannello arrotondato con bordo. */
-    public static void panel(Renderer2D g, double x, double y, double w, double h, int iBorder) {
+    /** Pannello arrotondato con bordo spesso fBorder. */
+    public static void panel(Renderer2D g, double x, double y, double w, double h, int iBorder, double fBorder) {
         g.setFillColor(UiStyle.PANEL);
         g.fillRoundRect(x, y, w, h, UiStyle.ARC, UiStyle.ARC);
-        border(g, x, y, w, h, iBorder, BORDER_WIDTH);
+        border(g, x, y, w, h, iBorder, fBorder);
     }
 
     public static void border(Renderer2D g, double x, double y, double w, double h, int iColor, double fWidth) {

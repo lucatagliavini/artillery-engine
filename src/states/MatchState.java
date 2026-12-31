@@ -55,6 +55,7 @@ import game.team.Squads;
 import game.team.TurnFlow;
 import graphics.Texture;
 import graphics.hud.DamageNumbers;
+import graphics.hud.MatchHud;
 import graphics.hud.WeaponHud;
 import graphics.puppet.CharacterRenderSystem;
 import graphics.puppet.PuppetCast;
@@ -151,6 +152,7 @@ public class MatchState extends GameState {
     protected ExplosionSystem mExplosions;
     protected DamageSystem mDamage;
     private DamageNumbers mDamageNumbers;
+    private MatchHud mHud;
     protected Smolder mSmolder;
     protected CameraShake mCameraShake;
     /** Step di simulazione da saltare (fermo immagine). */
@@ -296,6 +298,7 @@ public class MatchState extends GameState {
         this.mWorld.registerSystem(new WeaponRenderSystem(this.mRenderer, this.mCamera, this.mWeaponArt, mCharacter.height()));
         this.mWorld.registerSystem(new RenderSystem(this.mRenderer));
         this.mSquads = this.createSquads(mCharacter);
+        this.mHud = new MatchHud(this.mSquads, Settings.teams(), this.mCast);
         this.mTurnFlow = new TurnFlow(Settings.weaponRules().settleTimeout());
         // I trucchi accesi restano anche sulla mappa nuova.
         WeaponRules mRules = this.mWeapons == null ? Settings.weaponRules() : this.mWeapons.rules();
@@ -330,7 +333,9 @@ public class MatchState extends GameState {
     private void drawHud() {
         WeaponDef d = this.mWeapons.selected();
         if (d != null) WeaponHud.draw(this.mRenderer, d, this.mWeaponArt.of(d), this.mWeapons.ammo(), this.mWeapons.charge());
-        WeaponHud.drawCheats(this.mRenderer, this.mWeapons.rules());
+        WeaponRules r = this.mWeapons.rules();
+        double fWindow = this.mTurnFlow.windowLeft();
+        this.mHud.draw(this.mRenderer, Double.isNaN(fWindow) ? r.turnTime() : fWindow, r);
     }
 
     private CharacterCommand commandFor(Entity e) {
@@ -404,6 +409,7 @@ public class MatchState extends GameState {
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);
         }
+        this.mHud.step(fDeltaTime);
         this.fUpdateMs = ema(this.fUpdateMs, (System.nanoTime() - nStart) / 1e6);
     }
 

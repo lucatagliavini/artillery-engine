@@ -1,6 +1,5 @@
 package graphics.hud;
 
-import core.config.WeaponRules;
 import game.weapon.WeaponDef;
 import game.weapon.WeaponParams;
 import graphics.puppet.PuppetParts;
@@ -10,15 +9,14 @@ import graphics.weapon.WeaponSprites;
 import javafx.geometry.VPos;
 import javafx.scene.text.TextAlignment;
 
-/** Arma in mano, colpi rimasti e carica, in basso al centro (coordinate virtuali); trucchi attivi in alto a destra. */
+/** Arma in mano, colpi rimasti e carica, in basso al centro (coordinate virtuali). */
 public final class WeaponHud {
 
     private static final double WIDTH = 420, HEIGHT = 44, MARGIN = 14, ARC = 14, ICON_WIDTH = 64, ICON_HEIGHT = 32, BAR_HEIGHT = 7;
-    private static final int PANEL = 0xC01E2430, BORDER = 0xFF4A2008, TEXT = 0xFFFFF4DC, BAR_EMPTY = 0xFF3A4150, CHEATS = 0xFFFFC23C;
+    private static final int PANEL = 0xC01E2430, BORDER = 0xFF4A2008, TEXT = 0xFFFFF4DC, BAR_EMPTY = 0xFF3A4150;
     private static final int BAR_LOW = 0xFFF3C83C, BAR_HIGH = 0xFFE4572E;
     /** Carica oltre cui la barra cambia colore. */
     private static final double HIGH_CHARGE = 0.7;
-    private static final double CHEATS_WIDTH = 250, CHEATS_HEIGHT = 26;
 
 
     private WeaponHud() {
@@ -29,11 +27,9 @@ public final class WeaponHud {
         return d.category().label() + " · " + d.name() + " · " + (nAmmo < 0 ? "∞" : String.valueOf(nAmmo));
     }
 
-    /** Trucchi attivi; vuota se nessuno. */
-    public static String cheats(WeaponRules r) {
-        if (!r.infiniteAmmo() && !r.infiniteTime()) return "";
-        return "TRUCCHI: " + (r.infiniteAmmo() ? "munizioni ∞" : "") + (r.infiniteAmmo() && r.infiniteTime() ? ", " : "")
-                + (r.infiniteTime() ? "tempo ∞" : "");
+    /** Posizione del pannello su uno schermo virtuale 1280x720. */
+    public static MatchHud.Box box() {
+        return new MatchHud.Box((1280 - WIDTH) / 2, 720 - MARGIN - HEIGHT, WIDTH, HEIGHT);
     }
 
     /** @param fCharge carica in corso, da 0 a 1 */
@@ -63,20 +59,5 @@ public final class WeaponHud {
         if (fCharge <= 0) return;
         g.setFillColor(fCharge < HIGH_CHARGE ? BAR_LOW : BAR_HIGH);
         g.fillRoundRect(fTextX, fBarY, Math.max(BAR_HEIGHT, fBar * fCharge), BAR_HEIGHT, BAR_HEIGHT, BAR_HEIGHT);
-    }
-
-    public static void drawCheats(Renderer2D g, WeaponRules r) {
-        String mText = cheats(r);
-        if (mText.isEmpty()) return;
-        double x = g.getViewport().getVirtualWidth() - MARGIN - CHEATS_WIDTH;
-        g.setFillColor(PANEL);
-        g.fillRoundRect(x, MARGIN, CHEATS_WIDTH, CHEATS_HEIGHT, ARC, ARC);
-        g.setFillColor(CHEATS);
-        g.setFont("Segoe UI Semibold", 14);
-        g.setTextAlign(TextAlignment.CENTER);
-        g.setTextBaseline(VPos.CENTER);
-        g.drawText(mText, x + CHEATS_WIDTH / 2, MARGIN + CHEATS_HEIGHT / 2);
-        g.setTextAlign(TextAlignment.LEFT);
-        g.setTextBaseline(VPos.BASELINE);
     }
 }

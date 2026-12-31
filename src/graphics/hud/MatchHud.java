@@ -30,10 +30,11 @@ public final class MatchHud {
     /** Distanza dalla riga della freccia verso chi e' di turno (px). */
     private static final double ARROW_GAP = 8;
     private static final double HEAD = 36, HEAD_INSET = 2, TEXT_INSET = 46, NAME_WIDTH = 164, NAME_Y = 14, NAME_SIZE = 16;
-    private static final double BAR_LENGTH = 150, BAR_HEIGHT = 9, BAR_Y = 26;
+    private static final double BAR_LENGTH = 150, BAR_HEIGHT = 13, BAR_Y = 24, HEALTH_SIZE = 11;
     private static final int BAR = 0xFF7BC74D;
     private static final double BORDER = 2, ACTIVE_BORDER = 3, DEAD_ALPHA = 0.35;
     private static final double CLOCK_WIDTH = 128, CLOCK_HEIGHT = 48, CLOCK_SIZE = 32, LOW_TIME = 5;
+    private static final double WINDOW_WIDTH = 88, WINDOW_HEIGHT = 32, WINDOW_SIZE = 20, WINDOW_GAP = 4;
     private static final double CHEATS_WIDTH = 250, CHEATS_HEIGHT = 26, CHEATS_GAP = 6, CHEATS_SIZE = 14;
 
     private final Squads mSquads;
@@ -99,9 +100,14 @@ public final class MatchHud {
                 + (r.infiniteTime() ? "tempo ∞" : "");
     }
 
-    /** Lunghezza di una barra: in proporzione alla vita massima piu' alta in campo. */
-    public static double barLength(int nMax, int nLargest) {
-        return BAR_LENGTH * nMax / nLargest;
+    /** Scritta sulla barra: vita mostrata, arrotondata in su, e massima. */
+    public static String health(double fShown, int nMax) {
+        return (int) Math.ceil(fShown - 1e-6) + " / " + nMax;
+    }
+
+    /** Si aspetta il colpo successivo. @param fWindow secondi rimasti, NaN se no */
+    public static boolean hasWindow(double fWindow) {
+        return !Double.isNaN(fWindow);
     }
 
     /** Nome della squadra, in cima alla colonna: la prima a sinistra, la seconda a destra. */
@@ -125,25 +131,36 @@ public final class MatchHud {
         return new Box((UiStyle.WIDTH - CLOCK_WIDTH) / 2, UiStyle.MARGIN, CLOCK_WIDTH, CLOCK_HEIGHT);
     }
 
-    public static Box cheatsBox() {
-        return new Box((UiStyle.WIDTH - CHEATS_WIDTH) / 2, UiStyle.MARGIN + CLOCK_HEIGHT + CHEATS_GAP, CHEATS_WIDTH, CHEATS_HEIGHT);
+    /** Secondo timer, sotto l'orologio: tempo per il colpo successivo. */
+    public static Box windowBox() {
+        return new Box((UiStyle.WIDTH - WINDOW_WIDTH) / 2, UiStyle.MARGIN + CLOCK_HEIGHT + WINDOW_GAP, WINDOW_WIDTH, WINDOW_HEIGHT);
     }
 
-    /** @param fSeconds secondi da mostrare sull'orologio */
-    public void draw(Renderer2D g, double fSeconds, WeaponRules r) {
+    /** @param bWindow c'e' il secondo timer: i trucchi vanno sotto */
+    public static Box cheatsBox(boolean bWindow) {
+        Box b = bWindow ? windowBox() : clockBox();
+        return new Box((UiStyle.WIDTH - CHEATS_WIDTH) / 2, b.y() + b.h() + CHEATS_GAP, CHEATS_WIDTH, CHEATS_HEIGHT);
+    }
+
+    /**
+     * @param fSeconds secondi rimasti nel turno
+     * @param fWindow secondi per il colpo successivo; NaN = non se ne aspetta
+     */
+    public void draw(Renderer2D g, double fSeconds, double fWindow, WeaponRules r) {
         UiDraw.push(g);
         List<List<Member>> l = new ArrayList<>();
         for (int t = 0; t < this.mTeams.size(); t++) l.add(this.mSquads.members(t));
-        int nLargest = l.stream().flatMap(List::stream).mapToInt(Member::max).max().orElse(1);
         for (int t = 0; t < l.size(); t++) {
             this.drawTitle(g, t);
             for (int i = 0; i < l.get(t).size(); i++) {
-                this.drawRow(g, t, i, l.get(t).get(i), nLargest);
+                this.drawRow(g, t, i, l.get(t).get(i));
                 if (l.get(t).get(i).active()) this.drawArrow(g, t, i);
             }
         }
-        drawClock(g, fSeconds, r.infiniteTime());
-        drawCheats(g, cheats(r));
+        drawClock(g, clockBox(), CLOCK_SIZE, fSeconds, r.infiniteTime(), low(fSeconds));
+        // Dura meno del limite del rosso: resterebbe sempre rosso.
+        if (hasWindow(fWindow)) drawClock(g, windowBox(), WINDOW_SIZE, fWindow, r.infiniteTime(), false);
+        drawCheats(g, cheats(r), cheatsBox(hasWindow(fWindow)));
         g.popTransform();
     }
 
@@ -163,7 +180,7 @@ public final class MatchHud {
         UiDraw.arrow(g, nTeam == 0 ? b.x() : b.x() + b.w(), b.y() + b.h() / 2, nTeam == 0 ? -1 : 1, 0, this.fTime, this.mTeams.get(nTeam).color());
     }
 
-    private void drawRow(Renderer2D g, int nTeam, int i, Member m, int nLargest) {
+    private void drawRow(Renderer2D g, int nTeam, int i, Member m) {
         Box b = row(nTeam, i);
         boolean bRight = nTeam > 0;
         g.pushTransform();
@@ -175,8 +192,9 @@ public final class MatchHud {
             this.mNames[nTeam][i] = UiDraw.fit(m.sheet().name(), NAME_WIDTH, s -> UiDraw.width(s, UiStyle.text(NAME_SIZE)));
         }
         UiDraw.text(g, this.mNames[nTeam][i], fTextX, b.y() + NAME_Y, NAME_SIZE, UiStyle.TEXT, bRight ? TextAlignment.RIGHT : TextAlignment.LEFT);
-        double fBar = barLength(m.max(), nLargest);
-        UiDraw.bar(g, bRight ? fTextX - fBar : fTextX, b.y() + BAR_Y, fBar, BAR_HEIGHT, this.fShown[nTeam][i] / m.max(), BAR, bRight);
+        double fBarX = bRight ? fTextX - BAR_LENGTH : fTextX, fHealth = this.fShown[nTeam][i];
+        UiDraw.bar(g, fBarX, b.y() + BAR_Y, BAR_LENGTH, BAR_HEIGHT, fHealth / m.max(), BAR, bRight);
+        UiDraw.outlined(g, health(fHealth, m.max()), fBarX + BAR_LENGTH / 2, b.y() + BAR_Y + BAR_HEIGHT / 2, HEALTH_SIZE, UiStyle.TEXT, UiStyle.BORDER);
         g.popTransform();
     }
 
@@ -196,18 +214,16 @@ public final class MatchHud {
         g.popTransform();
     }
 
-    private static void drawClock(Renderer2D g, double fSeconds, boolean bInfinite) {
-        Box b = clockBox();
+    private static void drawClock(Renderer2D g, Box b, double fSize, double fSeconds, boolean bInfinite, boolean bLow) {
         g.setFillColor(UiStyle.LCD_BACK);
         g.fillRoundRect(b.x(), b.y(), b.w(), b.h(), UiStyle.ARC, UiStyle.ARC);
         UiDraw.border(g, b.x(), b.y(), b.w(), b.h(), UiStyle.BORDER, ACTIVE_BORDER);
-        UiDraw.clock(g, clock(fSeconds, bInfinite), b.x() + b.w() / 2, b.y() + b.h() / 2, CLOCK_SIZE,
-                !bInfinite && low(fSeconds) ? UiStyle.LCD_LOW : UiStyle.LCD_ON);
+        UiDraw.clock(g, clock(fSeconds, bInfinite), b.x() + b.w() / 2, b.y() + b.h() / 2, fSize,
+                !bInfinite && bLow ? UiStyle.LCD_LOW : UiStyle.LCD_ON);
     }
 
-    private static void drawCheats(Renderer2D g, String mText) {
+    private static void drawCheats(Renderer2D g, String mText, Box b) {
         if (mText.isEmpty()) return;
-        Box b = cheatsBox();
         UiDraw.panel(g, b.x(), b.y(), b.w(), b.h(), UiStyle.BORDER, BORDER);
         UiDraw.text(g, mText, b.x() + b.w() / 2, b.y() + b.h() / 2, CHEATS_SIZE, UiStyle.WARNING, TextAlignment.CENTER);
     }

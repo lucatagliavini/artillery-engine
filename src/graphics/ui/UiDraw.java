@@ -90,6 +90,16 @@ public final class UiDraw {
         g.setTextBaseline(VPos.BASELINE);
     }
 
+    /** Testo centrato in (x, y) con un bordo sottile, leggibile su fondi chiari e scuri. */
+    public static void outlined(Renderer2D g, String mText, double x, double y, double fSize, int iColor, int iOutline) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                if (dx != 0 || dy != 0) text(g, mText, x + dx, y + dy, fSize, iOutline, TextAlignment.CENTER);
+            }
+        }
+        text(g, mText, x, y, fSize, iColor, TextAlignment.CENTER);
+    }
+
     /**
      * Freccia a triangolo che oscilla avanti e indietro, col contorno chiaro che la stacca da cielo e terreno.
      * @param x punta nel punto piu' avanzato, con y

@@ -15,6 +15,7 @@ import effects.LightSources;
 import effects.ParticleRenderer;
 import effects.ParticleSprites;
 import effects.ParticleSystem;
+import effects.RocketTrail;
 import effects.Smolder;
 import effects.climate.AmbientField;
 import effects.climate.AmbientRenderer;
@@ -177,6 +178,7 @@ public class MatchState extends GameState {
     private IntroCamera mIntro = null;
     private MatchHud mHud;
     protected Smolder mSmolder;
+    private RocketTrail mRocketTrail;
     protected CameraShake mCameraShake;
     /** Step di simulazione da saltare (fermo immagine). */
     protected int nHitStopSteps = 0;
@@ -302,6 +304,7 @@ public class MatchState extends GameState {
         this.mExplosions = new ExplosionSystem(this.mMask, mSettings, new Random(this.nSeed),
                 this.mTerrainRenderer::dustColor, this::onExplosion, this.mEvents);
         this.mSmolder = new Smolder(mSettings.smolderPoints(), mSettings.smolderTime(), new Random(this.nSeed));
+        this.mRocketTrail = new RocketTrail();
         this.mCameraShake = new CameraShake(mSettings.shake(), new Random(this.nSeed));
         this.nHitStopSteps = 0;
         this.mWorld = new World();
@@ -365,8 +368,7 @@ public class MatchState extends GameState {
         WeaponDef d = this.mWeapons.selected();
         if (d != null && !bOver && !bIntro) WeaponHud.draw(this.mRenderer, d, this.mWeaponArt.of(d), this.mWeapons.ammo(), this.mWeapons.charge());
         WeaponRules r = this.mWeapons.rules();
-        double fWindow = this.mTurnFlow.windowLeft();
-        this.mHud.draw(this.mRenderer, Double.isNaN(fWindow) ? this.mMatchFlow.timeLeft() : fWindow, r);
+        this.mHud.draw(this.mRenderer, this.mMatchFlow.timeLeft(), this.mTurnFlow.windowLeft(), r);
         if (bIntro) IntroBanner.draw(this.mRenderer, Settings.teams().get(this.mSquads.activeTeam()));
         if (bOver) EndScreen.draw(this.mRenderer, Settings.teams(), this.mMatchFlow.winner(), new int[] {this.mDamage.dealt(0), this.mDamage.dealt(1)});
     }
@@ -460,6 +462,7 @@ public class MatchState extends GameState {
             this.mTurnArrow.step(this.mTurnFlow.allowed(mUsed), this.mWeapons.charge(), this.mTurnFlow.phase() == TurnFlow.Phase.AIMING, fDeltaTime);
             if (this.mMatchFlow.phase() == MatchFlow.Phase.PRESENTAZIONE && this.mIntro == null) this.startIntro();
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
+            this.mRocketTrail.step(fDeltaTime, this.mWorld, this.mParticles, this.mWater);
             this.checkSettled(fDeltaTime);
         }
         this.mHud.step(fDeltaTime);

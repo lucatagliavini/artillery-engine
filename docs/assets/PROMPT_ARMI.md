@@ -25,7 +25,8 @@ rimisurare `grip` e `muzzle` in `arma.properties`. Se un file manca il gioco usa
 | Arma | Origine | Stato |
 |---|---|---|
 | Bug Critico, Aggiornamento Forzato, aereo, esplosione | Codex (2026-12-19) | da guardare in partita |
-| Spara-Ticket, Reboot del Capo, fiammate | codice: `java docs/assets/DisegnaArmi.java resources/weapons` | da guardare in partita |
+| Stivale-razzo del Reboot del Capo (`proiettile.png`) | Codex (2026-12-31) | visto in gioco con script |
+| Spara-Ticket, tubo del Reboot del Capo, fiammate | codice: `java docs/assets/DisegnaArmi.java resources/weapons` | da guardare in partita |
 
 Il generatore ha rifiutato i fogli di Spara-Ticket e Reboot del Capo (filtro di sicurezza, `moderation_blocked`): per
 queste due armi niente tentativi di aggirarlo, le immagini si disegnano a codice o a mano.
@@ -57,6 +58,16 @@ A sinistra `arma.png`, a destra `proiettile.png`.
 > One row with two items. LEFT ITEM: a rugged handheld radio controller used to call an air strike: chunky dark green device, thick short antenna pointing up and right, small light blue screen showing a simple half-full progress bar, one big orange button. About 550 px tall. RIGHT ITEM: a falling bomb shaped like a software update package: a round-nosed cartoon bomb pointing straight DOWN, nose at the bottom, steel blue body, cardboard-brown band around the middle, four light grey tail fins on top. About 600 px tall.
 
 A sinistra `arma.png`; a destra la bomba, girata di 90° in modo che punti a destra, è `proiettile.png`.
+
+## Reboot del Capo: stivale-razzo
+
+Accettato al primo tentativo descrivendolo per quello che è, un oggetto comico di un gioco a cartoni. Riga di contesto al posto di "ROLE":
+
+> CONTEXT: a sprite for a humorous 2D cartoon video game with office IT characters. The item is a silly flying boot: a pun on "reboot". It is a fictional comedy prop, not a real object.
+>
+> ITEM: one single chunky brown leather work boot flying to the RIGHT with its SOLE FIRST: the whole flat dark sole faces the right side of the image and is vertical, the toe points UP, the heel is at the bottom, the open top of the boot faces LEFT. Thick dark rubber sole with a few big treads, light brown padded collar around the opening, two small golden rounded fins on the collar side, a short metal exhaust nozzle coming out of the opening on the left. No flame and no smoke (the game adds them).
+
+Ritagliato e ridotto a 740 px di larghezza (24 px nel mondo). Se cambia l'immagine, la fiamma parte da `TAIL` e `NOZZLE_DROP` in `effects.RocketTrail`.
 
 ## Aereo
 

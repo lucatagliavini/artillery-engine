@@ -51,6 +51,7 @@ public class ThrownBehaviorTest {
         testLostBelowMap();
         testLostInWater();
         testWind();
+        testGravityFlattens();
         testExplosionDoesNotMoveProjectiles();
         testShooterRemovedWhileFlying();
         testArmSetsRange();
@@ -242,6 +243,24 @@ public class ThrownBehaviorTest {
     private static void testWind() {
         TerrainCollisionTest.near(landingX(NO_WIND, -1), landingX(NO_WIND, 1), 2, "wind=false: stessa traiettoria");
         LogTest.assertTrue(landingX(GRENADE, 1) - landingX(GRENADE, -1) > 20, "wind=true: il vento la sposta");
+    }
+
+    /** Un razzo cade meno di una granata lanciata uguale: la velocita' verso il basso cresce in proporzione alla gravita'. */
+    private static void testGravityFlattens() {
+        double fFull = drop(NO_WIND), fRocket = drop(WeaponSystemTest.weapon("razzo", WeaponCategory.ESPLOSIVO, -1, 40, 2800,
+                new WeaponParams.Thrown(900, 1.2, false, 0.35, true)));
+        LogTest.assertTrue(fFull > 20, "la granata cade: " + fFull);
+        TerrainCollisionTest.near(0.35, fRocket / fFull, 0.02, "caduta in proporzione");
+    }
+
+    /** Velocita' verso il basso guadagnata in 0.3 s da un colpo in orizzontale (px/s); la pendenza iniziale oscilla con la mira. */
+    private static double drop(WeaponDef d) {
+        Scene c = new Scene(d);
+        c.aim(1000, SHOULDER);
+        launch(c, 0.5);
+        double v = c.w.getComponent(projectile(c.w), VelocityComponent.class).vVelocity.getY();
+        c.run(0.3);
+        return c.w.getComponent(projectile(c.w), VelocityComponent.class).vVelocity.getY() - v;
     }
 
     private static void testExplosionDoesNotMoveProjectiles() {

@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. M5 (partita) in corso sul ramo `m5-partita`: tappa 1 (danni, vita, morte) fatta e provata; tappa 2 (UI/HUD) fatta e provata; tappa 3 (fasi della partita, camera col tasto destro, freccia sulla mappa) fatta, **da provare a mano** dall'utente. Idee per dopo M5 (ruoli, provocazioni): `docs/superpowers/specs/2026-12-31-ruoli-e-provocazioni-idee.md`. Ultima nota: `docs/sessions/SESSION_2026-12-31-2.md`
+- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. M5 (partita) in corso sul ramo `m5-partita`: tappa 1 (danni, vita, morte) fatta e provata; tappa 2 (UI/HUD) fatta e provata; tappa 3 (fasi della partita, camera col tasto destro, freccia sulla mappa) fatta e provata a mano; ritocchi dopo la prova (stivale-razzo, barre in percentuale, secondo timer) fatti, **da guardare**. Idee per dopo M5 (ruoli, provocazioni): `docs/superpowers/specs/2026-12-31-ruoli-e-provocazioni-idee.md`. Ultima nota: `docs/sessions/SESSION_2026-12-31-2.md`
 
 ## Ambiente
 
@@ -52,7 +52,7 @@ src/
 │   ├── weapon/               # WeaponCatalog/WeaponDef/WeaponParams/PlaneDef (armi da resources/weapons/), TeamArsenal (inventario), WeaponInput → WeaponCommand, WeaponSystem (scelta, carica, sparo), WeaponBehavior (Direct, Thrown, AirStrike), FigureHit (colpo contro figura), ProjectileSystem, AircraftSystem
 │   └── damage/               # Blow (da dove viene un danno), DamageSystem (toglie vita, morte, danni per squadra), Graves (i morti diventano lapidi a fine turno)
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
-├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
+├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), RocketTrail (fiamma e fumo dei razzi), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
 │   └── climate/              # ClimateDef (climi da resources/climates/), AmbientField (elementi attorno alla camera, pura logica), Gust (folate), ClimateSprites, AmbientRenderer (dietro, davanti, luminosi)
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi; contatto e avanzamento esatti di un cerchio), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── animation/                # animazioni da resources/animations/ (Java puro): Animation/Key/Value (pose chiave, onde, grandezze), AnimationReader (JSON severo, unico uso di Jackson), AnimationLibrary (tutte, F10 le rilegge), Cast (personaggio.json)
@@ -84,6 +84,7 @@ src/
 - Arma nuova = cartella in `resources/weapons/<id>/` con `arma.properties` e immagini; regole e prompt in `docs/assets/PROMPT_ARMI.md`.
 - L'arma in mano la disegna `CharacterRenderSystem` sotto il braccio vicino. I colpi partono dalla linea di mira, non dalla bocca disegnata:
   `WeaponSystem` riceve solo la lunghezza della canna e non dipende dalla grafica.
+- `lanciato`: `gravity` (frazione, 1 = granata) e `trail=true` (fiamma e fumo) fanno un razzo, come il Reboot del Capo.
 - Danni: valori generali e zone (testa, corpo, gambe) in `resources/config/damage.properties`, danno base e moltiplicatori propri in
   `arma.properties` (`damage`, `damage.head/body/legs/radius`). F10 li rilegge; un valore sbagliato lascia quello di prima. Mai numeri di danno nel codice.
 - Vivo = `HealthComponent.alive`, non `World.isAlive`: un morto resta nel mondo fino a fine turno. Script: `hurt <n>`.

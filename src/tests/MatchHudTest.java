@@ -31,7 +31,8 @@ public class MatchHudTest {
         testCheats();
         testBarsDrop();
         testRemovedDrops();
-        testBarLength();
+        testHealthText();
+        testWindowClock();
         testLayout();
         testUnevenTeams();
         Log.configure(LogLevel.INFO, Map.of(), null);
@@ -113,11 +114,22 @@ public class MatchHudTest {
         LogTest.assertEquals(0.0, h.shown(0, 1), "a zero");
     }
 
-    private static void testBarLength() {
-        LogTest.assertEquals(150.0, MatchHud.barLength(100, 100), "la piu' lunga");
-        LogTest.assertEquals(75.0, MatchHud.barLength(50, 100), "meta' vita, meta' barra");
-        LogTest.assertEquals(150.0, MatchHud.barLength(200, 200), "vita base 200: non esce dalla riga");
-        LogTest.assertEquals(75.0, MatchHud.barLength(100, 200), "vita base 200, meta'");
+    private static void testHealthText() {
+        LogTest.assertEquals("115 / 115", MatchHud.health(115, 115), "piena");
+        LogTest.assertEquals("78 / 115", MatchHud.health(77.2, 115), "mentre scende arrotonda in su: 0 solo da morto");
+        LogTest.assertEquals("0 / 85", MatchHud.health(0, 85), "morto");
+    }
+
+    /** Il secondo timer c'e' solo mentre si aspetta il colpo successivo; i trucchi gli lasciano il posto. */
+    private static void testWindowClock() {
+        LogTest.assertTrue(!MatchHud.hasWindow(Double.NaN), "nessun colpo da aspettare");
+        LogTest.assertTrue(MatchHud.hasWindow(5) && MatchHud.hasWindow(0), "secondo colpo");
+        Box k = MatchHud.clockBox(), b = MatchHud.windowBox();
+        LogTest.assertEquals(k.x() + k.w() / 2, b.x() + b.w() / 2, "centrato sotto l'orologio");
+        LogTest.assertTrue(b.w() < k.w() && b.h() < k.h(), "piu' piccolo");
+        LogTest.assertTrue(b.y() >= k.y() + k.h(), "sotto");
+        LogTest.assertTrue(MatchHud.cheatsBox(true).y() >= b.y() + b.h(), "trucchi sotto il secondo timer");
+        LogTest.assertTrue(MatchHud.cheatsBox(false).y() < MatchHud.cheatsBox(true).y(), "senza, salgono");
     }
 
     private static boolean touch(Box a, Box b) {
@@ -125,7 +137,7 @@ public class MatchHudTest {
     }
 
     private static void testLayout() {
-        List<Box> l = new ArrayList<>(List.of(MatchHud.clockBox(), MatchHud.cheatsBox(), WeaponHud.box(), MatchHud.title(0), MatchHud.title(1)));
+        List<Box> l = new ArrayList<>(List.of(MatchHud.clockBox(), MatchHud.windowBox(), MatchHud.cheatsBox(true), WeaponHud.box(), MatchHud.title(0), MatchHud.title(1)));
         for (int i = 0; i < 4; i++) {
             Box a = MatchHud.row(0, i), b = MatchHud.row(1, i);
             l.add(a);

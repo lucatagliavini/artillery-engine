@@ -119,9 +119,10 @@ restano leggibili, uno sopra l'altro.
 - **`graphics.ui`**: `UiStyle` (font, colori, margini) e `UiDraw` (pannello, barra, testo, numeri LCD). Nessun pulsante finché non serve un menu.
 - **Font**: Lilita One per i testi, Baloo 2 per `∞`, DSEG7 Classic per il tempo, coi segmenti spenti in trasparenza su fondo verde LCD. Se un font
   manca si usa quello di sistema, con un ERROR nel log.
-- **Colonne**: squadra 1 a sinistra, squadra 2 a destra, specchiate. Testa vera del personaggio, barra della vita, nome. Le barre sono lunghe in proporzione
-  alla vita massima e scendono in modo graduale. Chi è di turno ha il bordo acceso, i morti sono sbiaditi. Il bordo del pannello ha il colore della squadra.
-- **Tempo**: in alto al centro. Negli ultimi 5 s diventa rosso **(mia)**. Dopo il primo colpo di fucile mostra i secondi per il secondo.
+- **Colonne**: squadra 1 a sinistra, squadra 2 a destra, specchiate. Testa vera del personaggio, barra della vita, nome. Le barre sono lunghe uguali,
+  piene in percentuale con la vita scritta sopra (cambiato il 2026-12-31), e scendono in modo graduale. Chi è di turno ha il bordo acceso, i morti sono sbiaditi. Il bordo del pannello ha il colore della squadra.
+- **Tempo**: in alto al centro. Negli ultimi 5 s diventa rosso **(mia)**. Dopo il primo colpo di fucile un secondo timer, sotto,
+  mostra i secondi per il secondo (cambiato il 2026-12-31).
 - L'avviso dei trucchi, oggi in alto a destra, si sposta sotto il pannello del tempo **(mia)**.
 - Vento: nessun indicatore, come deciso nel design generale. Finché mancano le particelle di M6 lo mostrano solo clima, fumo e acqua: **con un clima
   spento si vede poco**, da giudicare in prova.

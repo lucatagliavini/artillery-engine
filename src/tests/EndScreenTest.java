@@ -29,7 +29,7 @@ public class EndScreenTest {
 
     /** Al centro, senza coprire squadre e orologio. */
     private static void testBox() {
-        Box b = EndScreen.box(), r = MatchHud.row(0, 3), k = MatchHud.cheatsBox();
+        Box b = EndScreen.box(), r = MatchHud.row(0, 3), k = MatchHud.cheatsBox(true);
         LogTest.assertEquals(640.0, b.x() + b.w() / 2, "al centro in x");
         LogTest.assertEquals(360.0, b.y() + b.h() / 2, "al centro in y");
         LogTest.assertTrue(b.x() > r.x() + r.w() && b.x() + b.w() < MatchHud.row(1, 0).x(), "tra le colonne");

@@ -11,9 +11,11 @@ import game.team.Squads;
 import game.team.TurnFlow;
 
 import java.util.List;
-import java.util.Locale;
+import java.util.Random;
 import java.util.function.DoubleConsumer;
 import java.util.function.IntUnaryOperator;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 /**********************************************************************************************
  * Fasi della partita (design M5, sez. 7): caduta, presentazione, turni a tempo, fine. Decide quando si puo' agire e chi
@@ -30,7 +32,7 @@ public final class MatchFlow {
         TURNO,
         /** Il turno e' finito, si aspetta che tutto si fermi. */
         ASSESTAMENTO,
-        /** Lapidi, pausa se e' morto qualcuno, prossimo. */
+        /** Lapidi, pausa se e' morto qualcuno, vittoria o prossimo. */
         FINE_TURNO,
         /** C'e' un vincitore, o un pareggio. */
         FINE_PARTITA
@@ -38,7 +40,10 @@ public final class MatchFlow {
 
     private final Squads mSquads;
     private final TurnFlow mTurn;
-    private final MatchRules mRules;
+    private MatchRules mRules;
+    private final Random mWindRandom;
+    private final DoubleConsumer mWind;
+    private final IntUnaryOperator mDealt;
     private final double fSettleTimeout;
     private Phase mPhase = Phase.CADUTA;
     /** Tempo trascorso nella fase (s). */
@@ -49,6 +54,7 @@ public final class MatchFlow {
     /** Vivi all'ultima fine di turno: se ora sono meno, e' morto qualcuno. */
     private int nAlive;
     private double fPause = 0.0;
+    private int nWinner = -1;
 
 
     /**
@@ -63,6 +69,9 @@ public final class MatchFlow {
         this.mTurn = mTurn;
         this.mRules = mRules;
         this.fSettleTimeout = fSettleTimeout;
+        this.mWindRandom = new Random(nSeed);
+        this.mWind = mWind;
+        this.mDealt = mDealt;
         this.fTimeLeft = mRules.turnTime();
         this.nAlive = this.countAlive();
         mTurn.hold();
@@ -129,7 +138,12 @@ public final class MatchFlow {
 
     /** Indice della squadra che ha vinto; -1 = pareggio, o partita non finita. */
     public int winner() {
-        return -1;
+        return this.nWinner;
+    }
+
+    /** Cambia le regole a partita in corso; il turno in corso conserva tempo e vento. */
+    public void setRules(MatchRules r) {
+        this.mRules = r;
     }
 
     // ---------------------------------------------------------------
@@ -151,13 +165,14 @@ public final class MatchFlow {
         this.nAlive = nNow;
         this.fPause = nDead > 0 ? this.mRules.deathPause() : 0;
         this.enter(Phase.FINE_TURNO);
-        if (nDead > 0) Log.info(LogCategory.MATCH, "Morti nel turno: " + nDead);
+        Log.info(LogCategory.MATCH, "Morti nel turno: " + nDead + ", danni finora: " + this.describeDealt());
         Graves.bury(w, this.mSquads::color);
     }
 
-    /** Finita la pausa tocca al prossimo; true se comincia un turno. */
+    /** Finita la pausa si guarda chi ha vinto, altrimenti tocca al prossimo; true se comincia un turno. */
     private boolean afterPause() {
         if (this.fPhaseTime < this.fPause) return false;
+        if (this.checkOver()) return false;
         if (!this.bFirst) {
             this.mSquads.next();
         } else {
@@ -172,11 +187,51 @@ public final class MatchFlow {
         return true;
     }
 
+    /** Perde chi non ha piu' vivi; finiti insieme vince chi ha fatto piu' danni, a pari danni nessuno. */
+    private boolean checkOver() {
+        int nStanding = 0, nLastStanding = -1;
+        for (int t = 0; t < this.mSquads.teams(); t++) {
+            if (this.mSquads.alive(t).isEmpty()) continue;
+            nStanding++;
+            nLastStanding = t;
+        }
+        if (nStanding > 1) return false;
+        this.nWinner = nStanding == 1 ? nLastStanding : this.mostDealt();
+        this.enter(Phase.FINE_PARTITA);
+        Log.info(LogCategory.MATCH, this.nWinner < 0 ? "Pareggio" : "Vince la squadra " + (this.nWinner + 1));
+        return true;
+    }
+
+    /** Squadra che ha fatto piu' danni; -1 se sono pari. */
+    private int mostDealt() {
+        int nBest = -1, nMost = -1;
+        for (int t = 0; t < this.mSquads.teams(); t++) {
+            int n = this.mDealt.applyAsInt(t);
+            if (n == nMost) nBest = -1;
+            if (n <= nMost) continue;
+            nMost = n;
+            nBest = t;
+        }
+        return nBest;
+    }
+
+    private String describeDealt() {
+        return IntStream.range(0, this.mSquads.teams()).mapToObj(t -> String.valueOf(this.mDealt.applyAsInt(t))).collect(Collectors.joining(" e "));
+    }
+
+    private void drawWind() {
+        if (!this.mRules.randomWind()) return;
+        // Passi interi di 0.1 che stanno nel massimo; il margine perdona 0.3 * 10 = 2.9999.
+        int n = (int) Math.floor(this.mRules.windMax() * 10 + 1e-9);
+        this.mWind.accept((this.mWindRandom.nextInt(2 * n + 1) - n) / 10.0);
+    }
+
     private void startTurn() {
         this.bFirst = false;
         this.fTimeLeft = this.mRules.turnTime();
         this.mTurn.reset();
         this.enter(Phase.TURNO);
+        this.drawWind();
     }
 
     private void enter(Phase p) {

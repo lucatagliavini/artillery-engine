@@ -74,7 +74,12 @@ public class GravesTest {
     }
 
     private static void water(Scene c, double fRest) throws Exception {
-        WaterSettings ws = WaterSurfaceTest.settings("water.ambientBubblesPerSecond=0");
+        water(c, fRest, "");
+    }
+
+    /** @param mMore altre righe di map.properties */
+    static void water(Scene c, double fRest, String mMore) throws Exception {
+        WaterSettings ws = WaterSurfaceTest.settings("water.ambientBubblesPerSecond=0\n" + mMore);
         Log.configure(LogLevel.OFF, Map.of(), null);
         c.w.registerSystem(new WaterSystem(new WaterSurface(W, fRest, ws, DT), new ParticleSystem(100, 1), c.m, ws, PhysicsSettings.defaults(), c.ev));
     }

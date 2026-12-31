@@ -60,6 +60,7 @@ public class RunAllTests {
         LightSourcesTest.runAllTests();
         UiDrawTest.runAllTests();
         MatchHudTest.runAllTests();
+        EndScreenTest.runAllTests();
         DamageNumbersTest.runAllTests();
         DamageRulesTest.runAllTests();
         FigureHitTest.runAllTests();

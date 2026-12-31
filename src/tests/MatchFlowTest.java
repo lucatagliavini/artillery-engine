@@ -10,11 +10,13 @@ import game.character.CharacterCommand;
 import game.match.MatchFlow;
 import game.match.MatchFlow.Phase;
 import game.match.MatchRules;
+import game.team.Squads;
 import game.weapon.WeaponCategory;
 import game.weapon.WeaponCommand;
 import game.weapon.WeaponDef;
 import game.weapon.WeaponParams;
 import game.weapon.WeaponSystem;
+import terrain.TerrainMask;
 import tests.WeaponSystemTest.Scene;
 
 import java.util.ArrayList;
@@ -31,7 +33,7 @@ public class MatchFlowTest {
             new WeaponParams.Thrown(900, 1.2, false));
     private static final MatchRules RULES = new MatchRules(30, 1.5, 1, false, true, true);
 
-    public static void runAllTests() {
+    public static void runAllTests() throws Exception {
         Log.configure(LogLevel.OFF, Map.of(), null);
         try {
             testFallThenTurn();
@@ -48,13 +50,19 @@ public class MatchFlowTest {
             testActiveRemovedBeforeShot();
             testDeadInTheFall();
             testSkipTurn();
+            testWinds();
+            testLastTeamWins();
+            testBothTeamsDead();
+            testSinkingCountsAsDead();
+            testTeamLostInTheFall();
+            testWholeMatch();
         } finally {
             Log.configure(LogLevel.INFO, Map.of(), null);
         }
         System.out.println("TUTTI I TEST MATCHFLOW PASSATI");
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
         runAllTests();
     }
 
@@ -286,6 +294,109 @@ public class MatchFlowTest {
         TerrainCollisionTest.near(1.5, m.until(Phase.TURNO, 5), 3 * DT, "pausa per vederlo");
         LogTest.assertEquals("B1", m.c.name(), "comincia il successivo");
         LogTest.assertEquals(1, m.nTurns, "un turno solo cominciato");
+    }
+
+    private static List<Double> winds(MatchRules r, long nSeed, int n) {
+        Match m = new Match(r, nSeed, RIFLE);
+        m.until(Phase.TURNO, 1);
+        for (int i = 1; i < n; i++) m.flow.skipTurn();
+        LogTest.assertEquals(r.randomWind() ? n : 0, m.winds.size(), "uno per turno, primo compreso");
+        return m.winds;
+    }
+
+    private static void testWinds() {
+        List<Double> l = winds(RULES, 7, 20);
+        LogTest.assertEquals(l, winds(RULES, 7, 20), "stesso seed, stessi venti");
+        LogTest.assertTrue(!l.equals(winds(RULES, 8, 20)), "altro seed, altri venti");
+        LogTest.assertTrue(l.stream().distinct().count() > 3, "non tutti uguali: " + l);
+        for (double fMax : new double[] {1, 0.45, 0}) {
+            List<Double> k = winds(new MatchRules(30, 1.5, fMax, false, true, true), 7, 200);
+            for (double f : k) {
+                LogTest.assertTrue(Math.abs(f) <= fMax, "entro " + fMax + ": " + f);
+                TerrainCollisionTest.near(Math.round(f * 10) / 10.0, f, 1e-12, "a passi di 0.1");
+            }
+            if (fMax == 1) LogTest.assertTrue(k.contains(1.0) && k.contains(-1.0), "fino agli estremi");
+        }
+        winds(new MatchRules(30, 1.5, 1, false, false, true), 7, 5);
+    }
+
+    /** Un colpo in aria per finire il turno. */
+    private static void endTurn(Match m) {
+        m.c.aim(m.c.pos(m.c.s.active()).getX(), 0);
+        m.step(WeaponCommand.NONE);
+        m.step(WeaponSystemTest.FIRE);
+        m.step(WeaponSystemTest.FIRE);
+        LogTest.assertEquals(Phase.ASSESTAMENTO, m.flow.phase(), "secondo colpo sparato");
+        // Senza morti FINE_TURNO non dura nemmeno uno step.
+        while (m.flow.phase() == Phase.ASSESTAMENTO) m.step(WeaponCommand.NONE);
+    }
+
+    private static void testLastTeamWins() {
+        Match m = playing(RIFLE);
+        for (Entity e : m.c.s.alive(1)) m.kill(e);
+        endTurn(m);
+        TerrainCollisionTest.near(1.5, m.until(Phase.FINE_PARTITA, 5), 3 * DT, "dopo la pausa");
+        LogTest.assertEquals(0, m.flow.winner(), "vince la prima squadra");
+        m.run(60);
+        LogTest.assertEquals(Phase.FINE_PARTITA, m.flow.phase(), "resta finita");
+        LogTest.assertTrue(!m.c.turn.canAct() && !m.flow.skipTurn(), "nessuno agisce");
+        LogTest.assertEquals(1, m.nTurns, "nessun turno nuovo");
+    }
+
+    private static void testBothTeamsDead() {
+        int[][] mCases = {{80, 120, 1}, {120, 80, 0}, {100, 100, -1}};
+        for (int[] a : mCases) {
+            Match m = playing(RIFLE);
+            m.dealt[0] = a[0];
+            m.dealt[1] = a[1];
+            for (int t = 0; t < 2; t++) for (Entity e : m.c.s.alive(t)) m.kill(e);
+            m.until(Phase.FINE_PARTITA, 15);
+            LogTest.assertEquals(a[2], m.flow.winner(), "danni " + a[0] + " e " + a[1]);
+        }
+    }
+
+    /** Annegato, ma il corpo non e' ancora stato tolto quando il turno finisce. */
+    private static void testSinkingCountsAsDead() throws Exception {
+        Match m = playing(RIFLE);
+        GravesTest.water(m.c, 600, "water.sinkTime=30");
+        List<Entity> l = m.c.s.alive(1);
+        m.kill(l.get(1));
+        TerrainCollisionTest.fill(m.c.m, 560, WeaponSystemTest.FLOOR, 640, H - 40, TerrainMask.EMPTY);
+        m.run(1);
+        endTurn(m);
+        m.until(Phase.FINE_PARTITA, 3);
+        LogTest.assertTrue(m.c.w.isAlive(l.get(0)), "il corpo e' ancora in acqua");
+        LogTest.assertEquals(0, m.flow.winner(), "ma conta come morto");
+    }
+
+    private static void testTeamLostInTheFall() {
+        Match m = new Match(MatchRules.defaults(), RIFLE);
+        for (Entity e : m.c.s.alive(0)) m.c.pos(e).set(300, H + 100);
+        m.until(Phase.FINE_PARTITA, 5);
+        LogTest.assertEquals(1, m.flow.winner(), "vince l'altra");
+        LogTest.assertEquals(0, m.nTurns, "senza nessun turno");
+    }
+
+    /** Chi gioca toglie 60 a un avversario e spara in aria: la partita finisce e nessuno salta il turno. */
+    private static void testWholeMatch() {
+        Match m = playing(RIFLE);
+        int[] nLast = {-1, -1};
+        int nTeam = 1;
+        for (int nTurn = 1; m.flow.phase() != Phase.FINE_PARTITA; nTurn++) {
+            LogTest.assertTrue(nTurn < 20, "la partita finisce");
+            LogTest.assertEquals(1 - nTeam, m.c.s.activeTeam(), "le squadre si alternano, turno " + nTurn);
+            nTeam = m.c.s.activeTeam();
+            List<Squads.Member> l = m.c.s.members(nTeam);
+            int n = nLast[nTeam];
+            do n = (n + 1) % l.size(); while (l.get(n).hp() <= 0);
+            LogTest.assertTrue(l.get(n).active(), "tocca al prossimo vivo, turno " + nTurn);
+            nLast[nTeam] = n;
+            m.c.damage.hurt(m.c.w, m.c.s.alive(1 - nTeam).getFirst(), 60, null, nTeam);
+            endTurn(m);
+            while (m.flow.phase() == Phase.FINE_TURNO) m.step(WeaponCommand.NONE);
+        }
+        LogTest.assertEquals(0, m.flow.winner(), "vince chi ha cominciato");
+        LogTest.assertEquals(7, m.nTurns, "quattro turni contro tre");
     }
 
     /** Tab: turno nuovo subito, ma solo mentre si gioca. */

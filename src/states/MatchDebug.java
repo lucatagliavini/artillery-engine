@@ -6,6 +6,7 @@ import core.debug.DebugScript;
 import core.debug.PngWriter;
 import core.log.Log;
 import core.log.LogCategory;
+import ecs.Entity;
 import ecs.components.TransformComponent;
 import ecs.systems.ExplosionSystem;
 import ecs.systems.PhysicsQueries;
@@ -360,6 +361,14 @@ final class MatchDebug {
                     }
                 }
                 case "hurt" -> this.mMatch.mDamage.hurt(this.mMatch.mWorld, this.mMatch.mSquads.active(), Double.parseDouble(a.get(0)), null, -1);
+                case "match" -> this.mMatch.useMatchRules();
+                case "confirm" -> this.mMatch.confirm();
+                case "kill" -> {
+                    // Tutta una squadra: 1 o 2.
+                    for (Entity e : this.mMatch.mSquads.alive(Integer.parseInt(a.get(0)) - 1)) {
+                        this.mMatch.mDamage.hurt(this.mMatch.mWorld, e, Integer.MAX_VALUE, null, -1);
+                    }
+                }
                 case "next" -> this.mMatch.nextCharacter();
                 case "climate" -> this.mMatch.setClimate(ClimateDef.load(Settings.CLIMATES_DIR, a.get(0).equals("none") ? "" : a.get(0)),
                         a.size() > 1 ? Double.parseDouble(a.get(1)) : 1.0);

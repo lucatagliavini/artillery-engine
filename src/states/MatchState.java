@@ -57,6 +57,7 @@ import game.team.Squads;
 import game.team.TurnFlow;
 import graphics.Texture;
 import graphics.hud.DamageNumbers;
+import graphics.hud.EndScreen;
 import graphics.hud.MatchHud;
 import graphics.hud.WeaponHud;
 import graphics.puppet.CharacterRenderSystem;
@@ -88,6 +89,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.OptionalLong;
 import java.util.Random;
 
 /**************************************************************************
@@ -343,11 +345,13 @@ public class MatchState extends GameState {
     }
 
     private void drawHud() {
+        boolean bOver = this.mMatchFlow.phase() == MatchFlow.Phase.FINE_PARTITA;
         WeaponDef d = this.mWeapons.selected();
-        if (d != null) WeaponHud.draw(this.mRenderer, d, this.mWeaponArt.of(d), this.mWeapons.ammo(), this.mWeapons.charge());
+        if (d != null && !bOver) WeaponHud.draw(this.mRenderer, d, this.mWeaponArt.of(d), this.mWeapons.ammo(), this.mWeapons.charge());
         WeaponRules r = this.mWeapons.rules();
         double fWindow = this.mTurnFlow.windowLeft();
         this.mHud.draw(this.mRenderer, Double.isNaN(fWindow) ? this.mMatchFlow.timeLeft() : fWindow, r);
+        if (bOver) EndScreen.draw(this.mRenderer, Settings.teams(), this.mMatchFlow.winner(), new int[] {this.mDamage.dealt(0), this.mDamage.dealt(1)});
     }
 
     private CharacterCommand commandFor(Entity e) {
@@ -390,6 +394,7 @@ public class MatchState extends GameState {
         WeaponCommand mWeapon = this.mPlayerControls.readWeapon();
         this.mWeaponCommand = mWeapon.keepEvents(this.mWeaponCommand);
         this.vLook = this.mPlayerControls.readLook();
+        if (this.mPlayerControls.readConfirm()) this.confirm();
     }
 
     @Override
@@ -452,6 +457,19 @@ public class MatchState extends GameState {
         if (vMouse == null) this.mCameraController.look(0, 0);
         else this.mCameraController.look(k * (vMouse.getX() - mViewport.getVirtualWidth() / 2.0),
                 k * (vMouse.getY() - mViewport.getVirtualHeight() / 2.0));
+    }
+
+    /** Invio: a partita finita ne comincia un'altra. */
+    void confirm() {
+        if (this.mMatchFlow.phase() != MatchFlow.Phase.FINE_PARTITA) return;
+        Log.info(LogCategory.MATCH, "Partita nuova");
+        this.generateMap(TerrainGenerator.resolveSeed(OptionalLong.empty()));
+    }
+
+    /** Regole complete anche con uno script di prova. */
+    void useMatchRules() {
+        this.mMatchRules = Settings.match();
+        this.mMatchFlow.setRules(this.mMatchRules);
     }
 
     /** Punto dell'incursione, sul terreno; null se invece si e' cambiata arma. */

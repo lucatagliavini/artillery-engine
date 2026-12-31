@@ -22,6 +22,9 @@ public final class CameraController {
     private double fTargetX;
     private double fTargetY;
     private double fTargetZoom;
+    /** Spostamento della vista dall'obiettivo (px schermo). */
+    private double fLookX = 0.0;
+    private double fLookY = 0.0;
 
 
     public CameraController(Camera2D mCamera, double fViewW, double fViewH, CameraSettings mSettings) {
@@ -93,15 +96,27 @@ public final class CameraController {
         this.fTargetY = fWorldY - fOffY / this.fTargetZoom;
     }
 
-    /** Avvicina camera e zoom all'obiettivo, poi applica i limiti di mappa. */
+    /**
+     * Sposta la vista senza toccare l'obiettivo, che gli altri continuano a muovere; (0, 0) = nessuno sguardo.
+     * @param fDx spostamento in px schermo, con fDy
+     */
+    public void look(double fDx, double fDy) {
+        this.fLookX = fDx;
+        this.fLookY = fDy;
+    }
+
+    /** Avvicina camera e zoom all'obiettivo, piu' lo sguardo, poi applica i limiti di mappa. */
     public void update(double fDt) {
         this.clampTarget();
         double fAlpha = 1.0 - Math.exp(-this.mSettings.smoothing() * fDt);
         double fZoom = this.mCamera.getZoom() + (this.fTargetZoom - this.mCamera.getZoom()) * fAlpha;
         this.mCamera.setZoom(fZoom);
         Vector2D vPos = this.mCamera.getPosition();
-        double fX = vPos.getX() + (this.fTargetX - vPos.getX()) * fAlpha;
-        double fY = vPos.getY() + (this.fTargetY - vPos.getY()) * fAlpha;
+        // Limitato anche con lo sguardo: oltre il bordo non si accumula niente.
+        double fGoalX = clampAxis(this.fTargetX + this.fLookX / this.fTargetZoom, this.fViewW, this.fTargetZoom, this.fWorldW);
+        double fGoalY = clampAxis(this.fTargetY + this.fLookY / this.fTargetZoom, this.fViewH, this.fTargetZoom, this.fWorldH);
+        double fX = vPos.getX() + (fGoalX - vPos.getX()) * fAlpha;
+        double fY = vPos.getY() + (fGoalY - vPos.getY()) * fAlpha;
         this.mCamera.setPosition(clampAxis(fX, this.fViewW, fZoom, this.fWorldW), clampAxis(fY, this.fViewH, fZoom, this.fWorldH));
     }
 

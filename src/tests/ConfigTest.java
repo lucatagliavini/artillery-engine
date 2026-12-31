@@ -37,6 +37,7 @@ public class ConfigTest {
         testExplosionDefaults();
         testWaterSinkDefaults();
         testTurnTime();
+        testLookAhead();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST CONFIG PASSATI");
     }
@@ -206,6 +207,15 @@ public class ConfigTest {
         LogTest.assertEquals(45.0, Settings.weaponRules().turnTime(), "dal file");
         Settings.load(writeConfig("turn.time=0\n"), null);
         LogTest.assertEquals(30.0, Settings.weaponRules().turnTime(), "non valido: default");
+    }
+
+    private static void testLookAhead() throws Exception {
+        Settings.load(Files.createTempDirectory("cfgtest"), null);
+        LogTest.assertEquals(2.5, Settings.camera().lookAhead(), "default");
+        Settings.load(writeConfig("camera.lookAhead=4\n"), null);
+        LogTest.assertEquals(4.0, Settings.camera().lookAhead(), "dal file");
+        Settings.load(writeConfig("camera.lookAhead=9\n"), null);
+        LogTest.assertEquals(2.5, Settings.camera().lookAhead(), "non valido: default");
     }
 
     private static void testLiquidType() throws Exception {

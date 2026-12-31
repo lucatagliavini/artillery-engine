@@ -148,6 +148,10 @@ public class MatchState extends GameState {
     /** Comando delle armi; categoria e rotella restano in attesa fino al primo step utile, come il salto. */
     protected WeaponCommand mWeaponCommand = WeaponCommand.NONE;
 
+    /** Punto dello schermo verso cui si guarda lontano; null = nessuno sguardo. */
+    private Vector2D vLook = null;
+    private boolean bLooking = false;
+
     protected WaterSystem mWaterSystem;
     protected ExplosionSystem mExplosions;
     protected DamageSystem mDamage;
@@ -377,6 +381,7 @@ public class MatchState extends GameState {
         this.mCommand = mRead.withJump(mRead.jump() || this.mCommand.jump());
         WeaponCommand mWeapon = this.mPlayerControls.readWeapon();
         this.mWeaponCommand = mWeapon.keepEvents(this.mWeaponCommand);
+        this.vLook = this.mPlayerControls.readLook();
     }
 
     @Override
@@ -389,6 +394,7 @@ public class MatchState extends GameState {
         this.mShotCamera.update(WeaponSystem.thrownShot(this.mWorld));
         if (this.mStrikeCamera.update(this.mWeapons.choosingStrike() || WeaponSystem.strikeInbound(this.mWorld), this::strikeTarget,
                 WeaponSystem.strikeBombs(this.mWorld), fDeltaTime)) this.centerOnActive();
+        this.lookAhead(this.mDebug.overrideLook(this.vLook));
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
         Vector2D vCamera = this.mCamera.getPosition();
@@ -423,6 +429,17 @@ public class MatchState extends GameState {
         if (e == null) return;
         CharacterComponent c = this.mWorld.getComponent(e, CharacterComponent.class);
         if (c.bWalking || c.state != CharacterComponent.State.GROUNDED) this.centerOnActive();
+    }
+
+    /** Sposta la vista verso il mouse; all'inizio dello sguardo l'obiettivo torna su chi gioca, se tocca ancora a lui. */
+    private void lookAhead(Vector2D vMouse) {
+        if (vMouse != null && !this.bLooking && this.mTurnFlow.canAct()) this.centerOnActive();
+        this.bLooking = vMouse != null;
+        Viewport mViewport = this.mRenderer.getViewport();
+        double k = Settings.camera().lookAhead();
+        if (vMouse == null) this.mCameraController.look(0, 0);
+        else this.mCameraController.look(k * (vMouse.getX() - mViewport.getVirtualWidth() / 2.0),
+                k * (vMouse.getY() - mViewport.getVirtualHeight() / 2.0));
     }
 
     /** Punto dell'incursione, sul terreno; null se invece si e' cambiata arma. */

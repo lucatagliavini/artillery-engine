@@ -46,8 +46,8 @@ import java.util.Random;
 /**************************************************************************
  * Strumenti di prova della partita: camera libera, esplosioni, splash, corpi,
  * vento, nuova mappa, screenshot, overlay F3 e script di comandi.
- * Non usa i tasti riservati al gioco: frecce, WASD, spazio, click sinistro e
- * rotella senza Ctrl (design sez. 5.6 e 5.7).
+ * Non usa i tasti riservati al gioco: frecce, WASD, spazio, click sinistro,
+ * click destro senza Maiusc e rotella senza Ctrl (design sez. 5.6 e 5.7).
  */
 final class MatchDebug {
 
@@ -70,6 +70,8 @@ final class MatchDebug {
     private double fScriptCrouchTime = 0.0;
     private boolean bScriptJump = false;
     private final ScriptedWeapon mScriptWeapon = new ScriptedWeapon();
+    /** Mouse dello script col tasto destro tenuto (coordinate virtuali); null = rilasciato. */
+    private Vector2D vScriptLook = null;
     private double fScriptAimX = Double.NaN;
     private double fScriptAimY = Double.NaN;
 
@@ -135,7 +137,7 @@ final class MatchDebug {
         if (!Settings.get().debug()) return;
         Vector2D vWorld = this.mMouse.getWorldPosition(this.mMatch.mCamera);
         boolean bHeavy = this.mHeavyModifier.isPressed();
-        if (this.mMouse.isButtonJustPressed(MouseButton.SECONDARY)) {
+        if (bHeavy && this.mMouse.isButtonJustPressed(MouseButton.SECONDARY)) {
             this.debugExplode(vWorld.getX(), vWorld.getY(), Settings.camera().debugCarveRadius());
         }
         if (this.mNext.isJustPressed()) this.mMatch.nextCharacter();
@@ -208,6 +210,11 @@ final class MatchDebug {
     /** Come overrideCommand, per le armi. */
     WeaponCommand overrideWeapon(WeaponCommand mPlayer, double fDeltaTime) {
         return this.mDebugScript == null ? mPlayer : this.mScriptWeapon.next(mPlayer, fDeltaTime);
+    }
+
+    /** Come overrideCommand, per lo sguardo col tasto destro. */
+    Vector2D overrideLook(Vector2D vPlayer) {
+        return this.mDebugScript == null ? vPlayer : this.vScriptLook;
     }
 
     /** Righe dell'overlay; vuoto se nascosto. */
@@ -306,6 +313,8 @@ final class MatchDebug {
                 }
                 case "zoom" -> this.mMatch.mCameraController.setTargetZoom(Double.parseDouble(a.get(0)));
                 case "move" -> this.mMatch.mCameraController.moveTo(Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)));
+                case "look" -> this.vScriptLook = a.get(0).equals("off") ? null
+                        : new Vector2D(Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)));
                 case "snap" -> this.mMatch.mCameraController.snap();
                 case "overlay" -> { if (!this.mDebugOverlay.isVisible()) this.mDebugOverlay.toggle(); }
                 case "regen" -> this.mMatch.generateMap(a.isEmpty()

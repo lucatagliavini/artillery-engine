@@ -14,7 +14,7 @@ import java.util.List;
 public class CameraControllerTest {
 
     private static final double DT = 1.0 / 120.0;
-    private static final CameraSettings SETTINGS = new CameraSettings(10.0, 2.0, 1.15, 900.0, 40);
+    private static final CameraSettings SETTINGS = new CameraSettings(10.0, 2.0, 1.15, 900.0, 2.5, 40);
 
     public static void runAllTests() {
         testSmoothConverges();
@@ -32,6 +32,9 @@ public class CameraControllerTest {
         testShotCameraFollowsAndStays();
         testShotCameraKeepsFastShotInView();
         testShotCameraReleased();
+        testLookMovesTheView();
+        testLookKeepsTheTarget();
+        testLookStopsAtTheMapEdge();
         System.out.println("TUTTI I TEST CAMERACONTROLLER PASSATI");
     }
 
@@ -207,6 +210,62 @@ public class CameraControllerTest {
         s.update(null);
         s.update(new Vector2D(2000, 500));
         MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 2000, 1e-9, "il colpo dopo si segue di nuovo");
+    }
+
+    private static void run(CameraController mCtrl, double fSeconds) {
+        for (int i = 0; i < Math.round(fSeconds / DT); i++) mCtrl.update(DT);
+    }
+
+    /** Lo sguardo e' in px schermo: a zoom doppio la vista si sposta di meta' mondo. */
+    private static void testLookMovesTheView() {
+        for (double fZoom : new double[] {1, 2}) {
+            Camera2D mCamera = new Camera2D(1920, 540, fZoom);
+            CameraController mCtrl = controller(mCamera, 3840, 1080);
+            mCtrl.setTargetZoom(fZoom);
+            mCtrl.moveTo(1500, 540);
+            mCtrl.look(500, 0);
+            run(mCtrl, 2);
+            MathUtilsTest.assertNear(mCamera.getPosition().getX(), 1500 + 500 / fZoom, 0.5, "sguardo a zoom " + fZoom);
+            MathUtilsTest.assertNear(mCamera.getPosition().getY(), 540, 0.5, "y ferma a zoom " + fZoom);
+        }
+    }
+
+    private static void testLookKeepsTheTarget() {
+        Camera2D mCamera = new Camera2D(1500, 540, 1);
+        CameraController mCtrl = controller(mCamera, 3840, 1080);
+        mCtrl.moveTo(1500, 540);
+        mCtrl.look(500, 0);
+        run(mCtrl, 2);
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 1500, 1e-9, "l'obiettivo non vede lo sguardo");
+        mCtrl.look(0, 0);
+        run(mCtrl, 2);
+        MathUtilsTest.assertNear(mCamera.getPosition().getX(), 1500, 0.5, "al rilascio torna sull'obiettivo");
+        mCtrl.look(500, 0);
+        run(mCtrl, 2);
+        mCtrl.moveTo(1000, 540);
+        run(mCtrl, 2);
+        MathUtilsTest.assertNear(mCamera.getPosition().getX(), 1500, 0.5, "obiettivo nuovo durante lo sguardo");
+        mCtrl.look(0, 0);
+        run(mCtrl, 2);
+        MathUtilsTest.assertNear(mCamera.getPosition().getX(), 1000, 0.5, "al rilascio va sull'obiettivo nuovo");
+    }
+
+    /** Oltre il bordo non resta spostamento accumulato: al rilascio la vista riparte allo step dopo. */
+    private static void testLookStopsAtTheMapEdge() {
+        Camera2D mCamera = new Camera2D(3000, 540, 1);
+        CameraController mCtrl = controller(mCamera, 3840, 1080);
+        mCtrl.moveTo(3000, 540);
+        mCtrl.look(5000, 0);
+        run(mCtrl, 2);
+        MathUtilsTest.assertNear(mCamera.getPosition().getX(), 3840 - 640, 0.5, "si ferma al limite della mappa");
+        double x = mCamera.getPosition().getX();
+        mCtrl.look(4900, 0);
+        mCtrl.update(DT);
+        LogTest.assertTrue(mCamera.getPosition().getX() <= 3200, "sempre dentro la mappa");
+        mCtrl.look(0, 0);
+        mCtrl.update(DT);
+        LogTest.assertTrue(mCamera.getPosition().getX() < x - 1, "al rilascio torna subito: " + mCamera.getPosition().getX());
+        MathUtilsTest.assertNear(mCtrl.targetPosition().getX(), 3000, 1e-9, "obiettivo intatto");
     }
 
     private static void testSmoothConverges() {

@@ -24,6 +24,9 @@ public final class PlayerControls {
     private final GameAction[][] mCategories;
     private final GameAction mFire;
     private final GameAction mCtrl;
+    private final GameAction mShift;
+    /** Tasto destro premuto per guardare lontano, e non ancora rilasciato. */
+    private boolean bLooking = false;
     private final WeaponInput mWeaponInput = new WeaponInput();
 
 
@@ -39,6 +42,14 @@ public final class PlayerControls {
                 bind(mKeys, "WEAPON_CATEGORY_3", KeyCode.DIGIT3, KeyCode.NUMPAD3)};
         this.mFire = mKeys.createKeyBinding("FIRE", KeyCode.SPACE);
         this.mCtrl = mKeys.createKeyBinding("WEAPON_CTRL", KeyCode.CONTROL);
+        this.mShift = mKeys.createKeyBinding("LOOK_OFF", KeyCode.SHIFT);
+    }
+
+    /** Punto dello schermo (coordinate virtuali) verso cui si guarda col tasto destro tenuto; null se no. Con Maiusc non parte. */
+    public Vector2D readLook() {
+        if (this.mMouse.isButtonJustPressed(MouseButton.SECONDARY)) this.bLooking = !this.mShift.isPressed();
+        this.bLooking &= this.mMouse.isButtonPressed(MouseButton.SECONDARY);
+        return this.bLooking ? this.mMouse.getMousePosition() : null;
     }
 
     /** Comando del momento: si salta solo alla pressione, non tenendo premuto. */

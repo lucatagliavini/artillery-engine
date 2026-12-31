@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. M5 (partita) in corso sul ramo `m5-partita`: tappa 1 (danni, vita, morte) fatta e provata; tappa 2 (UI/HUD) fatta, da provare a mano; poi tappa 3, fasi della partita. Idee per dopo M5 (ruoli, provocazioni): `docs/superpowers/specs/2026-12-31-ruoli-e-provocazioni-idee.md`. Ultima nota: `docs/sessions/SESSION_2026-12-31.md`
+- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. M5 (partita) in corso sul ramo `m5-partita`: tappa 1 (danni, vita, morte) fatta e provata; tappa 2 (UI/HUD) fatta e provata; poi tappa 3, fasi della partita. Idee per dopo M5 (ruoli, provocazioni): `docs/superpowers/specs/2026-12-31-ruoli-e-provocazioni-idee.md`. Ultima nota: `docs/sessions/SESSION_2026-12-31.md`
 
 ## Ambiente
 
@@ -61,7 +61,7 @@ src/
 ├── graphics/sprite/          # SpriteCutter (ritaglio dal fondo magenta, pezzi di un foglio, riduzione alle misure di gioco)
 ├── graphics/weapon/          # WeaponSprites (immagini di un'arma alle misure dei personaggi, provvisorie se mancano), WeaponArt (tutte, caricate all'avvio), WeaponRenderSystem (proiettili e aerei), Blasts (animazioni delle esplosioni, sotto le particelle)
 ├── graphics/ui/              # UiStyle (font, colori, margini comuni a HUD e menu), UiDraw (pannello, barra, testo con ∞, orologio LCD; coordinate 1280x720)
-├── graphics/hud/             # MatchHud (colonne delle squadre, orologio, trucchi attivi), WeaponHud (arma, colpi, carica), DamageNumbers (numeri dei danni, coordinate mondo)
+├── graphics/hud/             # MatchHud (colonne delle squadre con freccia verso chi è di turno, orologio, trucchi attivi), WeaponHud (arma, colpi, carica), DamageNumbers (numeri dei danni, coordinate mondo)
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
 │                             #   components/ (dati) e systems/ (Motion, DebrisSpin, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries, PhysicsEvents: urti, spinte e corpi rimossi)

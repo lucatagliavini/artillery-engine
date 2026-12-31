@@ -28,6 +28,7 @@ import game.character.CharacterCommand;
 import game.character.CharacterControllerSystem;
 import game.character.CharacterStateSystem;
 import game.damage.DamageSystem;
+import game.damage.Graves;
 import game.team.SpawnPlanner.Spot;
 import game.team.Squads;
 import game.team.TurnFlow;
@@ -159,7 +160,10 @@ public class WeaponSystemTest {
         void step(WeaponCommand c) {
             this.mWeapon = c;
             this.w.update(DT);
-            if (this.turn.advance(this.w, this.s, this.ev.all(), WeaponSystem.projectilesAlive(this.w) > 0, DT)) this.nPassed++;
+            if (!this.turn.advance(this.w, this.s, this.ev.all(), WeaponSystem.projectilesAlive(this.w) > 0, false, DT)) return;
+            Graves.bury(this.w, this.s::color);
+            this.s.next();
+            this.nPassed++;
         }
 
         void run(double fSeconds) {

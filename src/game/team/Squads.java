@@ -133,33 +133,20 @@ public final class Squads {
         }
     }
 
-    /** Eventi dell'ultimo step: se il personaggio di turno non c'e' piu' si passa al successivo. */
+    /** Eventi dell'ultimo step: scrive nel log chi e' uscito dal gioco. Se era di turno non resta nessuno (activeLost) fino a next(). */
     public void onRemoved(List<PhysicsEvents.Event> mEvents) {
-        this.onRemoved(mEvents, true);
-    }
-
-    /**
-     * @param bPassTurn false dopo lo sparo: di turno non resta nessuno finche' TurnFlow non passa al successivo
-     * @return true se il turno e' passato
-     */
-    public boolean onRemoved(List<PhysicsEvents.Event> mEvents, boolean bPassTurn) {
-        boolean bPassed = false;
         for (PhysicsEvents.Event e : mEvents) {
-            if (e instanceof Removed r) bPassed |= this.onRemoved(r, bPassTurn);
+            if (!(e instanceof Removed r)) continue;
+            for (int t = 0; t < this.mMembers.size(); t++) {
+                int n = this.mMembers.get(t).indexOf(r.entity());
+                if (n >= 0) Log.info(LogCategory.CHAR, this.name(t, n) + " e' fuori gioco (" + r.cause() + ")");
+            }
         }
-        return bPassed;
     }
 
-    private boolean onRemoved(Removed r, boolean bPassTurn) {
-        for (int t = 0; t < this.mMembers.size(); t++) {
-            int n = this.mMembers.get(t).indexOf(r.entity());
-            if (n < 0) continue;
-            Log.info(LogCategory.CHAR, this.name(t, n) + " e' fuori gioco (" + r.cause() + ")");
-            if (!bPassTurn || !r.entity().equals(this.mActive)) return false;
-            this.next();
-            return true;
-        }
-        return false;
+    /** Quante squadre. */
+    public int teams() {
+        return this.mMembers.size();
     }
 
     /** Personaggi vivi di una squadra. */

@@ -18,6 +18,7 @@ import core.log.LogCategory;
 import core.log.LogLevel;
 import effects.climate.ClimateDef;
 import game.character.RiseRules;
+import game.match.MatchRules;
 import game.weapon.WeaponCatalog;
 
 import java.nio.file.Path;
@@ -57,6 +58,7 @@ public final class Settings {
     private static List<TeamSettings> mTeams = null;
     private static ConfigLoader mKits = null;
     private static WeaponRules mWeaponRules = null;
+    private static MatchRules mMatch = null;
     private static WeaponCatalog mWeapons = null;
     private static ClimateDef mClimate = null;
     private static AnimationLibrary mAnimations = null;
@@ -108,6 +110,7 @@ public final class Settings {
         WaterSettings mWaterSettings = WaterSettings.from(mMapConfig);
         CharacterSettings mCharacterSettings = CharacterSettings.from(mConfig);
         WeaponRules mWeaponRulesSettings = WeaponRules.from(mConfig);
+        MatchRules mMatchRules = MatchRules.from(mConfig);
 
         Log.configure(mSettings.logLevel(), mSettings.logLevelOverrides(), mSettings.logToFile() ? mLogDir : null);
         logValues("config", mConfig);
@@ -124,6 +127,7 @@ public final class Settings {
         mExplosion = mExplosionSettings;
         mCharacter = mCharacterSettings;
         mWeaponRules = mWeaponRulesSettings;
+        mMatch = mMatchRules;
         mTeams = List.copyOf(mTeamSettings);
         mKits = ConfigLoader.load(mConfigDir.resolve(KITS_CONFIG_FILE));
         mWeapons = WeaponCatalog.load(WEAPONS_DIR);
@@ -207,6 +211,12 @@ public final class Settings {
     public static synchronized ConfigLoader kits() {
         get();
         return mKits;
+    }
+
+    /** Regole della partita (game.properties). */
+    public static synchronized MatchRules match() {
+        get();
+        return mMatch;
     }
 
     /** Regole delle armi e trucchi (game.properties). */

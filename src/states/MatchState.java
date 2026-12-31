@@ -50,6 +50,8 @@ import game.character.CharacterControllerSystem;
 import game.character.CharacterStateSystem;
 import game.character.RiseRules;
 import game.character.PlayerControls;
+import game.match.MatchFlow;
+import game.match.MatchRules;
 import game.team.SpawnPlanner;
 import game.team.Squads;
 import game.team.TurnFlow;
@@ -135,6 +137,9 @@ public class MatchState extends GameState {
     protected final RiseRules mRiseRules = new RiseRules(Settings.animations());
     protected Squads mSquads;
     protected TurnFlow mTurnFlow;
+    protected MatchFlow mMatchFlow;
+    /** Regole della partita in vigore; con uno script di prova niente presentazione, vento casuale o tempo che scade. */
+    protected MatchRules mMatchRules;
     protected WeaponSystem mWeapons;
     /** Immagini delle armi: non dipendono dalla mappa. */
     protected WeaponArt mWeaponArt;
@@ -194,6 +199,7 @@ public class MatchState extends GameState {
                 mViewport.getVirtualWidth(), mViewport.getVirtualHeight(), Settings.camera());
         this.mPlayerControls = new PlayerControls(this.mKeyInput, this.mMouseInput, this.mCamera);
         this.mDebug = new MatchDebug(this);
+        this.mMatchRules = this.mDebug.scripted() ? Settings.match().forScript() : Settings.match();
 
         this.mTerrainTile = this.loadTerrainTile(Settings.map().material());
         // Se manca il file resta il colore del cielo (l'errore e' gia' nel log).
@@ -304,6 +310,8 @@ public class MatchState extends GameState {
         this.mSquads = this.createSquads(mCharacter);
         this.mHud = new MatchHud(this.mSquads, Settings.teams(), this.mCast);
         this.mTurnFlow = new TurnFlow(Settings.weaponRules().settleTimeout());
+        this.mMatchFlow = new MatchFlow(this.mSquads, this.mTurnFlow, this.mMatchRules, Settings.weaponRules().settleTimeout(), this.nSeed,
+                this::setWind, this.mDamage::dealt);
         // I trucchi accesi restano anche sulla mappa nuova.
         WeaponRules mRules = this.mWeapons == null ? Settings.weaponRules() : this.mWeapons.rules();
         this.mWeapons = new WeaponSystem(this.mSquads, createArsenals(), this.mTurnFlow, mRules, mCharacter, this.mMask,
@@ -339,7 +347,7 @@ public class MatchState extends GameState {
         if (d != null) WeaponHud.draw(this.mRenderer, d, this.mWeaponArt.of(d), this.mWeapons.ammo(), this.mWeapons.charge());
         WeaponRules r = this.mWeapons.rules();
         double fWindow = this.mTurnFlow.windowLeft();
-        this.mHud.draw(this.mRenderer, Double.isNaN(fWindow) ? r.turnTime() : fWindow, r);
+        this.mHud.draw(this.mRenderer, Double.isNaN(fWindow) ? this.mMatchFlow.timeLeft() : fWindow, r);
     }
 
     private CharacterCommand commandFor(Entity e) {
@@ -411,7 +419,11 @@ public class MatchState extends GameState {
             this.mCommand = this.mCommand.withJump(false);
             this.mWeaponCommand = this.mWeaponCommand.held();
             boolean bProjectiles = WeaponSystem.projectilesAlive(this.mWorld) > 0;
-            if (this.mTurnFlow.advance(this.mWorld, this.mSquads, this.mEvents.all(), bProjectiles, fDeltaTime)) this.showActive();
+            if (this.mMatchFlow.step(this.mWorld, this.mEvents.all(), bProjectiles, this.mWeapons.rules().infiniteTime(), fDeltaTime)) this.showActive();
+            if (this.mMatchFlow.phase() == MatchFlow.Phase.PRESENTAZIONE) {
+                this.mMatchFlow.introDone();
+                this.showActive();
+            }
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);
         }
@@ -420,11 +432,11 @@ public class MatchState extends GameState {
     }
 
     /**
-     * La camera segue il personaggio di turno solo mentre si muove: da fermo la si sposta a mano. Dopo lo sparo resta
+     * La camera segue il personaggio di turno solo mentre si muove, anche nella caduta iniziale: da fermo la si sposta a mano. Dopo lo sparo resta
      * sul punto colpito fino al cambio di turno, anche se l'esplosione sbalza chi ha sparato.
      */
     private void followActive() {
-        if (!this.mTurnFlow.canAct()) return;
+        if (!this.mTurnFlow.canAct() && this.mMatchFlow.phase() != MatchFlow.Phase.CADUTA) return;
         Entity e = this.mSquads.active();
         if (e == null) return;
         CharacterComponent c = this.mWorld.getComponent(e, CharacterComponent.class);
@@ -464,11 +476,9 @@ public class MatchState extends GameState {
         this.mCameraController.moveTo(vPos.getX(), vPos.getY());
     }
 
-    /** Passa il turno e porta la camera sul nuovo personaggio. */
+    /** Passa il turno e porta la camera sul nuovo personaggio; fuori da un turno non fa nulla. */
     void nextCharacter() {
-        this.mTurnFlow.reset();
-        this.mSquads.next();
-        this.showActive();
+        if (this.mMatchFlow.skipTurn()) this.showActive();
     }
 
     /** Media mobile esponenziale per i tempi mostrati nell'overlay. */

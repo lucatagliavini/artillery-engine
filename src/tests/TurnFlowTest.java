@@ -37,6 +37,8 @@ public class TurnFlowTest {
         testMinimumWait();
         testShortTimeoutWaitsForPlane();
         testWaitsForRising();
+        testHold();
+        testInfiniteWindow();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST TURNFLOW PASSATI");
     }
@@ -47,7 +49,7 @@ public class TurnFlowTest {
 
     /** Secondi fino al passaggio del turno; -1 se non passa entro fMax. */
     private static double passesAfter(TurnFlow t, double fMax, boolean bSettled, boolean bAlive) {
-        for (int i = 1; i <= Math.round(fMax / DT); i++) if (t.update(DT, bSettled, bAlive)) return i * DT;
+        for (int i = 1; i <= Math.round(fMax / DT); i++) if (t.update(DT, bSettled, bAlive, false)) return i * DT;
         return -1;
     }
 
@@ -71,7 +73,7 @@ public class TurnFlowTest {
         TurnFlow t = new TurnFlow(8);
         t.onFired(false, 0);
         LogTest.assertTrue(passesAfter(t, 5, true, true) < 0, "proiettile in volo: aspetta");
-        LogTest.assertTrue(t.update(DT, true, false), "esploso e fermo: passa");
+        LogTest.assertTrue(t.update(DT, true, false, false), "esploso e fermo: passa");
     }
 
     private static void testTimeout() {
@@ -150,6 +152,25 @@ public class TurnFlowTest {
         LogTest.assertTrue(passesAfter(t, 8, true, true) < 0, "aereo in volo con turn.settleTimeout=1");
     }
 
+    /** Ferma tutto finche' non comincia un turno: niente azioni e niente passaggi, nemmeno se chi gioca muore. */
+    private static void testHold() {
+        TurnFlow t = new TurnFlow(8);
+        t.hold();
+        LogTest.assertTrue(!t.canAct(), "nessuno agisce");
+        t.interrupt();
+        LogTest.assertTrue(passesAfter(t, 20, true, false) < 0, "non passa");
+        LogTest.assertTrue(Double.isNaN(t.windowLeft()), "nessuna finestra");
+        t.reset();
+        LogTest.assertTrue(t.canAct(), "turno nuovo");
+    }
+
+    private static void testInfiniteWindow() {
+        TurnFlow t = new TurnFlow(8);
+        t.onFired(true, 5);
+        for (int i = 0; i < 2000; i++) t.update(DT, true, false, true);
+        LogTest.assertEquals(5.0, t.windowLeft(), "col tempo infinito la finestra resta aperta");
+    }
+
     private static void testReset() {
         TurnFlow t = new TurnFlow(8);
         t.onFired(false, 0);
@@ -170,10 +191,10 @@ public class TurnFlowTest {
             t.onFired(false, 0);
             c.bRising = true;
             double fWait = bForever ? 7.9 : 2;
-            for (int i = 0; i < Math.round(fWait / DT); i++) LogTest.assertTrue(!t.advance(w, s, List.of(), false, DT), "aspetta chi si rialza");
+            for (int i = 0; i < Math.round(fWait / DT); i++) LogTest.assertTrue(!t.advance(w, s, List.of(), false, false, DT), "aspetta chi si rialza");
             c.bRising = bForever;
             boolean bPassed = false;
-            for (int i = 0; i < (bForever ? 20 : 1); i++) bPassed |= t.advance(w, s, List.of(), false, DT);
+            for (int i = 0; i < (bForever ? 20 : 1); i++) bPassed |= t.advance(w, s, List.of(), false, false, DT);
             LogTest.assertTrue(bPassed, bForever ? "attesa massima" : "in piedi: tocca al prossimo");
         }
     }

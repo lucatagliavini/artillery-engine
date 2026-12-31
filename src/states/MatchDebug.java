@@ -190,6 +190,11 @@ final class MatchDebug {
         }
     }
 
+    /** C'e' uno script di prova. */
+    boolean scripted() {
+        return this.mDebugScript != null;
+    }
+
     /** Esegue i comandi dello script (-Dengine.debugScript=file) arrivati al loro tempo. */
     void runScript(double fGameTime) {
         if (this.mDebugScript == null) return;

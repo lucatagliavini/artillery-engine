@@ -89,6 +89,7 @@ public class SquadsTest {
             this.w.update(DT);
             LogTest.assertTrue(!this.w.isAlive(e), "tolto dalla fisica");
             this.s.onRemoved(this.ev.all());
+            if (this.s.activeLost()) this.s.next();
         }
     }
 
@@ -136,7 +137,7 @@ public class SquadsTest {
         Scene c = new Scene(8);
         c.w.getComponent(c.s.active(), TransformComponent.class).vPosition.set(500, 1000);
         c.w.update(DT);
-        c.s.onRemoved(c.ev.all(), false);
+        c.s.onRemoved(c.ev.all());
         LogTest.assertTrue(c.s.active() == null, "nessuno di turno finche' il mondo non e' fermo");
         c.s.next();
         LogTest.assertEquals("B1", c.name(), "tocca al primo dell'altra squadra, non al secondo");

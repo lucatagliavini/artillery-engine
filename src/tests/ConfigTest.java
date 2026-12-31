@@ -10,6 +10,8 @@ import core.log.Log;
 import core.log.LogCategory;
 import core.log.LogLevel;
 
+import game.match.MatchRules;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -37,6 +39,7 @@ public class ConfigTest {
         testExplosionDefaults();
         testWaterSinkDefaults();
         testTurnTime();
+        testMatchRules();
         testLookAhead();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST CONFIG PASSATI");
@@ -202,11 +205,22 @@ public class ConfigTest {
 
     private static void testTurnTime() throws Exception {
         Settings.load(Files.createTempDirectory("cfgtest"), null);
-        LogTest.assertEquals(30.0, Settings.weaponRules().turnTime(), "default");
+        LogTest.assertEquals(30.0, Settings.match().turnTime(), "default");
         Settings.load(writeConfig("turn.time=45\n"), null);
-        LogTest.assertEquals(45.0, Settings.weaponRules().turnTime(), "dal file");
+        LogTest.assertEquals(45.0, Settings.match().turnTime(), "dal file");
         Settings.load(writeConfig("turn.time=0\n"), null);
-        LogTest.assertEquals(30.0, Settings.weaponRules().turnTime(), "non valido: default");
+        LogTest.assertEquals(30.0, Settings.match().turnTime(), "non valido: default");
+    }
+
+    private static void testMatchRules() throws Exception {
+        Settings.load(Files.createTempDirectory("cfgtest"), null);
+        LogTest.assertEquals(MatchRules.defaults(), Settings.match(), "default");
+        LogTest.assertEquals(new MatchRules(30, 1.5, 1, true, true, true), Settings.match(), "valori");
+        Settings.load(writeConfig("turn.deathPause=0\nwind.max=0.4\nmatch.intro=false\n"), null);
+        LogTest.assertEquals(new MatchRules(30, 0, 0.4, false, true, true), Settings.match(), "dal file");
+        Settings.load(writeConfig("turn.deathPause=11\nwind.max=1.1\n"), null);
+        LogTest.assertEquals(MatchRules.defaults(), Settings.match(), "non validi: default");
+        LogTest.assertEquals(new MatchRules(30, 1.5, 1, false, false, false), Settings.match().forScript(), "con uno script");
     }
 
     private static void testLookAhead() throws Exception {

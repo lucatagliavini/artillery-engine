@@ -66,6 +66,7 @@ public class RunAllTests {
         DamageSystemTest.runAllTests();
         FramePacerTest.runAllTests();
         GravesTest.runAllTests();
+        MatchFlowTest.runAllTests();
         CameraShakeTest.runAllTests();
         ClimateDefTest.runAllTests();
         AmbientFieldTest.runAllTests();

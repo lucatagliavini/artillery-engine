@@ -31,6 +31,8 @@
     "colpo_massimo": 900,
     "rotazione": 0.5
   },
+  // Quanto si piega il collo di chi segue un colpo in volo (gradi rispetto al busto): indietro = guarda in alto.
+  "sguardo": {"indietro": 35, "avanti": 25},
   // Come ci si rialza dopo ogni tipo di colpo. La scheda di un personaggio puo' cambiarlo (rise, rise.<colpo>).
   "rialzi": {
     "mischia": "rialzo_scattante",

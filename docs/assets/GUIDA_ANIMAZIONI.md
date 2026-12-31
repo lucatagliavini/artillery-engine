@@ -86,6 +86,11 @@ niente onde nei file: il movimento in più viene dal blocco `inerzia` di `person
 - `spinta`: quanto scuotono colpi e rimbalzi (0 = niente); `colpo_massimo`: velocità massima che danno (gradi/s);
 - `rotazione`: quanto gli arti restano indietro quando il corpo gira (0–1).
 
+## Sguardo
+
+Chi guarda un colpo in volo gira la testa verso di lui. Il blocco `sguardo` di `personaggio.json` dice quanto si piega al massimo il collo, in
+gradi rispetto al busto (0–90): `indietro` per guardare in alto, `avanti` per guardare in basso. F10 lo rilegge.
+
 ## Rialzarsi
 
 | Animazione | Durata | Regola generale |

@@ -125,12 +125,18 @@ public class MatchHudTest {
     }
 
     private static void testLayout() {
-        List<Box> l = new ArrayList<>(List.of(MatchHud.clockBox(), MatchHud.cheatsBox(), WeaponHud.box()));
+        List<Box> l = new ArrayList<>(List.of(MatchHud.clockBox(), MatchHud.cheatsBox(), WeaponHud.box(), MatchHud.title(0), MatchHud.title(1)));
         for (int i = 0; i < 4; i++) {
             Box a = MatchHud.row(0, i), b = MatchHud.row(1, i);
             l.add(a);
             l.add(b);
             TerrainCollisionTest.near(1280, a.x() + b.x() + b.w(), 1e-9, "colonne simmetriche");
+            Box p = MatchHud.arrow(0, i), q = MatchHud.arrow(1, i);
+            l.add(p);
+            l.add(q);
+            TerrainCollisionTest.near(1280, p.x() + q.x() + q.w(), 1e-9, "frecce simmetriche");
+            TerrainCollisionTest.near(a.y() + a.h() / 2, p.y() + p.h() / 2, 1e-9, "freccia a meta' della sua riga");
+            LogTest.assertTrue(p.x() >= a.x() + a.w() && q.x() + q.w() <= b.x(), "freccia dal lato interno");
             LogTest.assertEquals(a.y(), b.y(), "stessa altezza");
         }
         for (int i = 0; i < l.size(); i++) {

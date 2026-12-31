@@ -17,8 +17,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**********************************************************************************************
- * Squadre e tempo del turno, sempre visibili (coordinate virtuali): una colonna per lato con testa, nome e vita di ognuno,
- * l'orologio in alto al centro e sotto i trucchi attivi.
+ * Squadre e tempo del turno, sempre visibili (coordinate virtuali): una colonna per lato col nome della squadra e
+ * testa, nome e vita di ognuno, una freccia verso chi e' di turno, l'orologio in alto al centro e sotto i trucchi attivi.
  */
 public final class MatchHud {
 
@@ -26,6 +26,9 @@ public final class MatchHud {
     public record Box(double x, double y, double w, double h) {}
 
     private static final double ROW_WIDTH = 220, ROW_HEIGHT = 40, ROW_STEP = 44;
+    private static final double TITLE_HEIGHT = 26, TITLE_STEP = 30, TITLE_SIZE = 17;
+    /** Freccia verso chi e' di turno: distanza dalla riga, oscillazione (px) e sua pulsazione (rad/s). */
+    private static final double ARROW_WIDTH = 22, ARROW_HEIGHT = 26, ARROW_GAP = 8, ARROW_SWAY = 4, ARROW_SPEED = 5;
     private static final double HEAD = 36, HEAD_INSET = 2, TEXT_INSET = 46, NAME_WIDTH = 164, NAME_Y = 14, NAME_SIZE = 16;
     private static final double BAR_LENGTH = 150, BAR_HEIGHT = 9, BAR_Y = 26;
     private static final int BAR = 0xFF7BC74D;
@@ -40,6 +43,9 @@ public final class MatchHud {
     private final double[][] fShown;
     /** Nomi accorciati allo spazio, misurati al primo disegno. */
     private final String[][] mNames;
+    private final String[] mTitles;
+    /** Tempo trascorso, per l'oscillazione della freccia (s). */
+    private double fTime = 0.0;
 
 
     /** @param mCast pezzi dei personaggi, per le teste; serve solo per disegnare */
@@ -49,6 +55,7 @@ public final class MatchHud {
         this.mCast = mCast;
         this.fShown = new double[mTeams.size()][];
         this.mNames = new String[mTeams.size()][];
+        this.mTitles = new String[mTeams.size()];
         for (int t = 0; t < this.fShown.length; t++) {
             this.fShown[t] = mSquads.members(t).stream().mapToDouble(Member::max).toArray();
             this.mNames[t] = new String[this.fShown[t].length];
@@ -57,6 +64,7 @@ public final class MatchHud {
 
     /** Le barre scendono verso la vita vera, una vita massima al secondo. */
     public void step(double dt) {
+        this.fTime += dt;
         for (int t = 0; t < this.fShown.length; t++) {
             List<Member> l = this.mSquads.members(t);
             for (int i = 0; i < l.size(); i++) {
@@ -96,9 +104,21 @@ public final class MatchHud {
         return BAR_LENGTH * nMax / nLargest;
     }
 
-    /** Riga i di una squadra: la prima a sinistra, la seconda a destra. */
+    /** Nome della squadra, in cima alla colonna: la prima a sinistra, la seconda a destra. */
+    public static Box title(int nTeam) {
+        return new Box(nTeam == 0 ? UiStyle.MARGIN : UiStyle.WIDTH - UiStyle.MARGIN - ROW_WIDTH, UiStyle.MARGIN, ROW_WIDTH, TITLE_HEIGHT);
+    }
+
+    /** Riga i di una squadra, sotto il nome. */
     public static Box row(int nTeam, int i) {
-        return new Box(nTeam == 0 ? UiStyle.MARGIN : UiStyle.WIDTH - UiStyle.MARGIN - ROW_WIDTH, UiStyle.MARGIN + i * ROW_STEP, ROW_WIDTH, ROW_HEIGHT);
+        return new Box(title(nTeam).x(), UiStyle.MARGIN + TITLE_STEP + i * ROW_STEP, ROW_WIDTH, ROW_HEIGHT);
+    }
+
+    /** Freccia verso la riga i, dal lato interno dello schermo; compreso lo spazio in cui oscilla. */
+    public static Box arrow(int nTeam, int i) {
+        Box b = row(nTeam, i);
+        double w = ARROW_WIDTH + ARROW_SWAY;
+        return new Box(nTeam == 0 ? b.x() + b.w() + ARROW_GAP : b.x() - ARROW_GAP - w, b.y() + (b.h() - ARROW_HEIGHT) / 2, w, ARROW_HEIGHT);
     }
 
     public static Box clockBox() {
@@ -116,11 +136,39 @@ public final class MatchHud {
         for (int t = 0; t < this.mTeams.size(); t++) l.add(this.mSquads.members(t));
         int nLargest = l.stream().flatMap(List::stream).mapToInt(Member::max).max().orElse(1);
         for (int t = 0; t < l.size(); t++) {
-            for (int i = 0; i < l.get(t).size(); i++) this.drawRow(g, t, i, l.get(t).get(i), nLargest);
+            this.drawTitle(g, t);
+            for (int i = 0; i < l.get(t).size(); i++) {
+                this.drawRow(g, t, i, l.get(t).get(i), nLargest);
+                if (l.get(t).get(i).active()) this.drawArrow(g, t, i);
+            }
         }
         drawClock(g, fSeconds, r.infiniteTime());
         drawCheats(g, cheats(r));
         g.popTransform();
+    }
+
+    private void drawTitle(Renderer2D g, int nTeam) {
+        Box b = title(nTeam);
+        if (this.mTitles[nTeam] == null) {
+            this.mTitles[nTeam] = UiDraw.fit(this.mTeams.get(nTeam).name(), b.w() - 2 * UiStyle.MARGIN, s -> UiDraw.width(s, UiStyle.text(TITLE_SIZE)));
+        }
+        g.setFillColor(this.mTeams.get(nTeam).color());
+        g.fillRoundRect(b.x(), b.y(), b.w(), b.h(), UiStyle.ARC, UiStyle.ARC);
+        UiDraw.border(g, b.x(), b.y(), b.w(), b.h(), UiStyle.BORDER, BORDER);
+        UiDraw.text(g, this.mTitles[nTeam], b.x() + b.w() / 2, b.y() + b.h() / 2, TITLE_SIZE, UiStyle.TEXT, TextAlignment.CENTER);
+    }
+
+    /** Nel colore della squadra, col contorno chiaro che la stacca da cielo e terreno. */
+    private void drawArrow(Renderer2D g, int nTeam, int i) {
+        Box b = arrow(nTeam, i);
+        double fSway = ARROW_SWAY * (0.5 + 0.5 * Math.sin(ARROW_SPEED * this.fTime));
+        double fTip = nTeam == 0 ? b.x() + fSway : b.x() + b.w() - fSway, fBack = nTeam == 0 ? fTip + ARROW_WIDTH : fTip - ARROW_WIDTH;
+        double[] x = {fTip, fBack, fBack}, y = {b.y() + b.h() / 2, b.y(), b.y() + b.h()};
+        g.setStrokeColor(UiStyle.TEXT);
+        g.setStrokeWidth(ACTIVE_BORDER);
+        g.strokePolygon(x, y);
+        g.setFillColor(this.mTeams.get(nTeam).color());
+        g.fillPolygon(x, y);
     }
 
     private void drawRow(Renderer2D g, int nTeam, int i, Member m, int nLargest) {

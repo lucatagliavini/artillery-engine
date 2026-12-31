@@ -21,6 +21,10 @@ public final class UiDraw {
     /** Baloo 2 disegna ∞ piu' piccolo delle lettere di Lilita One. */
     private static final double SYMBOL_SCALE = 1.35;
 
+    /** Freccia: lunghezza, base e oscillazione (px); pulsazione (rad/s). */
+    public static final double ARROW_LENGTH = 22, ARROW_BASE = 26, ARROW_SWAY = 4;
+    private static final double ARROW_SPEED = 5, ARROW_OUTLINE = 3;
+
     /** Parte di un testo; symbol = da scrivere col font dei simboli. */
     public record Run(String text, boolean symbol) {}
 
@@ -84,6 +88,23 @@ public final class UiDraw {
         }
         g.setTextAlign(TextAlignment.LEFT);
         g.setTextBaseline(VPos.BASELINE);
+    }
+
+    /**
+     * Freccia a triangolo che oscilla avanti e indietro, col contorno chiaro che la stacca da cielo e terreno.
+     * @param x punta nel punto piu' avanzato, con y
+     * @param dx verso in cui indica (unitario, lungo un asse), con dy
+     * @param fTime tempo trascorso (s)
+     */
+    public static void arrow(Renderer2D g, double x, double y, double dx, double dy, double fTime, int iColor) {
+        double fSway = ARROW_SWAY * (0.5 + 0.5 * Math.sin(ARROW_SPEED * fTime)), fTipX = x - dx * fSway, fTipY = y - dy * fSway;
+        double fBackX = fTipX - dx * ARROW_LENGTH, fBackY = fTipY - dy * ARROW_LENGTH, h = ARROW_BASE / 2;
+        double[] xs = {fTipX, fBackX - dy * h, fBackX + dy * h}, ys = {fTipY, fBackY + dx * h, fBackY - dx * h};
+        g.setStrokeColor(UiStyle.TEXT);
+        g.setStrokeWidth(ARROW_OUTLINE);
+        g.strokePolygon(xs, ys);
+        g.setFillColor(iColor);
+        g.fillPolygon(xs, ys);
     }
 
     /** Ora a sette segmenti centrata in (x, y), sopra i segmenti spenti. */

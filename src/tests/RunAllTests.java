@@ -49,6 +49,8 @@ public class RunAllTests {
         PuppetTest.runAllTests();
         CharacterRenderTest.runAllTests();
         CameraControllerTest.runAllTests();
+        IntroCameraTest.runAllTests();
+        TurnArrowTest.runAllTests();
         ParallaxBackgroundTest.runAllTests();
         DebugScriptTest.runAllTests();
         WaterSurfaceTest.runAllTests();

@@ -27,8 +27,8 @@ public final class MatchHud {
 
     private static final double ROW_WIDTH = 220, ROW_HEIGHT = 40, ROW_STEP = 44;
     private static final double TITLE_HEIGHT = 26, TITLE_STEP = 30, TITLE_SIZE = 17;
-    /** Freccia verso chi e' di turno: distanza dalla riga, oscillazione (px) e sua pulsazione (rad/s). */
-    private static final double ARROW_WIDTH = 22, ARROW_HEIGHT = 26, ARROW_GAP = 8, ARROW_SWAY = 4, ARROW_SPEED = 5;
+    /** Distanza dalla riga della freccia verso chi e' di turno (px). */
+    private static final double ARROW_GAP = 8;
     private static final double HEAD = 36, HEAD_INSET = 2, TEXT_INSET = 46, NAME_WIDTH = 164, NAME_Y = 14, NAME_SIZE = 16;
     private static final double BAR_LENGTH = 150, BAR_HEIGHT = 9, BAR_Y = 26;
     private static final int BAR = 0xFF7BC74D;
@@ -117,8 +117,8 @@ public final class MatchHud {
     /** Freccia verso la riga i, dal lato interno dello schermo; compreso lo spazio in cui oscilla. */
     public static Box arrow(int nTeam, int i) {
         Box b = row(nTeam, i);
-        double w = ARROW_WIDTH + ARROW_SWAY;
-        return new Box(nTeam == 0 ? b.x() + b.w() + ARROW_GAP : b.x() - ARROW_GAP - w, b.y() + (b.h() - ARROW_HEIGHT) / 2, w, ARROW_HEIGHT);
+        double w = UiDraw.ARROW_LENGTH + UiDraw.ARROW_SWAY;
+        return new Box(nTeam == 0 ? b.x() + b.w() + ARROW_GAP : b.x() - ARROW_GAP - w, b.y() + (b.h() - UiDraw.ARROW_BASE) / 2, w, UiDraw.ARROW_BASE);
     }
 
     public static Box clockBox() {
@@ -158,17 +158,9 @@ public final class MatchHud {
         UiDraw.text(g, this.mTitles[nTeam], b.x() + b.w() / 2, b.y() + b.h() / 2, TITLE_SIZE, UiStyle.TEXT, TextAlignment.CENTER);
     }
 
-    /** Nel colore della squadra, col contorno chiaro che la stacca da cielo e terreno. */
     private void drawArrow(Renderer2D g, int nTeam, int i) {
         Box b = arrow(nTeam, i);
-        double fSway = ARROW_SWAY * (0.5 + 0.5 * Math.sin(ARROW_SPEED * this.fTime));
-        double fTip = nTeam == 0 ? b.x() + fSway : b.x() + b.w() - fSway, fBack = nTeam == 0 ? fTip + ARROW_WIDTH : fTip - ARROW_WIDTH;
-        double[] x = {fTip, fBack, fBack}, y = {b.y() + b.h() / 2, b.y(), b.y() + b.h()};
-        g.setStrokeColor(UiStyle.TEXT);
-        g.setStrokeWidth(ACTIVE_BORDER);
-        g.strokePolygon(x, y);
-        g.setFillColor(this.mTeams.get(nTeam).color());
-        g.fillPolygon(x, y);
+        UiDraw.arrow(g, nTeam == 0 ? b.x() : b.x() + b.w(), b.y() + b.h() / 2, nTeam == 0 ? -1 : 1, 0, this.fTime, this.mTeams.get(nTeam).color());
     }
 
     private void drawRow(Renderer2D g, int nTeam, int i, Member m, int nLargest) {

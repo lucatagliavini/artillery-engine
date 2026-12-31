@@ -168,6 +168,7 @@ final class MatchDebug {
 
     /** IJKL, trascinamento col tasto centrale, Ctrl + rotella = zoom sul cursore. */
     private void moveCamera(double fDeltaTime) {
+        if (this.mMatch.cameraLocked()) return;
         CameraController mCamera = this.mMatch.mCameraController;
         double fPan = Settings.camera().keyPanSpeed() * fDeltaTime;
         double fKeyDx = (this.mPanRight.isPressed() ? fPan : 0) - (this.mPanLeft.isPressed() ? fPan : 0);

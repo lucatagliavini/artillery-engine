@@ -58,7 +58,9 @@ import game.team.TurnFlow;
 import graphics.Texture;
 import graphics.hud.DamageNumbers;
 import graphics.hud.EndScreen;
+import graphics.hud.IntroBanner;
 import graphics.hud.MatchHud;
+import graphics.hud.TurnArrow;
 import graphics.hud.WeaponHud;
 import graphics.puppet.CharacterRenderSystem;
 import graphics.puppet.PuppetCast;
@@ -66,6 +68,7 @@ import graphics.puppet.RiseLayout;
 import graphics.renderer2d.Camera2D;
 import graphics.renderer2d.CameraController;
 import graphics.renderer2d.CameraShake;
+import graphics.renderer2d.IntroCamera;
 import graphics.renderer2d.ParallaxBackground;
 import graphics.renderer2d.Renderer2D;
 import graphics.renderer2d.ShotCamera;
@@ -163,6 +166,9 @@ public class MatchState extends GameState {
     protected ExplosionSystem mExplosions;
     protected DamageSystem mDamage;
     private DamageNumbers mDamageNumbers;
+    private TurnArrow mTurnArrow;
+    /** Presentazione in corso; null = nessuna. */
+    private IntroCamera mIntro = null;
     private MatchHud mHud;
     protected Smolder mSmolder;
     protected CameraShake mCameraShake;
@@ -302,6 +308,8 @@ public class MatchState extends GameState {
         this.mDamage = new DamageSystem(this.mEvents, this.mExplosions, Settings::damage, mCharacter.height(), Settings.teams().size());
         this.mWorld.registerSystem(this.mDamage);
         this.mDamageNumbers = new DamageNumbers();
+        this.mTurnArrow = new TurnArrow();
+        this.mIntro = null;
         this.mWorld.registerSystem(new CharacterStateSystem(mCharacter, this.mEvents, () -> this.mSquads.active(), this.mRiseRules));
         this.mWorld.registerSystem(new DebrisSpinSystem());
         this.mWorld.registerSystem(new LifetimeSystem());
@@ -345,13 +353,22 @@ public class MatchState extends GameState {
     }
 
     private void drawHud() {
-        boolean bOver = this.mMatchFlow.phase() == MatchFlow.Phase.FINE_PARTITA;
+        boolean bOver = this.mMatchFlow.phase() == MatchFlow.Phase.FINE_PARTITA, bIntro = this.mIntro != null;
         WeaponDef d = this.mWeapons.selected();
-        if (d != null && !bOver) WeaponHud.draw(this.mRenderer, d, this.mWeaponArt.of(d), this.mWeapons.ammo(), this.mWeapons.charge());
+        if (d != null && !bOver && !bIntro) WeaponHud.draw(this.mRenderer, d, this.mWeaponArt.of(d), this.mWeapons.ammo(), this.mWeapons.charge());
         WeaponRules r = this.mWeapons.rules();
         double fWindow = this.mTurnFlow.windowLeft();
         this.mHud.draw(this.mRenderer, Double.isNaN(fWindow) ? this.mMatchFlow.timeLeft() : fWindow, r);
+        if (bIntro) IntroBanner.draw(this.mRenderer, Settings.teams().get(this.mSquads.activeTeam()));
         if (bOver) EndScreen.draw(this.mRenderer, Settings.teams(), this.mMatchFlow.winner(), new int[] {this.mDamage.dealt(0), this.mDamage.dealt(1)});
+    }
+
+    private void drawTurnArrow() {
+        Entity e = this.mSquads.active();
+        if (e == null) return;
+        Vector2D v = this.position(e);
+        this.mTurnArrow.draw(this.mRenderer, this.mCamera,
+                new Vector2D(v.getX(), v.getY() + Bodies.CHARACTER_RADIUS - Settings.character().height()), this.mSquads.color(this.mSquads.activeTeam()));
     }
 
     private CharacterCommand commandFor(Entity e) {
@@ -403,11 +420,12 @@ public class MatchState extends GameState {
         this.mDebug.runScript(this.mGameContainer.getGameLoop().getGameTime());
         this.mCommand = this.mDebug.overrideCommand(this.mCommand, fDeltaTime);
         this.mWeaponCommand = this.mDebug.overrideWeapon(this.mWeaponCommand, fDeltaTime);
+        this.playIntro(fDeltaTime);
         this.followActive();
         this.mShotCamera.update(WeaponSystem.thrownShot(this.mWorld));
         if (this.mStrikeCamera.update(this.mWeapons.choosingStrike() || WeaponSystem.strikeInbound(this.mWorld), this::strikeTarget,
                 WeaponSystem.strikeBombs(this.mWorld), fDeltaTime)) this.centerOnActive();
-        this.lookAhead(this.mDebug.overrideLook(this.vLook));
+        this.lookAhead(this.mIntro != null ? null : this.mDebug.overrideLook(this.vLook));
         this.mCameraController.update(fDeltaTime);
         this.mCameraShake.update(fDeltaTime);
         Vector2D vCamera = this.mCamera.getPosition();
@@ -421,14 +439,13 @@ public class MatchState extends GameState {
                 if (e instanceof PhysicsEvents.Hurt h) this.mDamageNumbers.add(h);
                 if (e instanceof PhysicsEvents.Struck h) HitEffects.emit(this.mParticles, this.mWater, h.x(), h.y(), h.dirX(), h.dirY());
             }
+            CharacterCommand mUsed = this.mCommand;
             this.mCommand = this.mCommand.withJump(false);
             this.mWeaponCommand = this.mWeaponCommand.held();
             boolean bProjectiles = WeaponSystem.projectilesAlive(this.mWorld) > 0;
             if (this.mMatchFlow.step(this.mWorld, this.mEvents.all(), bProjectiles, this.mWeapons.rules().infiniteTime(), fDeltaTime)) this.showActive();
-            if (this.mMatchFlow.phase() == MatchFlow.Phase.PRESENTAZIONE) {
-                this.mMatchFlow.introDone();
-                this.showActive();
-            }
+            this.mTurnArrow.step(this.mTurnFlow.allowed(mUsed), this.mWeapons.charge(), this.mTurnFlow.phase() == TurnFlow.Phase.AIMING, fDeltaTime);
+            if (this.mMatchFlow.phase() == MatchFlow.Phase.PRESENTAZIONE && this.mIntro == null) this.startIntro();
             this.mSmolder.step(fDeltaTime, this.mParticles, this.mMask, this.mWater);
             this.checkSettled(fDeltaTime);
         }
@@ -459,8 +476,37 @@ public class MatchState extends GameState {
                 k * (vMouse.getY() - mViewport.getVirtualHeight() / 2.0));
     }
 
-    /** Invio: a partita finita ne comincia un'altra. */
+    /** La squadra che comincia, poi tutta la mappa. */
+    private void startIntro() {
+        Viewport mViewport = this.mRenderer.getViewport();
+        List<Vector2D> lTeam = this.mSquads.alive(this.mSquads.activeTeam()).stream().map(this::position).toList();
+        this.mIntro = new IntroCamera(this.mCameraController, lTeam, this.position(this.mSquads.active()), this.mMask.width(),
+                mViewport.getVirtualWidth(), mViewport.getVirtualHeight());
+    }
+
+    /** Avanza la presentazione; spazio o click la saltano, e quella pressione non arriva alle armi. */
+    private void playIntro(double fDeltaTime) {
+        if (this.mIntro == null) return;
+        if (this.mWeaponCommand.firePressed()) this.mIntro.skip();
+        this.mWeaponCommand = this.mWeaponCommand.held();
+        if (!this.mIntro.step(fDeltaTime)) return;
+        this.mIntro = null;
+        this.mMatchFlow.introDone();
+        this.showActive();
+    }
+
+    /** La camera la muove la presentazione. */
+    boolean cameraLocked() {
+        return this.mIntro != null;
+    }
+
+    private Vector2D position(Entity e) {
+        return this.mWorld.getComponent(e, TransformComponent.class).vPosition;
+    }
+
+    /** Invio: salta la presentazione, e a partita finita ne comincia un'altra. */
     void confirm() {
+        if (this.mIntro != null) this.mIntro.skip();
         if (this.mMatchFlow.phase() != MatchFlow.Phase.FINE_PARTITA) return;
         Log.info(LogCategory.MATCH, "Partita nuova");
         this.generateMap(TerrainGenerator.resolveSeed(OptionalLong.empty()));
@@ -481,8 +527,9 @@ public class MatchState extends GameState {
         return new Vector2D(x, Math.min(this.mWater.restY(), fTop + TerrainQuery.raycast(this.mMask, x, fTop, 0, 1, this.mMask.height())));
     }
 
-    /** Turno passato: la camera lascia l'incursione e va sul personaggio nuovo. */
+    /** Comincia un turno: la camera lascia l'incursione e va sul personaggio nuovo, con la freccia. */
     private void showActive() {
+        this.mTurnArrow.newTurn();
         this.mStrikeCamera.turnPassed();
         this.centerOnActive();
     }
@@ -490,7 +537,7 @@ public class MatchState extends GameState {
     private void centerOnActive() {
         Entity e = this.mSquads.active();
         if (e == null) return;
-        Vector2D vPos = this.mWorld.getComponent(e, TransformComponent.class).vPosition;
+        Vector2D vPos = this.position(e);
         this.mCameraController.moveTo(vPos.getX(), vPos.getY());
     }
 
@@ -541,6 +588,7 @@ public class MatchState extends GameState {
             this.mRenderer.pushCamera(this.mCamera);
             this.mDamageNumbers.draw(this.mRenderer);
             this.mRenderer.popCamera();
+            this.drawTurnArrow();
             this.drawHud();
 
             this.mDebug.drawOverlay(this.mRenderer, mDebugLines);

@@ -39,6 +39,7 @@ public class MatchFlowTest {
             testFallThenTurn();
             testFallTimeout();
             testIntroWaits();
+            testSkippingIntroDoesNotCharge();
             testTimeExpires();
             testClockStopsAtShot();
             testExpiresInJump();
@@ -162,6 +163,20 @@ public class MatchFlowTest {
         m.run(1);
         m.flow.introDone();
         TerrainCollisionTest.near(29, m.flow.timeLeft(), 1e-6, "fuori dalla presentazione non fa nulla");
+    }
+
+    /** Il tasto che salta la presentazione resta premuto nel primo turno: la carica parte solo ripremendolo. */
+    private static void testSkippingIntroDoesNotCharge() {
+        Match m = new Match(MatchRules.defaults(), GRENADE);
+        m.until(Phase.PRESENTAZIONE, 1);
+        m.step(WeaponSystemTest.FIRE);
+        m.flow.introDone();
+        for (int i = 0; i < 60; i++) m.step(WeaponSystemTest.HELD);
+        LogTest.assertEquals(0.0, m.c.weapons.charge(), "tenuto: niente carica");
+        m.step(WeaponCommand.NONE);
+        LogTest.assertEquals(0L, WeaponSystem.projectilesAlive(m.c.w), "rilasciato: niente colpo");
+        m.step(WeaponSystemTest.FIRE);
+        LogTest.assertTrue(m.c.weapons.charge() > 0, "ripremuto: carica");
     }
 
     private static void testTimeExpires() {

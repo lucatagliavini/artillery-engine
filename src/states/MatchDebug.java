@@ -6,7 +6,9 @@ import core.debug.DebugScript;
 import core.debug.PngWriter;
 import core.log.Log;
 import core.log.LogCategory;
+import ecs.Entity;
 import ecs.components.TransformComponent;
+import ecs.systems.ExplosionSystem;
 import ecs.systems.PhysicsQueries;
 import effects.ParticleSystem;
 import effects.climate.ClimateDef;
@@ -15,6 +17,7 @@ import game.weapon.WeaponCategory;
 import game.weapon.WeaponCommand;
 import game.Bodies;
 import game.character.CharacterCommand;
+import game.damage.Blow;
 import graphics.renderer2d.CameraController;
 import graphics.renderer2d.Renderer2D;
 import graphics.renderer2d.Viewport;
@@ -35,6 +38,7 @@ import water.Splashes;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.OptionalLong;
@@ -43,14 +47,16 @@ import java.util.Random;
 /**************************************************************************
  * Strumenti di prova della partita: camera libera, esplosioni, splash, corpi,
  * vento, nuova mappa, screenshot, overlay F3 e script di comandi.
- * Non usa i tasti riservati al gioco: frecce, WASD, spazio, click sinistro e
- * rotella senza Ctrl (design sez. 5.6 e 5.7).
+ * Non usa i tasti riservati al gioco: frecce, WASD, spazio, click sinistro,
+ * click destro senza Maiusc e rotella senza Ctrl (design sez. 5.6 e 5.7).
  */
 final class MatchDebug {
 
     private static final int[] SPAWN_COLORS = {0xFFE4572E, 0xFFF3A712, 0xFF76B041, 0xFF2E86AB, 0xFF9B5DE5, 0xFFF15BB5};
     /** Raggio del cratere a cui si riferisce explosion.push (px). */
     private static final double REFERENCE_RADIUS = 40.0;
+    /** Arma da cui le esplosioni di prova prendono il danno. */
+    private static final String DEBUG_WEAPON = "bug_critico";
 
     private final MatchState mMatch;
     private final MouseInput mMouse;
@@ -65,6 +71,8 @@ final class MatchDebug {
     private double fScriptCrouchTime = 0.0;
     private boolean bScriptJump = false;
     private final ScriptedWeapon mScriptWeapon = new ScriptedWeapon();
+    /** Mouse dello script col tasto destro tenuto (coordinate virtuali); null = rilasciato. */
+    private Vector2D vScriptLook = null;
     private double fScriptAimX = Double.NaN;
     private double fScriptAimY = Double.NaN;
 
@@ -85,7 +93,7 @@ final class MatchDebug {
     private final GameAction mCheatAmmo;
     private final GameAction mCheatTime;
     private final GameAction mCheatWeapons;
-    private final GameAction mReloadAnimations;
+    private final GameAction mReloadFiles;
 
 
     MatchDebug(MatchState mMatch) {
@@ -110,7 +118,7 @@ final class MatchDebug {
         this.mCheatAmmo = k.createKeyBinding("CHEAT_AMMO", KeyCode.F1);
         this.mCheatTime = k.createKeyBinding("CHEAT_TIME", KeyCode.F2);
         this.mCheatWeapons = k.createKeyBinding("CHEAT_WEAPONS", KeyCode.F4);
-        this.mReloadAnimations = k.createKeyBinding("DEBUG_RELOAD_ANIMATIONS", KeyCode.F10);
+        this.mReloadFiles = k.createKeyBinding("DEBUG_RELOAD_FILES", KeyCode.F10);
         String mScriptPath = System.getProperty("engine.debugScript");
         this.mDebugScript = mScriptPath == null || mScriptPath.isBlank() ? null : DebugScript.load(Path.of(mScriptPath));
     }
@@ -130,14 +138,14 @@ final class MatchDebug {
         if (!Settings.get().debug()) return;
         Vector2D vWorld = this.mMouse.getWorldPosition(this.mMatch.mCamera);
         boolean bHeavy = this.mHeavyModifier.isPressed();
-        if (this.mMouse.isButtonJustPressed(MouseButton.SECONDARY)) {
+        if (bHeavy && this.mMouse.isButtonJustPressed(MouseButton.SECONDARY)) {
             this.debugExplode(vWorld.getX(), vWorld.getY(), Settings.camera().debugCarveRadius());
         }
         if (this.mNext.isJustPressed()) this.mMatch.nextCharacter();
         if (this.mCheatAmmo.isJustPressed()) this.mMatch.mWeapons.toggleInfiniteAmmo();
         if (this.mCheatTime.isJustPressed()) this.mMatch.mWeapons.toggleInfiniteTime();
         if (this.mCheatWeapons.isJustPressed()) this.mMatch.mWeapons.giveAll(Settings.weapons());
-        if (this.mReloadAnimations.isJustPressed()) Settings.reloadAnimations();
+        if (this.mReloadFiles.isJustPressed()) this.reloadFiles();
         if (this.mSplash.isJustPressed()) this.debugSplash(vWorld.getX(), bHeavy);
         if (this.mSpawn.isJustPressed()) {
             if (bHeavy) this.debugDebris(vWorld.getX(), vWorld.getY(), 12);
@@ -152,29 +160,39 @@ final class MatchDebug {
         }
     }
 
+    /** Rilegge a gioco aperto animazioni e danni. */
+    private void reloadFiles() {
+        Settings.reloadAnimations();
+        Settings.reloadDamage();
+    }
+
     /** IJKL, trascinamento col tasto centrale, Ctrl + rotella = zoom sul cursore. */
     private void moveCamera(double fDeltaTime) {
+        if (this.mMatch.cameraLocked()) return;
         CameraController mCamera = this.mMatch.mCameraController;
         double fPan = Settings.camera().keyPanSpeed() * fDeltaTime;
         double fKeyDx = (this.mPanRight.isPressed() ? fPan : 0) - (this.mPanLeft.isPressed() ? fPan : 0);
         double fKeyDy = (this.mPanDown.isPressed() ? fPan : 0) - (this.mPanUp.isPressed() ? fPan : 0);
         if (fKeyDx != 0 || fKeyDy != 0) {
             mCamera.panByScreen(-fKeyDx, -fKeyDy);
-            this.mMatch.mShotCamera.release();
-            this.mMatch.mStrikeCamera.release();
+            this.mMatch.releaseCameras(false);
         }
         if (this.mMouse.isButtonPressed(MouseButton.MIDDLE) && this.mMouse.hasMoved()) {
             Vector2D vDelta = this.mMouse.getMouseDeltaMove();
             mCamera.panByScreen(vDelta.getX(), vDelta.getY());
-            this.mMatch.mShotCamera.release();
-            this.mMatch.mStrikeCamera.release();
+            this.mMatch.releaseCameras(false);
         }
         if (this.mZoomModifier.isPressed() && this.mMouse.hasScrolled()) {
             Vector2D vMouse = this.mMouse.getMousePosition();
             double fFactor = Math.pow(Settings.camera().zoomStep(), this.mMouse.getScrollDelta() / 40.0);
             mCamera.zoomAtScreen(fFactor, vMouse.getX(), vMouse.getY());
-            this.mMatch.mStrikeCamera.release();
+            this.mMatch.releaseCameras(true);
         }
+    }
+
+    /** C'e' uno script di prova. */
+    boolean scripted() {
+        return this.mDebugScript != null;
     }
 
     /** Esegue i comandi dello script (-Dengine.debugScript=file) arrivati al loro tempo. */
@@ -199,6 +217,11 @@ final class MatchDebug {
         return this.mDebugScript == null ? mPlayer : this.mScriptWeapon.next(mPlayer, fDeltaTime);
     }
 
+    /** Come overrideCommand, per lo sguardo col tasto destro. */
+    Vector2D overrideLook(Vector2D vPlayer) {
+        return this.mDebugScript == null ? vPlayer : this.vScriptLook;
+    }
+
     /** Righe dell'overlay; vuoto se nascosto. */
     List<String> overlayLines() {
         return this.mDebugOverlay.isVisible() ? this.debugLines() : List.of();
@@ -215,9 +238,10 @@ final class MatchDebug {
         this.mPendingShot = null;
     }
 
-    /** Esplosione di prova: spinta proporzionale al raggio (explosion.push vale per un cratere da 40 px). */
+    /** Esplosione di prova: spinta e danno proporzionali al raggio (explosion.push e il danno della granata valgono per un cratere da 40 px). */
     private void debugExplode(double fX, double fY, double fRadius) {
-        this.mMatch.mExplosions.explode(fX, fY, fRadius, Settings.explosion().push() * fRadius / REFERENCE_RADIUS);
+        this.mMatch.mExplosions.explode(fX, fY, fRadius, Settings.explosion().push() * fRadius / REFERENCE_RADIUS,
+                ExplosionSystem.DEFAULT_STYLE, new Blow(DEBUG_WEAPON, -1, null, Double.NaN, fRadius / REFERENCE_RADIUS));
     }
 
     private void debugCarve(double fX, double fY, double fRadius) {
@@ -294,6 +318,8 @@ final class MatchDebug {
                 }
                 case "zoom" -> this.mMatch.mCameraController.setTargetZoom(Double.parseDouble(a.get(0)));
                 case "move" -> this.mMatch.mCameraController.moveTo(Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)));
+                case "look" -> this.vScriptLook = a.get(0).equals("off") ? null
+                        : new Vector2D(Double.parseDouble(a.get(0)), Double.parseDouble(a.get(1)));
                 case "snap" -> this.mMatch.mCameraController.snap();
                 case "overlay" -> { if (!this.mDebugOverlay.isVisible()) this.mDebugOverlay.toggle(); }
                 case "regen" -> this.mMatch.generateMap(a.isEmpty()
@@ -333,11 +359,20 @@ final class MatchDebug {
                         default -> this.mMatch.mWeapons.giveAll(Settings.weapons());
                     }
                 }
+                case "hurt" -> this.mMatch.mDamage.hurt(this.mMatch.mWorld, this.mMatch.mSquads.active(), Double.parseDouble(a.get(0)), null, -1);
+                case "match" -> this.mMatch.useMatchRules();
+                case "confirm" -> this.mMatch.confirm();
+                case "kill" -> {
+                    // Tutta una squadra: 1 o 2.
+                    for (Entity e : this.mMatch.mSquads.alive(Integer.parseInt(a.get(0)) - 1)) {
+                        this.mMatch.mDamage.hurt(this.mMatch.mWorld, e, Integer.MAX_VALUE, null, -1);
+                    }
+                }
                 case "next" -> this.mMatch.nextCharacter();
                 case "climate" -> this.mMatch.setClimate(ClimateDef.load(Settings.CLIMATES_DIR, a.get(0).equals("none") ? "" : a.get(0)),
                         a.size() > 1 ? Double.parseDouble(a.get(1)) : 1.0);
                 case "wind" -> this.mMatch.setWind(Double.parseDouble(a.get(0)));
-                case "animations" -> Settings.reloadAnimations();
+                case "reload", "animations" -> this.reloadFiles();
                 case "rise" -> this.mMatch.mRiseRules.force(a.get(0).equals("auto") ? null : a.get(0));
                 case "quit" -> Platform.exit();
                 default -> Log.warn(LogCategory.CORE, "Comando di debug sconosciuto: " + mCommand.name());
@@ -374,7 +409,7 @@ final class MatchDebug {
             case TerrainMask.BEDROCK -> "BEDROCK";
             default -> "EMPTY";
         };
-        return List.of(
+        List<String> l = new ArrayList<>(List.of(
                 "FPS            " + this.mMatch.mGameContainer.getGameLoop().getMeasuredFps(),
                 "UPS            " + this.mMatch.mGameContainer.getGameLoop().getMeasuredUps(),
                 String.format(Locale.ROOT, "cpu ms         update %.2f  render %.2f", this.mMatch.fUpdateMs, this.mMatch.fRenderMs),
@@ -397,7 +432,9 @@ final class MatchDebug {
                 String.format(Locale.ROOT, "effetti        fuoco %d  fumo %d  scintille %d  braci %d",
                         this.mMatch.mParticles.count(ParticleSystem.Kind.FIRE),
                         this.mMatch.mParticles.count(ParticleSystem.Kind.SMOKE) + this.mMatch.mParticles.count(ParticleSystem.Kind.DUST),
-                        this.mMatch.mParticles.count(ParticleSystem.Kind.SPARK), this.mMatch.mSmolder.count()));
+                        this.mMatch.mParticles.count(ParticleSystem.Kind.SPARK), this.mMatch.mSmolder.count())));
+        for (int t = 0; t < Settings.teams().size(); t++) l.add(String.format("%-14s ", Settings.teams().get(t).name()) + this.mMatch.mSquads.describeHealth(t));
+        return l;
     }
 
     private static String fmt(String mLabel, Vector2D vPos) {

@@ -54,9 +54,29 @@ public final class FigureHit {
     private static double distance(World w, Entity e, CharacterComponent c, Vector2D vPos, double x, double y, double dx, double dy,
                                    double fMaxDist, double fRadius, double fHeight) {
         double r = w.getComponent(e, CircleColliderComponent.class).fRadius;
-        // Chi e' sbalzato e' raggomitolato o disteso: resta il cerchio.
-        double fTall = c.state == State.BLOWN ? 2 * r : Math.max(2 * r, c.bCrouched ? CROUCHED * fHeight : fHeight);
-        return distance(x, y, dx, dy, vPos.getX(), vPos.getY() + 2 * r - fTall, vPos.getY(), r + fRadius, fMaxDist);
+        return distance(x, y, dx, dy, vPos.getX(), vPos.getY() + 2 * r - tall(c, r, fHeight), vPos.getY(), r + fRadius, fMaxDist);
+    }
+
+    /** Altezza attuale della figura (px). Chi e' sbalzato e' raggomitolato o disteso: resta il cerchio. */
+    private static double tall(CharacterComponent c, double r, double fHeight) {
+        return c.state == State.BLOWN ? 2 * r : Math.max(2 * r, c.bCrouched ? CROUCHED * fHeight : fHeight);
+    }
+
+    /** Altezza di un punto sulla figura, da 0 (piedi) a 1 (cima della testa); NaN se e' sbalzato, perche' li' non ci sono zone. */
+    public static double heightAt(World w, Entity e, double y, double fHeight) {
+        CharacterComponent c = w.getComponent(e, CharacterComponent.class);
+        if (c.state == State.BLOWN) return Double.NaN;
+        double r = w.getComponent(e, CircleColliderComponent.class).fRadius;
+        double fFeet = w.getComponent(e, TransformComponent.class).vPosition.getY() + r;
+        return Math.max(0, Math.min(1, (fFeet - y) / tall(c, r, fHeight)));
+    }
+
+    /** Distanza di un punto dal bordo della figura (px); 0 se e' dentro. */
+    public static double gap(World w, Entity e, double x, double y, double fHeight) {
+        Vector2D vPos = w.getComponent(e, TransformComponent.class).vPosition;
+        double r = w.getComponent(e, CircleColliderComponent.class).fRadius;
+        double fTop = vPos.getY() + 2 * r - tall(w.getComponent(e, CharacterComponent.class), r, fHeight);
+        return Math.max(0, Math.hypot(x - vPos.getX(), y - Math.max(fTop, Math.min(vPos.getY(), y))) - r);
     }
 
     /**

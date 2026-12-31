@@ -12,7 +12,7 @@ public class DebugOverlay {
 
     private static final double LINE_HEIGHT = 16.0;
     private static final double PADDING = 8.0;
-    private static final double BOX_WIDTH = 330.0;
+    private static final double BOX_WIDTH = 430.0;
     private static final double MARGIN = 12.0;
 
     private boolean bVisible;

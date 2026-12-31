@@ -10,6 +10,7 @@ import ecs.components.CharacterComponent;
 import ecs.components.CircleColliderComponent;
 import ecs.components.DebrisComponent;
 import ecs.components.GravityComponent;
+import ecs.components.HealthComponent;
 import ecs.components.LifetimeComponent;
 import ecs.components.MassComponent;
 import ecs.components.ProjectileComponent;
@@ -20,6 +21,7 @@ import ecs.components.TransformComponent;
 import ecs.components.VelocityComponent;
 import ecs.components.WaterBodyComponent;
 import ecs.components.WindAffectedComponent;
+import game.damage.Blow;
 import game.weapon.WeaponDef;
 import math.Vector2D;
 import math.shape.Circle;
@@ -35,6 +37,8 @@ public final class Bodies {
     public static final double CHARACTER_MASS = 4.0;
     /** Raggio (px) di un proiettile. */
     public static final double PROJECTILE_RADIUS = 4.0;
+    /** Mezza larghezza e altezza di una lapide (px). */
+    private static final double TOMB_HALF = 9.0, TOMB_HEIGHT = 28.0;
     /** Massa relativa di una scheggia. */
     private static final double DEBRIS_MASS = 0.3;
     /** Rotazione massima di una scheggia in aria, oltre a quella data dal moto (rad/s). */
@@ -56,7 +60,31 @@ public final class Bodies {
         Entity e = body(w, x, y, 0, 0, CHARACTER_RADIUS,
                 CharacterSheet.scaled(CHARACTER_MASS, mSheet.bulk(), mSettings.statStep()), new BounceComponent(0.0, 1.0, -1));
         w.addComponent(e, new CharacterComponent(mSheet, nTeam));
+        w.addComponent(e, new HealthComponent((int) Math.round(CharacterSheet.scaled(mSettings.health(), mSheet.health(), mSettings.statStep()))));
         return e;
+    }
+
+    /** Lapide: cade e affonda come un corpo, ma non ha massa (le esplosioni non la spingono) e i colpi la attraversano. */
+    public static Entity tomb(World w, double x, double y, int argb) {
+        Entity e = body(w, x, y, 0, 0, CHARACTER_RADIUS, CHARACTER_MASS, new BounceComponent(0.0, 1.0, -1));
+        w.removeComponent(e, MassComponent.class);
+        ShapeRenderComponent s = new ShapeRenderComponent(headstone(), argb, true, RenderLayer.TOMB);
+        s.iOutline = shade(argb, 0.4);
+        w.addComponent(e, s);
+        return e;
+    }
+
+    /** Lastra dritta con la cima ad arco; la base sta sul fondo del cerchio fisico. */
+    private static Polygon headstone() {
+        int nArc = 8;
+        Vector2D[] v = new Vector2D[nArc + 3];
+        for (int i = 0; i <= nArc; i++) {
+            double a = Math.PI * (1 + (double) i / nArc);
+            v[i] = new Vector2D(Math.cos(a) * TOMB_HALF, CHARACTER_RADIUS - TOMB_HEIGHT + TOMB_HALF * (1 + Math.sin(a)));
+        }
+        v[nArc + 1] = new Vector2D(TOMB_HALF, CHARACTER_RADIUS);
+        v[nArc + 2] = new Vector2D(-TOMB_HALF, CHARACTER_RADIUS);
+        return new Polygon(v);
     }
 
     /** Manichino: fa le veci di un personaggio nelle prove di fisica. */
@@ -85,13 +113,18 @@ public final class Bodies {
      * esplode al primo impatto (ProjectileSystem).
      */
     public static Entity projectile(World w, double x, double y, double vx, double vy, WeaponDef d, Entity mOwner, boolean bWind) {
+        return projectile(w, x, y, vx, vy, d, mOwner, Blow.teamOf(w, mOwner), bWind);
+    }
+
+    /** Come sopra, con la squadra di chi lo ha lanciato: per le bombe, che cadono quando lui puo' non esserci piu'. */
+    public static Entity projectile(World w, double x, double y, double vx, double vy, WeaponDef d, Entity mOwner, int nTeam, boolean bWind) {
         Entity e = w.createEntity();
         w.addComponent(e, new TransformComponent(new Vector2D(x, y), 0, 1));
         w.addComponent(e, new VelocityComponent(vx, vy));
         w.addComponent(e, new CircleColliderComponent(PROJECTILE_RADIUS));
         w.addComponent(e, new GravityComponent(1));
         w.addComponent(e, new WaterBodyComponent());
-        w.addComponent(e, new ProjectileComponent(d, mOwner, x, y));
+        w.addComponent(e, new ProjectileComponent(d, mOwner, nTeam, x, y));
         if (bWind) w.addComponent(e, new WindAffectedComponent(1));
         return e;
     }
@@ -100,7 +133,7 @@ public final class Bodies {
     public static Entity aircraft(World w, double x, double y, double fSpeed, double fHalf, double[] mDrops, WeaponDef d, Entity mOwner) {
         Entity e = w.createEntity();
         w.addComponent(e, new TransformComponent(new Vector2D(x, y), 0, 1));
-        w.addComponent(e, new AircraftComponent(d, mOwner, fSpeed, fHalf, mDrops));
+        w.addComponent(e, new AircraftComponent(d, mOwner, Blow.teamOf(w, mOwner), fSpeed, fHalf, mDrops));
         return e;
     }
 

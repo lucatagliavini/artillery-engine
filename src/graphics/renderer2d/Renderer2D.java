@@ -299,6 +299,11 @@ public class Renderer2D {
         this.mGC.fillText(text, x, y);
     }
 
+    /** Contorno del testo, col colore e lo spessore delle linee. */
+    public void strokeText(String text, double x, double y) {
+        this.mGC.strokeText(text, x, y);
+    }
+
     /** Disegna testo centrato su (cx, cy), misurando i bounds col Font corrente. */
     public void drawTextCentered(String text, double cx, double cy) {
         Text mText = new Text(text);

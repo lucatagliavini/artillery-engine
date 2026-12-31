@@ -5,6 +5,7 @@ import core.Settings;
 import game.character.RiseRules;
 import core.config.CharacterSettings;
 import core.config.CharacterSheet;
+import core.config.DamageRules;
 import core.config.ExplosionSettings;
 import core.config.PhysicsSettings;
 import core.config.TeamSettings;
@@ -26,6 +27,8 @@ import game.Bodies;
 import game.character.CharacterCommand;
 import game.character.CharacterControllerSystem;
 import game.character.CharacterStateSystem;
+import game.damage.DamageSystem;
+import game.damage.Graves;
 import game.team.SpawnPlanner.Spot;
 import game.team.Squads;
 import game.team.TurnFlow;
@@ -110,6 +113,8 @@ public class WeaponSystemTest {
         final List<TeamArsenal> arsenals = new ArrayList<>();
         final WeaponSystem weapons;
         final List<ExplosionSystem.Explosion> explosions = new ArrayList<>();
+        final DamageSystem damage;
+        DamageRules rules = DamageSystemTest.RULES;
         CharacterCommand mMove = CharacterCommand.NONE;
         WeaponCommand mWeapon = WeaponCommand.NONE;
         double fWind = 0;
@@ -138,6 +143,8 @@ public class WeaponSystemTest {
             this.w.registerSystem(new TerrainCollisionSystem(this.m, ps, this.ev));
             this.w.registerSystem(new ProjectileSystem(this.ev, this.x, cs.height()));
             this.w.registerSystem(this.x);
+            this.damage = new DamageSystem(this.ev, this.x, () -> this.rules, cs.height(), 2);
+            this.w.registerSystem(this.damage);
             this.w.registerSystem(new CharacterStateSystem(cs, this.ev, this.s::active, new RiseRules(AnimationLibrary.load(Settings.ANIMATIONS_DIR))));
             this.w.registerSystem(new LifetimeSystem());
             this.run(1);
@@ -153,7 +160,10 @@ public class WeaponSystemTest {
         void step(WeaponCommand c) {
             this.mWeapon = c;
             this.w.update(DT);
-            if (this.turn.advance(this.w, this.s, this.ev.all(), WeaponSystem.projectilesAlive(this.w) > 0, DT)) this.nPassed++;
+            if (!this.turn.advance(this.w, this.s, this.ev.all(), WeaponSystem.projectilesAlive(this.w) > 0, false, DT)) return;
+            Graves.bury(this.w, this.s::color);
+            this.s.next();
+            this.nPassed++;
         }
 
         void run(double fSeconds) {

@@ -72,7 +72,10 @@ public final class CharacterStateSystem implements GameSystem {
             }
         }
         mWorld.view(CharacterComponent.class, SleepComponent.class).forEach((mEntity, c, mSleep) -> {
-            if (mSleep.bAsleep && c.state != State.GROUNDED) {
+            // Chi e' morto resta com'e' alla fine di un volo: disteso, senza rialzarsi.
+            if (c.bDead) {
+                if (c.state != State.BLOWN) this.collapse(c);
+            } else if (mSleep.bAsleep && c.state != State.GROUNDED) {
                 land(mWorld, mEntity, c);
             } else if (!mSleep.bAsleep && c.state == State.GROUNDED) {
                 c.enter(State.AIRBORNE);
@@ -102,6 +105,13 @@ public final class CharacterStateSystem implements GameSystem {
         } else if (c.state == State.GROUNDED) {
             c.enter(State.AIRBORNE);
         }
+    }
+
+    /** Si accascia, anche se nessuna spinta lo ha sbalzato. */
+    private void collapse(CharacterComponent c) {
+        LimbInertia.start(c, false, this.mRises.animations());
+        c.enter(State.BLOWN);
+        Tumble.start(c, 0);
     }
 
     /** Dove guardera' rialzandosi: chi ha sparato; se ha colpito se stesso o non c'e', il punto dell'esplosione. */

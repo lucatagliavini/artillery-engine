@@ -66,6 +66,7 @@ public class WeaponCatalogTest {
         LogTest.assertEquals(WeaponDef.Kind.AIR_STRIKE, a.kind(), "incursione dal cielo");
         LogTest.assertEquals(1, a.ammo(), "una incursione");
         LogTest.assertTrue(c.get("reboot_del_capo").orElseThrow().captainOnly(), "arma del capitano");
+        LogTest.assertEquals(new WeaponParams.Thrown(1000.0, 1.2, false, 0.35, true), c.get("reboot_del_capo").orElseThrow().params(), "razzo teso con la scia");
         LogTest.assertTrue(!g.captainOnly(), "granata per tutti");
         LogTest.assertTrue(c.get("non_esiste").isEmpty(), "id sconosciuto");
     }
@@ -192,7 +193,7 @@ public class WeaponCatalogTest {
         return Files.readString(mLogs.resolve("engine.log"));
     }
 
-    private static Stream<String> errors(String mLog) {
+    static Stream<String> errors(String mLog) {
         return mLog.lines().filter(r -> r.contains("[ERROR]"));
     }
 

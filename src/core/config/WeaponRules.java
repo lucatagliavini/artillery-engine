@@ -6,7 +6,7 @@ package core.config;
  * @param defaultEsplosivo id dell'arma di default della categoria Esplosivo
  * @param defaultIncursione id dell'arma di default della categoria Incursione
  * @param infiniteAmmo trucco: munizioni infinite
- * @param infiniteTime trucco: tempo del turno infinito (ha effetto da M5)
+ * @param infiniteTime trucco: tempo del turno infinito
  * @param settleTimeout attesa massima dopo lo sparo prima di passare comunque il turno (s)
  */
 public record WeaponRules(String defaultArma, String defaultEsplosivo, String defaultIncursione,
@@ -29,6 +29,7 @@ public record WeaponRules(String defaultArma, String defaultEsplosivo, String de
 
     /** Copia con i trucchi cambiati (tasti F1/F2). */
     public WeaponRules withCheats(boolean bAmmo, boolean bTime) {
-        return new WeaponRules(this.defaultArma, this.defaultEsplosivo, this.defaultIncursione, bAmmo, bTime, this.settleTimeout);
+        return new WeaponRules(this.defaultArma, this.defaultEsplosivo, this.defaultIncursione, bAmmo, bTime,
+                this.settleTimeout);
     }
 }

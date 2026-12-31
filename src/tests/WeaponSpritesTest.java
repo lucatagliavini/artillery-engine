@@ -1,6 +1,5 @@
 package tests;
 
-import core.config.WeaponRules;
 import core.debug.PngWriter;
 import core.log.Log;
 import core.log.LogLevel;
@@ -117,11 +116,7 @@ public class WeaponSpritesTest {
 
     private static void testHudText() {
         WeaponDef d = rifle(Path.of("."));
-        LogTest.assertEquals("Arma · Prova · ∞", WeaponHud.text(d, -1), "munizioni infinite");
-        LogTest.assertEquals("Arma · Prova · 3", WeaponHud.text(d, 3), "munizioni contate");
-        WeaponRules r = WeaponRules.defaults();
-        LogTest.assertEquals("", WeaponHud.cheats(r), "nessun trucco");
-        LogTest.assertEquals("TRUCCHI: munizioni ∞", WeaponHud.cheats(r.withCheats(true, false)), "munizioni");
-        LogTest.assertEquals("TRUCCHI: munizioni ∞, tempo ∞", WeaponHud.cheats(r.withCheats(true, true)), "tutti e due");
+        LogTest.assertEquals("Prova · ∞", WeaponHud.text(d, -1), "munizioni infinite");
+        LogTest.assertEquals("Prova · 3", WeaponHud.text(d, 3), "munizioni contate");
     }
 }

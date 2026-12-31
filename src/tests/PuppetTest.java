@@ -2,6 +2,7 @@ package tests;
 
 import animation.Animation;
 import animation.Contact;
+import animation.Look;
 import java.util.Set;
 import java.util.EnumMap;
 import game.character.RiseRules;
@@ -434,17 +435,20 @@ public class PuppetTest {
         return -Math.toDegrees(h.angle());
     }
 
-    /** Testa verso un punto: limite di 70 gradi, specchiata se il punto e' dietro; vale nei due versi. */
+    /** Testa verso un punto: entro i limiti del collo, specchiata se il punto e' dietro; vale nei due versi. */
     private static void testHeadLooks() {
         PuppetPose p = PuppetPose.of(grounded(), false, 0, 0, 0, 80);
+        Look k = Settings.animations().cast().look();
         for (int nFacing : new int[] {1, -1}) {
             double fUp30 = -100 * Math.tan(Math.toRadians(30));
             PuppetPose mFront = p.lookingAt(100 * nFacing, fUp30, nFacing);
             assertNear(30, mFront.head(), 1e-6, "in alto davanti");
             assertNear(30, headWorldAngle(mFront), 1e-6, "testa disegnata a 30 gradi");
             LogTest.assertTrue(!mFront.mirrorHead(), "davanti non si specchia");
-            assertNear(70, p.lookingAt(10 * nFacing, -200, nFacing).head(), 1e-6, "limite in alto");
-            assertNear(-70, p.lookingAt(10 * nFacing, 200, nFacing).head(), 1e-6, "limite in basso");
+            assertNear(k.up(), p.lookingAt(10 * nFacing, -200, nFacing).head(), 1e-6, "limite in alto");
+            assertNear(-k.down(), p.lookingAt(10 * nFacing, 200, nFacing).head(), 1e-6, "limite in basso");
+            assertNear(-k.up(), p.lookingAt(-10 * nFacing, -200, nFacing).head(), 1e-6, "limite in alto, dietro");
+            assertNear(k.down(), p.lookingAt(-10 * nFacing, 200, nFacing).head(), 1e-6, "limite in basso, dietro");
             PuppetPose mBack = p.lookingAt(-100 * nFacing, fUp30, nFacing);
             LogTest.assertTrue(mBack.mirrorHead(), "dietro si specchia");
             assertNear(-30, mBack.head(), 1e-6, "specchiata gira dal lato opposto");
@@ -456,6 +460,6 @@ public class PuppetTest {
     private static void testLookFromLean() {
         PuppetPose p = PuppetPose.of(crouched(), false, 0, 0, 0, 80);
         LogTest.assertTrue(p.lean() > 20, "abbassato = busto inclinato");
-        assertNear(20, headWorldAngle(p.lookingAt(100, -100 * Math.tan(Math.toRadians(20)), 1)), 1e-6, "direzione nel mondo");
+        assertNear(-10, headWorldAngle(p.lookingAt(100, 100 * Math.tan(Math.toRadians(10)), 1)), 1e-6, "direzione nel mondo");
     }
 }

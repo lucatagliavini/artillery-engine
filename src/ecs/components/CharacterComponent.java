@@ -73,6 +73,8 @@ public class CharacterComponent implements Component {
     public boolean bJumped = false;
     /** Appena atterrato da un salto o da una caduta: le gambe assorbono il colpo. */
     public boolean bLanding = false;
+    /** Vita finita: non agisce e non si rialza; il corpo resta finche' il turno non passa (Graves). Lo scrive DamageSystem. */
+    public boolean bDead = false;
     /** Strada percorsa camminando (px). */
     public double fWalked = 0.0;
 

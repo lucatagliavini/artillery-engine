@@ -20,8 +20,16 @@ public sealed interface WeaponParams {
      * @param speedMax velocita' a carica piena (px/s)
      * @param chargeTime tempo per caricare del tutto (s)
      * @param wind risente del vento
+     * @param gravity frazione della gravita' (1 = granata, meno = traiettoria tesa)
+     * @param trail lascia dietro fiamma e fumo
      */
-    record Thrown(double speedMax, double chargeTime, boolean wind) implements WeaponParams {}
+    record Thrown(double speedMax, double chargeTime, boolean wind, double gravity, boolean trail) implements WeaponParams {
+
+        /** Granata: gravita' intera, nessuna scia. */
+        public Thrown(double speedMax, double chargeTime, boolean wind) {
+            this(speedMax, chargeTime, wind, 1, false);
+        }
+    }
 
     /**
      * Incursione dal cielo.
@@ -37,7 +45,7 @@ public sealed interface WeaponParams {
             case DIRECT -> new Direct(c.getInt("shots", 1, 1, 10), c.getDouble("shotWindow", 5.0, 0.5, 30.0),
                     c.getDouble("range", 2000.0, 50.0, 10000.0));
             case THROWN -> new Thrown(c.getDouble("speed.max", 900.0, 50.0, 5000.0), c.getDouble("charge.time", 1.2, 0.1, 10.0),
-                    c.getBoolean("wind", true));
+                    c.getBoolean("wind", true), c.getDouble("gravity", 1.0, 0.0, 2.0), c.getBoolean("trail", false));
             case AIR_STRIKE -> new AirStrike(c.getInt("bombs", 5, 1, 50), c.getDouble("bombSpacing", 40.0, 0.0, 500.0),
                     PlaneDef.load(mRoot, c.getId("plane", "aereo", false)));
         };

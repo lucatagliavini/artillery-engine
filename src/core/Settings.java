@@ -5,6 +5,7 @@ import core.config.ConfigLoader;
 import core.config.CameraSettings;
 import core.config.CharacterSettings;
 import core.config.CharacterSheet;
+import core.config.DamageRules;
 import core.config.ExplosionSettings;
 import core.config.GameSettings;
 import core.config.MapSettings;
@@ -17,6 +18,7 @@ import core.log.LogCategory;
 import core.log.LogLevel;
 import effects.climate.ClimateDef;
 import game.character.RiseRules;
+import game.match.MatchRules;
 import game.weapon.WeaponCatalog;
 
 import java.nio.file.Path;
@@ -56,9 +58,13 @@ public final class Settings {
     private static List<TeamSettings> mTeams = null;
     private static ConfigLoader mKits = null;
     private static WeaponRules mWeaponRules = null;
+    private static MatchRules mMatch = null;
     private static WeaponCatalog mWeapons = null;
     private static ClimateDef mClimate = null;
     private static AnimationLibrary mAnimations = null;
+    private static DamageRules mDamage = null;
+    /** Cartella della configurazione in uso, per rileggerla. */
+    private static Path mConfigRoot = null;
 
 
     private Settings() {
@@ -104,6 +110,7 @@ public final class Settings {
         WaterSettings mWaterSettings = WaterSettings.from(mMapConfig);
         CharacterSettings mCharacterSettings = CharacterSettings.from(mConfig);
         WeaponRules mWeaponRulesSettings = WeaponRules.from(mConfig);
+        MatchRules mMatchRules = MatchRules.from(mConfig);
 
         Log.configure(mSettings.logLevel(), mSettings.logLevelOverrides(), mSettings.logToFile() ? mLogDir : null);
         logValues("config", mConfig);
@@ -120,11 +127,14 @@ public final class Settings {
         mExplosion = mExplosionSettings;
         mCharacter = mCharacterSettings;
         mWeaponRules = mWeaponRulesSettings;
+        mMatch = mMatchRules;
         mTeams = List.copyOf(mTeamSettings);
         mKits = ConfigLoader.load(mConfigDir.resolve(KITS_CONFIG_FILE));
         mWeapons = WeaponCatalog.load(WEAPONS_DIR);
         mClimate = ClimateDef.load(CLIMATES_DIR, mMapSettings.climate());
         mAnimations = AnimationLibrary.load(ANIMATIONS_DIR);
+        mDamage = DamageRules.load(mConfigDir, WEAPONS_DIR, null);
+        mConfigRoot = mConfigDir;
         RiseRules.check(mTeams, mAnimations);
 
         mCurrent = mSettings;
@@ -203,6 +213,12 @@ public final class Settings {
         return mKits;
     }
 
+    /** Regole della partita (game.properties). */
+    public static synchronized MatchRules match() {
+        get();
+        return mMatch;
+    }
+
     /** Regole delle armi e trucchi (game.properties). */
     public static synchronized WeaponRules weaponRules() {
         get();
@@ -236,6 +252,20 @@ public final class Settings {
         mWeapons = null;
         mClimate = null;
         mAnimations = null;
+        mDamage = null;
+        mConfigRoot = null;
+    }
+
+    /** Danni delle armi (damage.properties e arma.properties). */
+    public static synchronized DamageRules damage() {
+        get();
+        return mDamage;
+    }
+
+    /** Rilegge i danni; i valori non validi restano quelli di prima. */
+    public static synchronized void reloadDamage() {
+        mDamage = DamageRules.load(mConfigRoot, WEAPONS_DIR, damage());
+        Log.info(LogCategory.CONFIG, "Danni riletti");
     }
 
     /** Animazioni dei personaggi (resources/animations). */

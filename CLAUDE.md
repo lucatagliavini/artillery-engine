@@ -8,7 +8,7 @@ motore Build-like è archiviato nel tag git `pre-pivot-dukeengine`.
 - **Design approvato:** `docs/superpowers/specs/2026-12-14-artillery-engine-design.md`
   (milestone M0–M6 verso `v1.0-alpha`)
 - **Piani di implementazione:** `docs/superpowers/plans/`
-- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. Prossimo: M5 (partita e camera). Ultima nota: `docs/sessions/SESSION_2026-12-30.md`
+- **Stato:** M4 armi completata (tag `m4`), in `main`. Climi (neve, sabbia, foglie...) in `main`. Animazioni descritte da file (tre modi di rialzarsi, scintille del fucile, camera dell'incursione) e volo con inerzia: in `main`. M5 (partita) in corso sul ramo `m5-partita`: tappa 1 (danni, vita, morte) fatta e provata; tappa 2 (UI/HUD) fatta e provata; tappa 3 (fasi della partita, camera col tasto destro, freccia sulla mappa) fatta e provata a mano; ritocchi dopo la prova (stivale-razzo, barre in percentuale, secondo timer) fatti, **da guardare**. Idee per dopo M5 (ruoli, provocazioni): `docs/superpowers/specs/2026-12-31-ruoli-e-provocazioni-idee.md`. Ultima nota: `docs/sessions/SESSION_2026-12-31-2.md`
 
 ## Ambiente
 
@@ -41,25 +41,28 @@ Il package `math` è puro Java (compila senza JavaFX). Test = classi con `main()
 src/
 ├── Main.java                 # Settings.load(config, logs/) poi Application.launch(GameContainer)
 ├── core/                     # GameLoop (fixed timestep, FPS/UPS, tempo di gioco), FramePacer (passi per fotogramma, ritmo regolare), GameContainer (F11), GameWindow, GameCanvas, Settings
-│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings, PhysicsSettings, ExplosionSettings, WeaponRules (record), TerrainMaterial (temi: tile + sfondo), LiquidType (acqua/lava/acido)
+│   ├── config/               # ConfigLoader (.properties con default/validazione), GameSettings, MapSettings, CameraSettings, WaterSettings, PhysicsSettings, ExplosionSettings, WeaponRules (record), DamageRules (danni e zone, da damage.properties e arma.properties), TerrainMaterial (temi: tile + sfondo), LiquidType (acqua/lava/acido)
 │   ├── log/                  # Log (console + logs/engine.log), LogLevel, LogCategory
 │   └── debug/                # DebugOverlay (F3), DebugScript (-Dengine.debugScript), PngWriter (screenshot F12 / shot)
 ├── states/                   # GameState, GameStateManager, MatchState (mappa, mondo, disegno), MatchDebug (tasti di prova, overlay, script, screenshot)
 ├── game/                     # Bodies (crea personaggi, sfere, manichini e detriti componendo le entity)
 │   ├── character/            # Walker (camminata sulla maschera), CharacterCommand, CharacterControllerSystem (comandi → movimento), CharacterStateSystem (a terra / in aria / sbalzato), Tumble (assetto di chi è sbalzato: in avanti o sulla schiena in volo, disteso sul pendio, poi si rialza; solo aspetto), LimbInertia (arti di chi è sbalzato: molle verso la posa dei file), RiseRules (quale rialzo, da scheda e tipo di colpo), PlayerControls (tasti e mouse → comandi)
-│   ├── team/                 # SpawnPlanner (punti di caduta), Squads (creazione, turno), TurnFlow (dopo lo sparo il turno passa al fermo)
-│   └── weapon/               # WeaponCatalog/WeaponDef/WeaponParams/PlaneDef (armi da resources/weapons/), TeamArsenal (inventario), WeaponInput → WeaponCommand, WeaponSystem (scelta, carica, sparo), WeaponBehavior (Direct, Thrown, AirStrike), FigureHit (colpo contro figura), ProjectileSystem, AircraftSystem
+│   ├── team/                 # SpawnPlanner (punti di caduta), Squads (creazione, turno), TurnFlow (dopo lo sparo dice quando tutto e' fermo)
+│   ├── match/                # MatchFlow (fasi della partita: caduta, presentazione, turno a tempo, assestamento, fine; vento e vincitore), MatchRules (da game.properties)
+│   ├── weapon/               # WeaponCatalog/WeaponDef/WeaponParams/PlaneDef (armi da resources/weapons/), TeamArsenal (inventario), WeaponInput → WeaponCommand, WeaponSystem (scelta, carica, sparo), WeaponBehavior (Direct, Thrown, AirStrike), FigureHit (colpo contro figura), ProjectileSystem, AircraftSystem
+│   └── damage/               # Blow (da dove viene un danno), DamageSystem (toglie vita, morte, danni per squadra), Graves (i morti diventano lapidi a fine turno)
 ├── water/                    # WaterSurface (catena di molle + onde di sottofondo/vento), Splashes, WaterRenderer (2 strati)
-├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
+├── effects/                  # ParticleSystem (gocce, bolle, fuoco, fumo, luci; array paralleli a capacità fissa), ParticleStyle (aspetto e moto di ogni tipo), ParticleRenderer, ParticleSprites (sprite premoltiplicati, colori), ExplosionEffects, Smolder (braci), RocketTrail (fiamma e fumo dei razzi), LightMap (buio e luci a 320x180), LightSources (chi fa luce)
 │   └── climate/              # ClimateDef (climi da resources/climates/), AmbientField (elementi attorno alla camera, pura logica), Gust (folate), ClimateSprites, AmbientRenderer (dietro, davanti, luminosi)
 ├── terrain/                  # TerrainMask (EMPTY/DIRT/BEDROCK, crateri, regioni sporche), TerrainQuery (raggi; contatto e avanzamento esatti di un cerchio), TerrainGenerator (Perlin), TerrainRenderer (texture + aggiornamento parziale), TerrainTile (tile ripetibile dall'atlas), IntRect
 ├── animation/                # animazioni da resources/animations/ (Java puro): Animation/Key/Value (pose chiave, onde, grandezze), AnimationReader (JSON severo, unico uso di Jackson), AnimationLibrary (tutte, F10 le rilegge), Cast (personaggio.json)
 ├── inputs/                   # InputManager, KeyInput, MouseInput (finestra/virtuale/mondo), GameAction
-├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), ShotCamera (segue il colpo lanciato), CameraShake, ParallaxBackground, Viewport
+├── graphics/renderer2d/      # Renderer2D (immediate-mode + viewport FIT, updateTextureRegion), Camera2D (world<->screen), CameraController (smooth, limiti mappa), StrikeCamera (mappa intera per l'incursione), ShotCamera (segue il colpo lanciato), IntroCamera (presentazione), SettleCamera (a fine turno si allarga su chi vola via), CameraShake, ParallaxBackground, Viewport
 ├── graphics/puppet/          # PartSheet (ritaglio dal magenta, colore della squadra, contorni), PuppetParts (pezzi di un personaggio a 3 misure), PuppetPose (stato → angoli, dai file), Puppet (scheletro: angoli → posizione dei pezzi), RiseLayout (chi si rialza: mani, ginocchia e piedi fermi sul terreno), LimbSolver (piega un arto verso un punto), PuppetCast (pezzi delle squadre, costruiti una volta in parallelo; poi i fogli escono dalla memoria), Gaze (teste verso il colpo in volo, facce spaventate), CharacterRenderSystem (disegno in partita e mirino)
 ├── graphics/sprite/          # SpriteCutter (ritaglio dal fondo magenta, pezzi di un foglio, riduzione alle misure di gioco)
 ├── graphics/weapon/          # WeaponSprites (immagini di un'arma alle misure dei personaggi, provvisorie se mancano), WeaponArt (tutte, caricate all'avvio), WeaponRenderSystem (proiettili e aerei), Blasts (animazioni delle esplosioni, sotto le particelle)
-├── graphics/hud/             # WeaponHud (arma, colpi, carica, trucchi attivi)
+├── graphics/ui/              # UiStyle (font, colori, margini comuni a HUD e menu), UiDraw (pannello, barra, freccia, testo con ∞, orologio LCD; coordinate 1280x720)
+├── graphics/hud/             # MatchHud (colonne delle squadre con freccia verso chi è di turno, orologio, trucchi attivi), WeaponHud (arma, colpi, carica), DamageNumbers (numeri dei danni, coordinate mondo), TurnArrow (freccia su chi gioca), IntroBanner (chi comincia), EndScreen (vincitore)
 ├── graphics/                 # Texture
 ├── ecs/                      # ECS sparse-set: World, ComponentStore, Stage, GameSystem, View (+ EcsTest)
 │                             #   components/ (dati) e systems/ (Motion, DebrisSpin, TerrainCollision, Water, Explosion, Lifetime, Render, PhysicsQueries, PhysicsEvents: urti, spinte e corpi rimossi)
@@ -81,7 +84,19 @@ src/
 - Arma nuova = cartella in `resources/weapons/<id>/` con `arma.properties` e immagini; regole e prompt in `docs/assets/PROMPT_ARMI.md`.
 - L'arma in mano la disegna `CharacterRenderSystem` sotto il braccio vicino. I colpi partono dalla linea di mira, non dalla bocca disegnata:
   `WeaponSystem` riceve solo la lunghezza della canna e non dipende dalla grafica.
-- Tasti di prova (solo `debug=true`): F1 munizioni infinite, F2 tempo infinito, F4 tutte le armi alla squadra di turno.
+- `lanciato`: `gravity` (frazione, 1 = granata) e `trail=true` (fiamma e fumo) fanno un razzo, come il Reboot del Capo.
+- Danni: valori generali e zone (testa, corpo, gambe) in `resources/config/damage.properties`, danno base e moltiplicatori propri in
+  `arma.properties` (`damage`, `damage.head/body/legs/radius`). F10 li rilegge; un valore sbagliato lascia quello di prima. Mai numeri di danno nel codice.
+- Vivo = `HealthComponent.alive`, non `World.isAlive`: un morto resta nel mondo fino a fine turno. Script: `hurt <n>`.
+- Tasti di prova (solo `debug=true`): F1 munizioni infinite, F2 tempo infinito, F4 tutte le armi alla squadra di turno, Maiusc + click destro esplosione.
+
+## Partita
+
+- Fasi in `game.match.MatchFlow`, che non conosce la grafica: camere, freccia e schermate leggono la sua fase. Regole in `game.properties` (`turn.time`,
+  `turn.deathPause`, `wind.max`, `match.intro`).
+- Tasto destro tenuto = guarda lontano (`camera.lookAhead`): spostamento sommato in `CameraController.look`, l'obiettivo non lo vede.
+- Con `-Dengine.debugScript` presentazione, vento casuale e tempo che scade sono spenti: `match` li accende. Altri comandi: `kill <1|2>`, `confirm`
+  (Invio), `look <x> <y>|off`. Nella caduta iniziale (circa 0.8 s) `next` e i comandi dei personaggi non hanno effetto.
 
 ## Disegno delle particelle
 
@@ -92,13 +107,13 @@ src/
 ## Animazioni
 
 - File in `resources/animations/`, regole in `docs/assets/GUIDA_ANIMAZIONI.md`. Le pose stanno solo lì: nel codice restano la mira e la riserva se manca un file.
-- F10 (solo `debug=true`) rilegge i file; script: `animations`, `rise <id>|auto`.
+- F10 (solo `debug=true`) rilegge i file; script: `reload`, `rise <id>|auto`.
 - Rialzarsi: `rise` / `rise.<colpo>` nella scheda, poi `rialzi` in `personaggio.json`. Un colpo nuovo dichiara il suo `HitKind` in `PhysicsEvents.push`.
 
 ## Font
 
 - In `resources/fonts/`, ognuno col suo file di licenza (SIL OFL): **DSEG7 Classic** per il timer, **Lilita One** per titoli e testi, **Baloo 2** solo
-  per `∞`, che a Lilita One manca. Scelti con l'utente (2026-12-30); li userà la UI di M5.
+  per `∞`, che a Lilita One manca. Scelti con l'utente (2026-12-30). Si usano solo tramite `graphics.ui.UiStyle`.
 
 ## Climi
 

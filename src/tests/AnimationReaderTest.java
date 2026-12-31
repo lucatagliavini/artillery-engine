@@ -10,6 +10,7 @@ import animation.Contact;
 import animation.Easing;
 import animation.Face;
 import animation.Inertia;
+import animation.Look;
 import animation.Key;
 import animation.Quantity;
 import animation.Support;
@@ -178,6 +179,22 @@ public class AnimationReaderTest {
             throw new AssertionError("accettato: " + mBad);
         }
         testInertia(mDir);
+        testLook(mDir);
+    }
+
+    private static void testLook(Path mDir) throws Exception {
+        LogTest.assertEquals(Look.DEFAULT, AnimationReader.readCast(write(mDir, "personaggio", CAST)).look(), "blocco assente: riserva");
+        String mGood = CAST.replace("\"rialzi\"", "\"sguardo\": {\"indietro\": 40, \"avanti\": 15}, \"rialzi\"");
+        LogTest.assertEquals(new Look(40, 15), AnimationReader.readCast(write(mDir, "personaggio", mGood)).look(), "limiti del collo");
+        for (String mBad : List.of(mGood.replace("40", "120"), mGood.replace("15}", "-1}"), mGood.replace(", \"avanti\": 15", ""))) {
+            try {
+                AnimationReader.readCast(write(mDir, "personaggio", mBad));
+            } catch (AnimationException e) {
+                LogTest.assertTrue(e.getMessage().contains("sguardo"), "nome del blocco: " + e.getMessage());
+                continue;
+            }
+            throw new AssertionError("accettato: " + mBad);
+        }
     }
 
     private static void testInertia(Path mDir) throws Exception {

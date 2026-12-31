@@ -53,7 +53,7 @@ public final class AircraftSystem implements GameSystem {
 
     private void drop(World w, AircraftComponent a, double x) {
         Vector2D v = this.dropPoint(x);
-        Bodies.projectile(w, v.getX(), v.getY(), 0, 0, a.mWeapon, a.mOwner, false);
+        Bodies.projectile(w, v.getX(), v.getY(), 0, 0, a.mWeapon, a.mOwner, a.nTeam, false);
     }
 
     /** Punto libero sotto il bordo alto e dentro quelli laterali (che sono indistruttibili). */

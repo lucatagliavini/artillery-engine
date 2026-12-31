@@ -10,6 +10,8 @@ public class AircraftComponent implements Component {
     public final WeaponDef mWeapon;
     /** Chi ha chiamato l'incursione. */
     public final Entity mOwner;
+    /** Squadra di chi l'ha chiamata, che intanto puo' non esserci piu'; -1 = nessuna. */
+    public final int nTeam;
     /** Velocita' orizzontale (px/s), negativa verso sinistra. */
     public final double fSpeed;
     /** Mezza lunghezza (px): entra ed esce tutto intero. */
@@ -19,9 +21,10 @@ public class AircraftComponent implements Component {
     /** Prossima bomba da sganciare. */
     public int nNext = 0;
 
-    public AircraftComponent(WeaponDef mWeapon, Entity mOwner, double fSpeed, double fHalf, double[] drops) {
+    public AircraftComponent(WeaponDef mWeapon, Entity mOwner, int nTeam, double fSpeed, double fHalf, double[] drops) {
         this.mWeapon = mWeapon;
         this.mOwner = mOwner;
+        this.nTeam = nTeam;
         this.fSpeed = fSpeed;
         this.fHalf = fHalf;
         this.drops = drops;

@@ -9,6 +9,7 @@ import core.log.LogLevel;
 import ecs.Entity;
 import ecs.World;
 import ecs.components.CharacterComponent;
+import ecs.components.HealthComponent;
 import ecs.components.TransformComponent;
 import ecs.systems.PhysicsEvents;
 import game.team.SpawnPlanner.Spot;
@@ -35,6 +36,7 @@ public class SquadsTest {
         testCaptain();
         testNobodyLeft();
         testFewSpots();
+        testMembers();
         Log.configure(LogLevel.INFO, Map.of(), null);
         System.out.println("TUTTI I TEST SQUADS PASSATI");
     }
@@ -87,6 +89,7 @@ public class SquadsTest {
             this.w.update(DT);
             LogTest.assertTrue(!this.w.isAlive(e), "tolto dalla fisica");
             this.s.onRemoved(this.ev.all());
+            if (this.s.activeLost()) this.s.next();
         }
     }
 
@@ -134,7 +137,7 @@ public class SquadsTest {
         Scene c = new Scene(8);
         c.w.getComponent(c.s.active(), TransformComponent.class).vPosition.set(500, 1000);
         c.w.update(DT);
-        c.s.onRemoved(c.ev.all(), false);
+        c.s.onRemoved(c.ev.all());
         LogTest.assertTrue(c.s.active() == null, "nessuno di turno finche' il mondo non e' fermo");
         c.s.next();
         LogTest.assertEquals("B1", c.name(), "tocca al primo dell'altra squadra, non al secondo");
@@ -159,6 +162,28 @@ public class SquadsTest {
         c.s.next();
         LogTest.assertTrue(c.s.active() == null, "ancora nessuno");
         LogTest.assertEquals("nessuno", c.s.describeActive(), "overlay");
+    }
+
+    private static String rows(Squads s, int nTeam) {
+        StringBuilder b = new StringBuilder();
+        for (Squads.Member m : s.members(nTeam)) b.append(m.sheet().name()).append(' ').append(m.hp()).append('/').append(m.max()).append(m.active() ? "* " : " ");
+        return b.toString().trim();
+    }
+
+    /** Una riga per ogni personaggio in campo; chi non esiste piu' resta, a 0. */
+    private static void testMembers() {
+        Scene c = new Scene(8);
+        LogTest.assertEquals("A1 100/100* A2 100/100 A3 100/100 A4 100/100", rows(c.s, 0), "squadra di turno");
+        LogTest.assertEquals("B1 100/100 B2 100/100 B3 100/100 B4 100/100", rows(c.s, 1), "l'altra squadra");
+        c.w.getComponent(c.s.alive(0).get(2), HealthComponent.class).nHp = 40;
+        c.drop(c.s.alive(0).get(1));
+        c.s.next();
+        LogTest.assertEquals("A1 100/100 A2 0/100 A3 40/100 A4 100/100", rows(c.s, 0), "un ferito e uno caduto fuori mappa");
+        LogTest.assertEquals("B1 100/100* B2 100/100 B3 100/100 B4 100/100", rows(c.s, 1), "turno passato");
+        Scene mFew = new Scene(3);
+        LogTest.assertEquals("2 1", mFew.s.members(0).size() + " " + mFew.s.members(1).size(), "tre posti");
+        Scene mNone = new Scene(0);
+        LogTest.assertTrue(mNone.s.members(0).isEmpty() && mNone.s.members(1).isEmpty(), "nessun posto");
     }
 
     private static void testFewSpots() {

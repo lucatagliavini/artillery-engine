@@ -171,7 +171,7 @@ public final class AnimationReader {
     }
 
     private static Cast cast(Node n) throws AnimationException {
-        n.keys("animazioni", "stacco_caduta", "stacco_salto", "atterraggio", "ciclo_passo", "durata_colpo", "inerzia", "rialzi");
+        n.keys("animazioni", "stacco_caduta", "stacco_salto", "atterraggio", "ciclo_passo", "durata_colpo", "inerzia", "sguardo", "rialzi");
         Node a = n.need("animazioni"), l = n.need("atterraggio");
         a.keys(Cast.SITUATIONS.toArray(String[]::new));
         l.keys("durata", "intensita");
@@ -183,7 +183,13 @@ public final class AnimationReader {
         for (HitKind k : HitKind.values()) mRises.put(k, r.need(k.key()).id());
         return new Cast(m, n.need("stacco_caduta").number(1e-3, 10), n.need("stacco_salto").number(1e-3, 10),
                 l.need("durata").number(1e-3, 10), l.need("intensita").number(0, 1), n.need("ciclo_passo").number(1e-3, 10),
-                n.need("durata_colpo").number(0, 2), n.has("inerzia") ? inertia(n.need("inerzia")) : Inertia.DEFAULT, mRises);
+                n.need("durata_colpo").number(0, 2), n.has("inerzia") ? inertia(n.need("inerzia")) : Inertia.DEFAULT,
+                n.has("sguardo") ? look(n.need("sguardo")) : Look.DEFAULT, mRises);
+    }
+
+    private static Look look(Node n) throws AnimationException {
+        n.keys("indietro", "avanti");
+        return new Look(n.need("indietro").number(0, 90), n.need("avanti").number(0, 90));
     }
 
     private static Inertia inertia(Node n) throws AnimationException {

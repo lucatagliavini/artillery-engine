@@ -14,8 +14,8 @@ import java.io.File;
 import java.io.IOException;
 
 /**********************************************************************************************
- * Attrezzo, non parte del gioco: disegna a codice le immagini di Spara-Ticket e Reboot del Capo (arma, proiettile,
- * fiammata) nello stile dei fogli dei personaggi: colori piatti, un tono d'ombra, contorno marrone, fondo magenta.
+ * Attrezzo, non parte del gioco: disegna a codice le immagini di Spara-Ticket e Reboot del Capo (arma e
+ * fiammata; lo stivale-razzo e' di Codex) nello stile dei fogli dei personaggi: colori piatti, un tono d'ombra, contorno marrone, fondo magenta.
  * Uso: java docs/assets/DisegnaArmi.java resources/weapons
  */
 public class DisegnaArmi {
@@ -41,7 +41,6 @@ public class DisegnaArmi {
         ticketRifle().save(new File(mRoot, "spara_ticket/arma.png"));
         flash().save(new File(mRoot, "spara_ticket/sparo.png"));
         bossTube().save(new File(mRoot, "reboot_del_capo/arma.png"));
-        boot().save(new File(mRoot, "reboot_del_capo/proiettile.png"));
         flash().save(new File(mRoot, "reboot_del_capo/sparo.png"));
     }
 
@@ -108,23 +107,6 @@ public class DisegnaArmi {
         // Cuciture del cuoio, come una poltrona.
         for (int x = 430; x <= 710; x += 140) d.part(circle(x, 240, 26), 0xF0B93C, 0xC98F22, 246);
         d.part(round(60, 130, 110, 280, 60), 0x8A4B2A, 0x673419, 310);
-        return d;
-    }
-
-    /** Stivale che vola di punta, con le alette al tacco. */
-    private static DisegnaArmi boot() {
-        DisegnaArmi d = new DisegnaArmi(620, 560);
-        d.part(poly(150, 200, 60, 130, 60, 270, 150, 300), 0xF0B93C, 0xC98F22, 220);
-        Path2D s = new Path2D.Double();
-        s.moveTo(140, 90);
-        s.lineTo(330, 90);
-        s.lineTo(335, 240);
-        s.curveTo(430, 245, 540, 270, 550, 400);
-        s.lineTo(140, 400);
-        s.closePath();
-        d.part(s, 0xA65F33, 0x7E4422, 330);
-        d.part(round(120, 60, 230, 70, 30), 0xC98A4B, 0x9E6530, 100);
-        d.part(poly(130, 390, 560, 390, 560, 440, 300, 440, 290, 480, 130, 480), 0x4B3A33, 0x4B3A33, 480);
         return d;
     }
 

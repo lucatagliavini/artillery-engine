@@ -202,7 +202,11 @@ public final class WeaponSystem implements GameSystem {
         }
         // La carica e' di chi l'ha cominciata: si perde se il turno cambia.
         if (!Objects.equals(e, this.mCharging)) this.stopCharge();
-        if (e == null || !this.mTurn.canAct()) return;
+        if (e == null || !this.mTurn.canAct()) {
+            // Tempo scaduto mentre caricava.
+            this.stopCharge();
+            return;
+        }
         if (this.mTurn.phase() == Phase.AIMING && this.mCharging == null) this.choose(c);
         WeaponDef d = this.selected();
         if (d == null) return;

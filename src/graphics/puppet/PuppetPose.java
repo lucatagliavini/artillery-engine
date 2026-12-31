@@ -6,6 +6,7 @@ import animation.AnimationLibrary;
 import animation.Channel;
 import animation.Face;
 import animation.Frame;
+import animation.Look;
 import animation.Moment;
 import animation.Support;
 import core.Settings;
@@ -26,8 +27,6 @@ public record PuppetPose(
         double nearThigh, double nearKnee, double farThigh, double farKnee,
         double breath, double turn, Face face, double slope, boolean mirrorHead) {
 
-    /** Quanto la testa gira rispetto al corpo per guardare un punto (gradi). */
-    private static final double MAX_LOOK = 70.0;
     /** Piega del gomito in mira; il braccio sta altrettanto indietro, cosi' l'avambraccio e' parallelo alla mira. */
     private static final double AIM_ELBOW = 12.0;
     /** Inclinazione oltre cui la posa e' del tutto quella di chi vola (gradi). */
@@ -175,14 +174,15 @@ public record PuppetPose(
     }
 
     /**
-     * Testa verso un punto, fino a MAX_LOOK rispetto al corpo: se e' dietro si specchia e gira dal lato opposto.
+     * Testa verso un punto, entro i limiti del collo (blocco sguardo): se e' dietro si specchia e gira dal lato opposto.
      * @param dx distanza del punto dalla testa (px nel mondo), con dy
      */
     public PuppetPose lookingAt(double dx, double dy, int nFacing) {
         boolean bBehind = dx * nFacing < 0;
         double fUp = Math.toDegrees(Math.atan2(-dy, Math.abs(dx)));
         // Il collo sta sul busto: si toglie la sua inclinazione.
-        double fHead = MathUtils.clamp((bBehind ? -fUp : fUp) + this.lean, -MAX_LOOK, MAX_LOOK);
+        Look k = Settings.animations().cast().look();
+        double fHead = bBehind ? MathUtils.clamp(-fUp + this.lean, -k.up(), k.down()) : MathUtils.clamp(fUp + this.lean, -k.down(), k.up());
         return new PuppetPose(this.lean, fHead, this.nearArm, this.nearElbow, this.farArm, this.farElbow,
                 this.nearThigh, this.nearKnee, this.farThigh, this.farKnee, this.breath, this.turn, this.face, this.slope, bBehind);
     }
